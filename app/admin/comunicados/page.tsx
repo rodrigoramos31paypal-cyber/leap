@@ -1,3 +1,4 @@
+import {savedAnnouncementDrafts,savedAnnouncementDraft} from "@/lib/announcement-drafts";
 import Link from "next/link";
 import {Plus,ChevronRight,FileText,Trophy,ArrowLeft} from "lucide-react";
 import {DECEMBER_RANKING_DRAFT} from "@/lib/announcement-presets";
@@ -16,19 +17,21 @@ function state(a:Notice){return !a.active?"Retirado":new Date(a.expires_at)>new 
 export default async function AnnouncementsPage({searchParams}: {searchParams:Promise<{tab?:string;draft?:string;notice?:string}>}){
  await requireOwner();const sp=await searchParams;const tab=sp.tab==="publicados"?"publicados":sp.tab==="novo"?"novo":"rascunhos";
  const db=createAdminClient() as any;
- const [drafts,published,rulesResult]=await Promise.all([
+ const [drafts,published,rulesResult,saved]=await Promise.all([
   podiumDraftSummaries(),
   db.from("leap_announcements").select("id,title,published_at,expires_at,active").order("published_at",{ascending:false}).limit(50),
   db.from("leap_announcements").select("id").eq("id",DECEMBER_RANKING_DRAFT.id).maybeSingle(),
+  savedAnnouncementDrafts(),
  ]);
- const items=(published.data??[]) as Notice[];const rulesReady=!rulesResult.error&&!rulesResult.data;
+ const items=(published.data??[]) as Notice[];const rulesReady=!rulesResult.error&&!rulesResult.data&&!saved.some(d=>d.id===DECEMBER_RANKING_DRAFT.id);
  const selectedDraft=tab==="rascunhos"?drafts.find(d=>d.id===sp.draft):undefined;
  const selectedRules=tab==="rascunhos"&&rulesReady&&sp.draft===DECEMBER_RANKING_DRAFT.id;
+ const savedDetail=tab==="rascunhos"&&saved.some(d=>d.id===sp.draft)?await savedAnnouncementDraft(sp.draft!):null;
  const selectedNotice=tab==="publicados"?items.find(a=>a.id===sp.notice):undefined;
  const detail=selectedNotice?await db.from("leap_announcements").select("title,body,jpeg").eq("id",selectedNotice.id).maybeSingle():null;
  const draftDetail=selectedDraft?(await podiumDrafts(selectedDraft.id))[0]:null;
  const readCount=selectedNotice?await db.from("leap_announcement_reads").select("announcement_id",{count:"exact",head:true}).eq("announcement_id",selectedNotice.id):null;
- const count=drafts.length+(rulesReady?1:0);
+ const count=drafts.length+saved.length+(rulesReady?1:0);
  return <div className="mx-auto max-w-xl space-y-4">
   <Link href="/admin/dashboard" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Dashboard</Link>
   <header className="flex items-center justify-between gap-3"><h1 className="text-2xl font-bold">Comunicados</h1><Link href="/admin/comunicados?tab=novo" aria-current={tab==="novo"?"page":undefined} className="btn-primary inline-flex items-center gap-1.5"><Plus size={16} aria-hidden="true"/>Novo</Link></header>
@@ -36,9 +39,9 @@ export default async function AnnouncementsPage({searchParams}: {searchParams:Pr
   {published.error&&<p role="alert" className="text-sm text-red-600">Não foi possível carregar os publicados.</p>}
   {rulesResult.error&&<p role="alert" className="text-sm text-red-600">Não foi possível carregar o rascunho das regras.</p>}
   {tab==="novo"?<AnnouncementEditor/>:tab==="rascunhos"?<>
-   {(draftDetail||selectedRules)&&<Link href="/admin/comunicados?tab=rascunhos" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Rascunhos</Link>}
-   {draftDetail?<PodiumDraftCard key={draftDetail.id+draftDetail.generated_at} draft={draftDetail}/>:selectedRules?<AnnouncementEditor draft={DECEMBER_RANKING_DRAFT}/>:<>
-    <div className="space-y-3">{drafts.map(d=><DraftRow key={d.id} id={d.id} title={d.title} subtitle={`${d.provisional?"Prévia":"Pronto para publicar"} · ${date(d.generated_at)}`} podium/>)}{rulesReady&&<DraftRow id={DECEMBER_RANKING_DRAFT.id} title={DECEMBER_RANKING_DRAFT.title} subtitle="Não enviado"/>}{!count&&<p className="card p-5 text-sm text-ink-500">Sem rascunhos.</p>}</div>
+   {(draftDetail||selectedRules||savedDetail)&&<Link href="/admin/comunicados?tab=rascunhos" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Rascunhos</Link>}
+   {draftDetail?<PodiumDraftCard key={draftDetail.id+draftDetail.generated_at} draft={draftDetail}/>:savedDetail?<AnnouncementEditor key={savedDetail.id+savedDetail.updated_at} draft={savedDetail}/>:selectedRules?<AnnouncementEditor draft={DECEMBER_RANKING_DRAFT}/>:<>
+    <div className="space-y-3">{saved.map(d=><DraftRow key={d.id} id={d.id} title={d.title||"Sem título"} subtitle={`Guardado · ${date(d.updated_at)}`}/>)}{drafts.map(d=><DraftRow key={d.id} id={d.id} title={d.title} subtitle={`${d.provisional?"Prévia":"Pronto para publicar"} · ${date(d.generated_at)}`} podium/>)}{rulesReady&&<DraftRow id={DECEMBER_RANKING_DRAFT.id} title={DECEMBER_RANKING_DRAFT.title} subtitle="Não enviado"/>}{!count&&<p className="card p-5 text-sm text-ink-500">Sem rascunhos.</p>}</div>
     {!drafts.some(d=>d.period.startsWith(currentPeriodLisbon().slice(0,7)))&&<CreatePodiumDraft/>}
    </>}
   </>:selectedNotice&&detail?.data?<>
