@@ -24,17 +24,26 @@ export default function ComoFuncionaPage() {
       </div>
 
       <div className="card space-y-3 p-4 text-sm">
+        <h2 className="font-semibold">Regras a partir de 1 de dezembro de 2026</h2>
+        <p>Aplicam-se a dezembro e aos meses seguintes. Novembro mantém a pontuação anterior. Todos os dias e meses seguem a hora de Portugal continental.</p>
+        <p><strong>Sessões presenciais PT: 2 pontos.</strong> Contam automaticamente depois da sessão; marcações futuras, cancelamentos e faltas não pontuam.</p>
+        <p><strong>Atividades extra validadas: 1 ponto cada.</strong> Máximo de duas por dia, além do PT: dois cardios ou um treino autónomo e um cardio. Não são permitidos dois treinos autónomos no mesmo dia.</p>
+        <p><strong>Regista no próprio dia.</strong> Não podes acumular atividades para enviar mais tarde nem registar dias passados. Envia o comprovativo na app. A validação pelo PT pode acontecer mais tarde.</p>
+        <p><strong>Cardio: minutos obrigatórios.</strong> Indica a duração real; a distância continua opcional. Em igualdade de percentagem do pack, pontos e Sequência, vence quem tiver mais minutos de cardio validados nesse mês.</p>
+        <p>O contador mensal reinicia no primeiro dia de cada mês; os registos anteriores mantêm-se. As regras da Sequência continuam iguais.</p>
+      </div>
+      <div className="card space-y-3 p-4 text-sm">
         <div className="flex items-start gap-2.5">
           <Percent size={16} className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" />
           <p><span className="font-medium">Percentagem do pack.</span> Quanto do teu pack atual já usaste (ex.: 6 de 8 = 75%). Coloca packs diferentes no mesmo pé — 8/8 e 12/12 são ambos 100%.</p>
         </div>
         <div className="flex items-start gap-2.5">
           <Activity size={16} className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" />
-          <p><span className="font-medium">Atividades do mês.</span> Sessões PT realizadas + treinos autónomos + cardio, todos <span className="font-medium">validados</span>. Os treinos/cardio fora do PT precisam de validação (envia o comprovativo por WhatsApp).</p>
+          <p><span className="font-medium">Atividades do mês.</span> Pontos de sessões PT realizadas + treinos autónomos + cardio, todos <span className="font-medium">validados</span>. Os treinos/cardio fora do PT precisam de validação (envia o comprovativo na app).</p>
         </div>
         <div className="flex items-start gap-2.5">
           <ListOrdered size={16} className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" />
-          <p><span className="font-medium">Ordem:</span> 1.º maior % do pack · 2.º mais atividades no mês · 3.º maior Sequência LEAP. Quem num mês só treina fora do PT é ordenado pelas atividades.</p>
+          <p><span className="font-medium">Ordem:</span> 1.º maior % do pack · 2.º mais atividades no mês · 3.º maior Sequência LEAP · 4.º mais minutos de cardio validados (desde dezembro de 2026). Quem num mês só treina fora do PT é ordenado pelas atividades.</p>
         </div>
         <p className="border-t border-ink-900/[0.06] pt-3 text-[12px] text-ink-500 dark:border-white/[0.07]">
           As atividades extra contam para o ranking, mas <span className="font-medium">não gastam sessões</span> do teu pack.

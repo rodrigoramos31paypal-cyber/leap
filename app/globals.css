@@ -44,7 +44,8 @@ html.kb-open #app-bottom-nav {
 }
 
 @media (max-width: 767px) {
-  html.kb-open #admin-app-shell {
+  html.kb-open #admin-app-shell,
+  html.kb-open #client-app-shell {
     position: fixed;
     inset-inline: 0;
     top: var(--keyboard-viewport-top, 0px);

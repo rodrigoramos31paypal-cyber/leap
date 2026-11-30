@@ -61,7 +61,10 @@ export async function logActivityAction(type: "autonomous" | "cardio", form: For
         p_minutes: minutes, p_distance: distance, p_submission: submission, p_staff: context?.staffId ?? null,
       })
     : await db.rpc("log_activity_with_proof", params);
-  if (error) return { error: "Não foi possível registar a atividade. Tenta novamente." };
+  if (error) {
+    const known = ["Já atingiste o máximo", "Só podes registar um treino", "Só podes registar atividades", "É obrigatório indicar"];
+    return { error: known.some(prefix => error.message.startsWith(prefix)) ? error.message : "Não foi possível registar a atividade. Tenta novamente." };
+  }
   revalidatePath("/app/mensagens");
   revalidatePath("/admin/mensagens");
   revalidatePath("/admin/leaderboard");
