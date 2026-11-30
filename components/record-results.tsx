@@ -16,9 +16,9 @@ export async function RecordResults({clientId}:{clientId?:string}) {
   const own=clientId?sorted.find((r:any)=>r.client_id===clientId):sorted[0];
   return own?[{category,own,best:sorted[0].value,shared:sorted.some((r:any)=>r.value===own.value&&r.client_id!==own.client_id)}]:[];
  });
- if(!results.length)return <p className="text-sm text-ink-500">{clientId?"Ainda sem marcas pessoais aprovadas.":"Ainda não há recordes aprovados. Envia a tua primeira marca."}</p>;
+ if(!results.length)return <p className="text-sm text-ink-500">{clientId?"Ainda sem resultados aprovados.":"Ainda não há recordes aprovados. Envia o teu primeiro resultado."}</p>;
  return <div className="space-y-3">
-  {!clientId&&<div className="flex items-center justify-between gap-3 text-xs text-ink-500"><h2 className="font-medium uppercase tracking-wide">Recordes do estúdio</h2><span>{results.length} {results.length===1?"marca aprovada":"marcas aprovadas"}</span></div>}
+  {!clientId&&<div className="flex items-center justify-between gap-3 text-xs text-ink-500"><h2 className="font-medium uppercase tracking-wide">Recordes do estúdio</h2><span>{results.length} {results.length===1?"resultado aprovado":"resultados aprovados"}</span></div>}
   {results.map(({category,own,best,shared})=>{
    const name=own.name.trim().split(/\s+/);const label=name[0]+(name.length>1?` ${name.at(-1)?.[0]}.`:"");const record=own.value===best;
    return <section className="card p-4" key={category}>
