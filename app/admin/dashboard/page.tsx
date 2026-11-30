@@ -81,9 +81,6 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
 
       <Suspense fallback={null}><AnnouncementAdminLink /></Suspense>
 
-      <Suspense fallback={null}>
-        <ProductInterestsShortcut />
-      </Suspense>
     </div>
   );
 }
@@ -141,16 +138,12 @@ async function Kpis({ year, month }: { year: number; month: number }) {
 
   let revenue = 0;
   let pendingPaymentsCount: number | null = 0;
-  let sessionsConfirmed = 0;
-  let sessionsNoShow = 0;
   let activeClients = 0;
 
   const kpi = (kpiRes?.data as any[] | null)?.[0];
   if (!kpiRes?.error && kpi) {
     revenue = Number(kpi.revenue_cents) || 0;
     pendingPaymentsCount = Number(kpi.pending_payments) || 0;
-    sessionsConfirmed = Number(kpi.sessions_confirmed) || 0;
-    sessionsNoShow = Number(kpi.sessions_no_show) || 0;
     activeClients = Number(kpi.active_clients) || 0;
   } else {
     // FALLBACK (caminho antigo): fetch + agregacao em JS. Mantido em
@@ -191,13 +184,8 @@ async function Kpis({ year, month }: { year: number; month: number }) {
     // espelhar a agenda (qualquer status excepto cancelled).
     const candidateClientIds = new Set<string>();
     for (const b of ((monthBookings ?? []) as any[])) {
-      if (b.status !== "cancelled") {
-      }
       if (b.status === "confirmed") {
-        sessionsConfirmed++;
         if (b.client_id) candidateClientIds.add(b.client_id);
-      } else if (b.status === "no_show") {
-        sessionsNoShow++;
       }
     }
     if (candidateClientIds.size > 0) {
@@ -252,15 +240,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
         />
         <ReactivationDashboard />
         <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente activo" value={eur(avgRevenuePerClient)} />
-        <Stat
-          icon={<Activity size={16} />}
-          label="Taxa de presenças"
-          value={
-            sessionsConfirmed + sessionsNoShow > 0
-              ? `${Math.round((sessionsConfirmed / (sessionsConfirmed + sessionsNoShow)) * 100)}%`
-              : "—"
-          }
-        />
+        <ProductInterestsShortcut />
       </div>
     </>
   );
@@ -285,7 +265,7 @@ function Stat({
     >
       <div className="flex min-h-[28px] items-start justify-between gap-2 text-ink-500 sm:min-h-[34px]">
         <span className="text-[10px] uppercase tracking-wide leading-tight sm:text-xs">{label}</span>
-        {icon}
+        <span className="shrink-0">{icon}</span>
       </div>
       <div className="mt-auto pt-1.5 font-display text-xl font-bold sm:pt-2 sm:text-2xl">{value}</div>
     </div>
@@ -299,14 +279,14 @@ async function ProductInterestsShortcut() {
   const supabase = await createClient();
   const { count, error } = await (supabase as any).from("store_product_interests")
     .select("id", { count: "exact", head: true });
+  const hasInterests = !error && (count ?? 0) > 0;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Stat
-        icon={<Package size={16} aria-hidden="true" />}
-        label="Produtos de interesse dos clientes"
-        value={error ? "—" : String(count ?? 0)}
-        href="/admin/produtos-de-interesse"
-      />
-    </div>
+    <Stat
+      icon={<span className="inline-flex items-center gap-1.5"><Package size={16} aria-hidden="true" />{hasInterests && <span className="size-2 rounded-full bg-gold-500"><span className="sr-only">Interesses por consultar</span></span>}</span>}
+      label="Produtos de interesse"
+      value={error ? "—" : String(count ?? 0)}
+      accent={hasInterests ? "gold" : undefined}
+      href="/admin/produtos-de-interesse"
+    />
   );
 }

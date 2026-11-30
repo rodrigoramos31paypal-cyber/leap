@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, MessageCircle, MoreHorizontal, TriangleAlert, X } from "lucide-react";
+import { CalendarClock, MessageCircle, MoreHorizontal, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { claimReactivationPopup, snoozeReactivation } from "@/app/admin/reativacao/actions";
 import type { ReactivationAlert } from "@/lib/reactivation";
@@ -62,8 +62,8 @@ export function ReactivationPanel({ week, rows, summary }: {
       <button type="button" onClick={() => dialog.current?.showModal()} className="card flex h-full flex-col p-3 text-left sm:p-4">
         <span className="flex min-h-[28px] w-full items-start justify-between gap-2 text-ink-500 sm:min-h-[34px]">
           <span className="text-[10px] uppercase tracking-wide sm:text-xs">Reativação</span>
-          <span className="relative"><TriangleAlert size={16} aria-hidden="true" />
-            {current.some(row => !row.sent) && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-orange-500"><span className="sr-only">Alertas por tratar</span></span>}
+          <span className="inline-flex shrink-0 items-center gap-1.5"><RotateCcw size={16} aria-hidden="true" />
+            {current.some(row => !row.sent) && <span className="size-2 rounded-full bg-orange-500"><span className="sr-only">Alertas por tratar</span></span>}
           </span>
         </span>
         <strong className="mt-auto pt-1.5 font-display text-xl sm:text-2xl">{current.length}</strong>
