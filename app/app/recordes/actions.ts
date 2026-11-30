@@ -14,5 +14,5 @@ export async function submitRecord(form:FormData) {
  const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Lisbon"}).format(new Date());
  const db=createAdminClient() as any;const {error}=await db.rpc("leap_record_submit",{p_client:p.id,p_category:category,p_value:value,p_period:category==="steps"?day.slice(0,7)+"-01":day,p_submission:submission,p_jpeg:jpeg.toString("base64")});
  if(error)return {error:"Não foi possível enviar. Verifica o resultado ou tenta mais tarde (máximo 10 envios por dia)."};
- revalidatePath("/app/recordes");revalidatePath("/admin/dashboard");revalidatePath("/admin/recordes");return {ok:true};
+ revalidatePath("/app/recordes");revalidatePath("/admin/dashboard");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");return {ok:true};
 }

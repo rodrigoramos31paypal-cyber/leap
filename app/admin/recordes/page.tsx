@@ -1,8 +1,5 @@
 import Link from "next/link";
-import {requireStaff} from "@/lib/authz";
-import {createAdminClient} from "@/lib/supabase/server";
-import {getAccessibleTrainerIds} from "@/lib/trainer";
-import {recordLabels,recordValue,RecordCategory} from "@/lib/records";
-import {RecordReview} from "@/components/record-review";
+import {RecordQueue} from "@/components/record-queue";
 export const dynamic="force-dynamic";
-export default async function AdminRecords(){const staff=await requireStaff();const db=createAdminClient() as any;let q=db.from("profiles").select("id,full_name").eq("role","client");if(staff.role!=="owner")q=q.in("trainer_id",await getAccessibleTrainerIds());const {data:profiles}=await q;const names=new Map((profiles??[]).map((p:any)=>[p.id,p.full_name]));const {data:rows,error}=profiles?.length?await db.from("leap_records").select("id,client_id,category,value,period,created_at").eq("status","pending").in("client_id",profiles.map((p:any)=>p.id)).order("created_at").limit(100):{data:[],error:null};return <div className="space-y-4"><Link className="text-sm text-gold-600" href="/admin/dashboard">← Dashboard</Link><h1 className="text-2xl font-bold">Recordes por validar</h1><p className="text-sm text-ink-500">Confirma a prova, o resultado e o período antes de aprovar. A foto é apagada após a decisão.</p>{error&&<p role="alert">Não foi possível carregar os envios.</p>}{(rows??[]).map((r:any)=><section className="card p-4" key={r.id}><Link href={`/admin/clientes/${r.client_id}`} className="font-semibold underline">{String(names.get(r.client_id)??"Cliente")}</Link><p className="mt-2 text-sm">{recordLabels[r.category as RecordCategory]} · {recordValue(r.category,r.value)}</p><p className="text-xs text-ink-500">{r.period}</p><RecordReview id={r.id}/></section>)}{!rows?.length&&!error&&<p>Não há recordes pendentes.</p>}</div>}
+
+export default function AdminRecords(){return <div className="space-y-4"><Link className="text-sm text-gold-600" href="/admin/leaderboard?tab=atividades&kind=recordes">← Atividades por validar</Link><h1 className="text-2xl font-bold">Recordes por validar</h1><RecordQueue/></div>}

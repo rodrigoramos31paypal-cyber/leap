@@ -1,4 +1,4 @@
-import { AdminRecordLink } from "@/components/admin-record-link";
+import { pendingRecordCount } from "@/lib/record-admin";
 import { ReactivationDashboard } from "@/components/reactivation-dashboard";
 import { loadProspects } from "@/lib/prospects";
 import Link from "next/link";
@@ -43,7 +43,6 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
 
   return (
     <div className="space-y-6">
-      <Suspense fallback={null}><AdminRecordLink /></Suspense>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Dashboard</h1>
@@ -121,7 +120,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
   // vazio devolve zeros. FALLBACK: se a RPC falhar (ex.: codigo deployed
   // antes da migracao 0084 ser aplicada), corre o caminho antigo para o
   // dashboard nao partir.
-  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects] = await Promise.all([
+  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords] = await Promise.all([
     (supabase as any).rpc("get_dashboard_kpis", {
       p_trainer_ids: trainerIds,
       p_month_start: monthStart.toISOString(),
@@ -144,7 +143,9 @@ async function Kpis({ year, month }: { year: number; month: number }) {
       .eq("role", "client")
       .eq("approval_status", "pending"),
     loadProspects().catch(() => null),
+    pendingRecordCount(),
   ]);
+  const pendingTotal = pendingActivities === null || pendingRecords === null ? null : pendingActivities + pendingRecords;
   const pendingApprovalCount = (pendingApprovalRes as any)?.count ?? 0;
 
   let revenue = 0;
@@ -235,8 +236,8 @@ async function Kpis({ year, month }: { year: number; month: number }) {
         <Stat
           icon={<Activity size={16} />}
           label="Atividades por validar"
-          value={pendingActivities == null ? "—" : String(pendingActivities)}
-          accent={pendingActivities && pendingActivities > 0 ? "gold" : undefined}
+          value={pendingTotal == null ? "—" : String(pendingTotal)}
+          accent={pendingTotal && pendingTotal > 0 ? "gold" : undefined}
           href="/admin/leaderboard?tab=atividades&atab=pendentes"
         />
         <Stat

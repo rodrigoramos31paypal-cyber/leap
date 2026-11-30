@@ -1,3 +1,5 @@
+import { pendingRecordCount } from "@/lib/record-admin";
+import { RecordQueue } from "@/components/record-queue";
 import Link from "next/link";
 import { Trophy, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -29,10 +31,12 @@ const PODIUM = ["#F4ECC4", "#E7E7E2", "#FAECE7"];
 const PODIUM_TEXT = ["#65540B", "#5F5E5A", "#993C1D"];
 
 export default async function AdminLeaderboardPage(props: {
-  searchParams: Promise<{ page?: string; tab?: string; atab?: string; month?: string }>;
+  searchParams: Promise<{ page?: string; tab?: string; atab?: string; month?: string; kind?: string }>;
 }) {
   const sp = await props.searchParams;
   const tab: Tab = sp.tab === "atividades" ? "atividades" : "ranking";
+  const recordView = sp.kind === "recordes";
+  const recordPending = await pendingRecordCount() ?? 0;
   const sub = sp.atab === "historico" ? "historico" : "pendentes";
   const supabase = await createClient();
 
@@ -61,6 +65,8 @@ export default async function AdminLeaderboardPage(props: {
     pendingCount = count ?? 0;
   }
 
+  const rankingPending = pendingCount;
+  pendingCount += recordPending;
   let rows: Row[] = [];
   const medalsByClient = new Map<string, { gold: number; silver: number; bronze: number }>();
   if (tab === "ranking" && trainerId) {
@@ -95,7 +101,7 @@ export default async function AdminLeaderboardPage(props: {
           <p className="text-sm text-ink-500">
             {tab === "ranking"
               ? `${rows.length} ${rows.length === 1 ? "cliente" : "clientes"} · melhor pack e atividades do mês`
-              : "Validação de treinos autónomos e cardio submetidos pelos clientes"}
+              : "Validação de atividades do ranking e recordes dos clientes"}
           </p>
         </div>
         {tab === "ranking" && (
@@ -143,7 +149,19 @@ export default async function AdminLeaderboardPage(props: {
       </div>
 
       {tab === "atividades" ? (
-        <ActivitiesAdmin trainerIds={trainerIds} sub={sub} />
+        <div className="space-y-4">
+          <nav aria-label="Tipo de atividade" className="v2-segment flex gap-1 text-sm">
+            <Link href="/admin/leaderboard?tab=atividades" data-active={!recordView} className="v2-seg-item flex min-h-11 flex-1 items-center justify-center gap-2 font-semibold">Ranking <span className="text-xs">{rankingPending}</span></Link>
+            <Link href="/admin/leaderboard?tab=atividades&kind=recordes" data-active={recordView} className="v2-seg-item flex min-h-11 flex-1 items-center justify-center gap-2 font-semibold">Recordes <span className="text-xs">{recordPending}</span></Link>
+          </nav>
+          {recordView ? <>
+            <nav aria-label="Estado dos recordes" className="v2-segment flex gap-1 text-sm">
+              <Link href="/admin/leaderboard?tab=atividades&kind=recordes" data-active={sub === "pendentes"} className="v2-seg-item flex min-h-11 flex-1 items-center justify-center font-semibold">Pendentes</Link>
+              <Link href="/admin/leaderboard?tab=atividades&kind=recordes&atab=historico" data-active={sub === "historico"} className="v2-seg-item flex min-h-11 flex-1 items-center justify-center font-semibold">Histórico</Link>
+            </nav>
+            <RecordQueue history={sub === "historico"}/>
+          </> : <ActivitiesAdmin trainerIds={trainerIds} sub={sub} />}
+        </div>
       ) : rows.length === 0 ? (
         <div className="card p-6 text-center text-sm text-ink-500">Ainda não há clientes no ranking.</div>
       ) : (
