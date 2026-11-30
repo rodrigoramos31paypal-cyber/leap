@@ -83,6 +83,7 @@ export default async function LeaderboardPage(props: {
 
   return (
     <div className="space-y-4">
+      <Link href="/app/recordes" className="card flex min-h-12 items-center justify-between p-3 text-sm font-semibold text-gold-700 dark:text-gold-300">Recordes LEAP <span aria-hidden="true">→</span></Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Ranking LEAP</h1>
