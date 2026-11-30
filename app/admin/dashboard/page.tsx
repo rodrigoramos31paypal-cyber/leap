@@ -5,10 +5,10 @@ import { loadProspects } from "@/lib/prospects";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
-import { eur, formatDateTime } from "@/lib/utils";
-import { CreditCard, Calendar, Users, TrendingUp, Activity, Package, ChevronLeft, ChevronRight } from "lucide-react";
+import { eur } from "@/lib/utils";
+import { CreditCard, Users, TrendingUp, Activity, Package, ChevronLeft, ChevronRight } from "lucide-react";
 import { getAccessibleTrainerIds, getActiveTrainersPublic, getClientCountInScope } from "@/lib/trainer";
-import { KpiGridSkeleton, CardSkeleton } from "@/components/skeleton";
+import { KpiGridSkeleton } from "@/components/skeleton";
 import { PushSubscribeCard } from "@/components/push-subscribe-card";
 
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -28,8 +28,8 @@ function monthParam(year: number, month: number) {
 
 // ════════════════════════════════════════════════════════════════
 // PERF: a pagina e agora um shell sincrono que renderiza header +
-// month-switcher imediatamente. Os blocos de dados (KPIs e sessoes
-// de hoje) sao streamed em <Suspense>, cada um com fallback proprio
+// month-switcher imediatamente. Os indicadores sao streamed
+// em <Suspense>, com fallback proprio
 // que cabe na mesma "shape" final - sem layout shift.
 // ════════════════════════════════════════════════════════════════
 export default async function AdminDashboard(props: { searchParams: Promise<{ m?: string }> }) {
@@ -44,7 +44,6 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
 
   return (
     <div className="space-y-6">
-      <Suspense fallback={null}><AnnouncementAdminLink /></Suspense>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Dashboard</h1>
@@ -80,9 +79,7 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
         <Kpis year={year} month={month} />
       </Suspense>
 
-      <Suspense fallback={<TodaySkeleton />}>
-        <TodaySessions />
-      </Suspense>
+      <Suspense fallback={null}><AnnouncementAdminLink /></Suspense>
 
       <Suspense fallback={null}>
         <ProductInterestsShortcut />
@@ -97,14 +94,6 @@ function KpisSkeleton() {
       <KpiGridSkeleton count={4} />
       <KpiGridSkeleton count={4} />
     </div>
-  );
-}
-
-function TodaySkeleton() {
-  return (
-    <section>
-      <CardSkeleton className="h-48" />
-    </section>
   );
 }
 
@@ -274,50 +263,6 @@ async function Kpis({ year, month }: { year: number; month: number }) {
         />
       </div>
     </>
-  );
-}
-
-async function TodaySessions() {
-  const supabase = await createClient();
-  const trainerIds = await getAccessibleTrainerIds();
-  const trainerScope = trainerIds.length > 0 ? trainerIds : [""];
-
-  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-  const todayEnd = new Date(); todayEnd.setHours(24, 0, 0, 0);
-
-  const { data: todayBookings } = await supabase
-    .from("bookings")
-    .select("id, starts_at, ends_at, session_type, status, client_id, profiles:client_id(full_name)")
-    .in("status", ["booked", "confirmed"])
-    .in("trainer_id", trainerScope)
-    .gte("starts_at", todayStart.toISOString())
-    .lt("starts_at", todayEnd.toISOString())
-    .order("starts_at");
-
-  return (
-    <section>
-      <div className="card p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-500">Sessões de hoje</h2>
-          <Link href="/admin/agenda" className="text-xs text-gold-600">Ver agenda</Link>
-        </div>
-        {(!todayBookings || todayBookings.length === 0) ? (
-          <p className="text-sm text-ink-500">Sem sessões hoje.</p>
-        ) : (
-          <ul className="space-y-2">
-            {todayBookings.slice(0, 6).map((b: any) => (
-              <li key={b.id} className="flex items-center justify-between border-b border-ink-900/5 pb-2 last:border-0">
-                <div>
-                  <div className="text-sm font-medium">{b.profiles?.full_name ?? "—"}</div>
-                  <div className="text-xs text-ink-500 capitalize">{b.session_type} · {formatDateTime(b.starts_at).split(" ")[1]}</div>
-                </div>
-                <span className="chip-ok">Confirmada</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
   );
 }
 
