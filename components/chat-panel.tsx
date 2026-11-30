@@ -30,6 +30,7 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
 }) {
   const router = useRouter();
   const history = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const followLatest = useRef(true);
   const lastMessageId = messages.at(-1)?.id;
   const requestId = useRef<string | null>(null);
@@ -49,7 +50,7 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
   useEffect(() => {
     if (!latest) return;
     const refresh = () => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible" && document.activeElement !== composer.current) router.refresh();
     };
     const timer = window.setInterval(refresh, 12000);
     document.addEventListener("visibilitychange", refresh);
@@ -184,7 +185,7 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
           {booking && <p className="text-xs font-semibold">Sobre o treino de {formatDateTime(booking.starts_at)}</p>}
           <div className="flex items-end gap-2">
             <label htmlFor="chat-body" className="sr-only">Mensagem</label>
-            <textarea id="chat-body" rows={1} required maxLength={2000}
+            <textarea ref={composer} id="chat-body" rows={1} required maxLength={2000}
               className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-ink-900/10 bg-white px-3 py-2.5 text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500 dark:border-white/10 dark:bg-ink-800"
               style={{ fieldSizing: "content", maxHeight: "7rem" }}
               placeholder="Escreve uma mensagem…" value={body} readOnly={pending}
