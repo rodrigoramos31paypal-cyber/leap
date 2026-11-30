@@ -52,6 +52,7 @@ export default function ComoFuncionaPage() {
       <RuleDetails title="Troféus e mudança de mês">
         <div className="flex flex-wrap gap-4 text-xs">{[["Ouro", "#B8860B"], ["Prata", "#6B7280"], ["Bronze", "#A96A33"]].map(([label, color], i) => <span key={label} className="inline-flex items-center gap-1"><Trophy size={14} style={{ color }} />{i + 1}.º · {label}</span>)}</div>
         <p>Os três primeiros de cada mês ganham uma medalha. Os troféus acumulam junto ao nome: repetir uma medalha aumenta a contagem; uma medalha diferente junta-se às anteriores.</p>
+        <p>A competição encerra às 21h do último dia do mês. As atividades desse mês têm de estar aprovadas até essa hora. Depois do fecho, o pódio oficial fica fixo.</p>
         <p>Os pontos reiniciam no primeiro dia de cada mês, à hora de Portugal continental. O histórico mantém-se no seletor de mês do ranking. Novembro de 2026 mantém a pontuação anterior.</p>
       </RuleDetails>
       <RuleDetails title="Mais informações">

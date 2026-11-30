@@ -17,7 +17,7 @@ export async function decideActivityAction(id: string, status: "validated" | "re
   const supabase = await createClient();
   const { error } = await (supabase as any).rpc("decide_activity", { p_id: id, p_status: status });
   if (error) {
-    return { error: "Não foi possível atualizar a atividade." };
+    return { error: error.message?.startsWith("A competição") ? error.message : "Não foi possível atualizar a atividade." };
   }
   revalidatePath("/admin/leaderboard");
   return { ok: true as const };
