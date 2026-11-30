@@ -1,114 +1,64 @@
 import Link from "next/link";
-import { ArrowLeft, Trophy, Percent, Activity, ListOrdered, Flame, Check, X, Minus } from "lucide-react";
+import { ArrowLeft, Trophy, CalendarCheck, Layers, Timer, ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 
 export const metadata = { title: "Como funciona · Ranking LEAP", robots: { index: false, follow: false } };
 
-const LEVELS: { label: string; range: string; bg: string; text: string }[] = [
-  { label: "Bronze", range: "0–3 semanas", bg: "bg-[#FAECE7] dark:bg-[#F0997B]/10", text: "text-[#993C1D] dark:text-[#F0997B]" },
-  { label: "Silver", range: "4–11 semanas", bg: "bg-ink-900/[0.06] dark:bg-white/10", text: "text-ink-600 dark:text-bone-100" },
-  { label: "Gold", range: "12–23 semanas", bg: "bg-gold-100 dark:bg-gold-400/15", text: "text-gold-700 dark:text-gold-300" },
-  { label: "Elite", range: "24+ semanas", bg: "bg-[#EEEDFE] dark:bg-[#7F77DD]/15", text: "text-[#3C3489] dark:text-[#AFA9EC]" },
-];
+function RuleDetails({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
+  return <details open={open} className="group border-t border-ink-900/10 dark:border-white/10">
+    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+      {title}<ChevronDown size={16} aria-hidden="true" className="shrink-0 text-gold-600 transition-transform group-open:rotate-180 dark:text-gold-400" />
+    </summary>
+    <div className="space-y-2 pb-4 text-sm leading-relaxed text-ink-600 dark:text-bone-100">{children}</div>
+  </details>;
+}
 
 export default function ComoFuncionaPage() {
-  return (
-    <div className="space-y-5">
-      <div>
-        <Link href="/app/leaderboard" className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-gold-600 hover:text-gold-700 dark:text-gold-400">
-          <ArrowLeft size={14} /> Voltar ao ranking
-        </Link>
-        <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
-          <Trophy size={22} className="shrink-0 text-gold-500" /> Ranking LEAP
-        </h1>
-        <p className="text-sm text-ink-500">Baseado em cumprires o teu pack e continuares ativo — não em quem compra o maior pack.</p>
-      </div>
-
-      <div className="card space-y-3 p-4 text-sm">
-        <h2 className="font-semibold">Regras a partir de 1 de dezembro de 2026</h2>
-        <p>Aplicam-se a dezembro e aos meses seguintes. Novembro mantém a pontuação anterior. Todos os dias e meses seguem a hora de Portugal continental.</p>
-        <p><strong>Sessões presenciais PT: 2 pontos.</strong> Contam automaticamente depois da sessão; marcações futuras, cancelamentos e faltas não pontuam.</p>
-        <p><strong>Atividades extra validadas: 1 ponto cada.</strong> Máximo de duas por dia, além do PT: dois cardios ou um treino autónomo e um cardio. Não são permitidos dois treinos autónomos no mesmo dia.</p>
-        <p><strong>Regista no próprio dia.</strong> Não podes acumular atividades para enviar mais tarde nem registar dias passados. Envia o comprovativo na app. A validação pelo PT pode acontecer mais tarde.</p>
-        <p><strong>Cardio: minutos obrigatórios.</strong> Indica a duração real; a distância continua opcional. Em igualdade de percentagem do pack, pontos e Sequência, vence quem tiver mais minutos de cardio validados nesse mês.</p>
-        <p>O contador mensal reinicia no primeiro dia de cada mês; os registos anteriores mantêm-se. As regras da Sequência continuam iguais.</p>
-      </div>
-      <div className="card space-y-3 p-4 text-sm">
-        <div className="flex items-start gap-2.5">
-          <Percent size={16} className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" />
-          <p><span className="font-medium">Percentagem do pack.</span> Quanto do teu pack atual já usaste (ex.: 6 de 8 = 75%). Coloca packs diferentes no mesmo pé — 8/8 e 12/12 são ambos 100%.</p>
-        </div>
-        <div className="flex items-start gap-2.5">
-          <Activity size={16} className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" />
-          <p><span className="font-medium">Atividades do mês.</span> Pontos de sessões PT realizadas + treinos autónomos + cardio, todos <span className="font-medium">validados</span>. Os treinos/cardio fora do PT precisam de validação (envia o comprovativo na app).</p>
-        </div>
-        <div className="flex items-start gap-2.5">
-          <ListOrdered size={16} className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" />
-          <p><span className="font-medium">Ordem:</span> 1.º maior % do pack · 2.º mais atividades no mês · 3.º maior Sequência LEAP · 4.º mais minutos de cardio validados (desde dezembro de 2026). Quem num mês só treina fora do PT é ordenado pelas atividades.</p>
-        </div>
-        <p className="border-t border-ink-900/[0.06] pt-3 text-[12px] text-ink-500 dark:border-white/[0.07]">
-          As atividades extra contam para o ranking, mas <span className="font-medium">não gastam sessões</span> do teu pack.
-        </p>
-      </div>
-
-      <div>
-        <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-ink-500">
-          <Trophy size={14} className="text-gold-500" /> Troféus mensais
-        </h2>
-        <div className="card space-y-3 p-4 text-sm">
-          <p><strong>Pack %</strong> é a maior percentagem concluída num pack, incluindo packs antigos. Um pack concluído pode manter este valor a 100% mesmo após uma pausa.</p>
-          <p><strong>Ativ.</strong> soma as sessões PT e as atividades validadas do mês. Serve de desempate entre atletas com a mesma percentagem de pack.</p>
-          <p className="text-[12px] text-ink-500">O ranking reinicia todos os meses. No fim de cada mês, os 3 primeiros ganham uma medalha.</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]">
-            <span className="inline-flex items-center gap-1"><Trophy size={14} style={{ color: "#B8860B" }} /> 1.º · Ouro</span>
-            <span className="inline-flex items-center gap-1"><Trophy size={14} style={{ color: "#6B7280" }} /> 2.º · Prata</span>
-            <span className="inline-flex items-center gap-1"><Trophy size={14} style={{ color: "#A96A33" }} /> 3.º · Bronze</span>
-          </div>
-          <p><span className="font-medium">As medalhas acumulam</span> e aparecem ao lado do teu nome com a contagem. Ganhar a mesma medalha outra vez aumenta o número (ex.: duas pratas); uma medalha diferente junta-se às que já tens (ex.: um ouro e uma prata).</p>
-          <p className="border-t border-ink-900/[0.06] pt-3 text-[12px] text-ink-500 dark:border-white/[0.07]">
-            Usa o seletor de mês no topo do ranking para veres os meses anteriores.
-          </p>
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-ink-500">
-          <Flame size={14} className="text-gold-500" /> Sequência LEAP
-        </h2>
-        <div className="card space-y-3 p-4 text-sm">
-          <p className="text-[12px] text-ink-500">O número de semanas seguidas em que treinas sem faltas (critério de desempate no ranking).</p>
-          <div className="flex items-start gap-2.5">
-            <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-            <p><span className="font-medium">Sobe +1</span> em cada semana em que treinas pelo menos uma sessão PT.</p>
-          </div>
-          <div className="flex items-start gap-2.5">
-            <Minus size={16} className="mt-0.5 shrink-0 text-ink-400" />
-            <p><span className="font-medium">Mantém-se</span> se numa semana não treinares PT mas fizeres uma atividade proativa validada (treino autónomo ou cardio).</p>
-          </div>
-          <div className="flex items-start gap-2.5">
-            <X size={16} className="mt-0.5 shrink-0 text-red-500" />
-            <p><span className="font-medium">Reinicia a 0</span> com uma falta (não comparecer ou cancelar em cima da hora) — ou se passares uma semana inteira sem treinar nem fazer uma atividade validada.</p>
-          </div>
-          <p className="border-t border-ink-900/[0.06] pt-3 text-[12px] text-ink-500 dark:border-white/[0.07]">
-            As semanas contam de segunda a domingo.
-          </p>
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-500">Níveis</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {LEVELS.map((l) => (
-            <div key={l.label} className="card flex items-center justify-between gap-2 p-3">
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.bg} ${l.text}`}>{l.label}</span>
-              <span className="text-[11px] text-ink-500">{l.range}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <p className="text-[12px] text-ink-500">
-        Apareces no ranking com o nome próprio e a inicial do apelido. Podes sair do ranking em Perfil → Definições.
-      </p>
+  return <div className="mx-auto max-w-xl space-y-5">
+    <header>
+      <Link href="/app/leaderboard" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-gold-600 dark:text-gold-400"><ArrowLeft size={14} />Voltar ao ranking</Link>
+      <h1 className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight"><Trophy size={22} className="shrink-0 text-gold-500" />Como ganhar pontos</h1>
+      <p className="mt-1 text-sm text-ink-500">O essencial do Ranking LEAP.</p>
+      <p className="mt-3 inline-block rounded-full bg-gold-100 px-2.5 py-1 text-xs font-medium text-gold-700 dark:bg-gold-400/10 dark:text-gold-300">Novas regras · desde 1 dez. 2026</p>
+    </header>
+    <div className="grid grid-cols-2 gap-3">
+      <div className="rounded-2xl border border-gold-500/30 bg-gold-100/60 p-3 dark:bg-gold-400/10"><p className="text-3xl font-bold text-gold-700 dark:text-gold-300">2 <span className="text-xs font-normal">pontos</span></p><h2 className="mt-1 text-sm font-semibold">Treino com o PT</h2><p className="mt-1 text-xs text-ink-500">Conta automaticamente</p></div>
+      <div className="card p-3"><p className="text-3xl font-bold text-gold-700 dark:text-gold-300">1 <span className="text-xs font-normal">ponto</span></p><h2 className="mt-1 text-sm font-semibold">Atividade extra</h2><p className="mt-1 text-xs text-ink-500">Após validação</p></div>
     </div>
-  );
+    <div className="space-y-4">
+      {[
+        { icon: CalendarCheck, title: "Regista no próprio dia", text: "Envia a foto na app. O PT pode validar depois." },
+        { icon: Layers, title: "Até 2 atividades extra por dia", text: "Além do teu treino presencial com o PT." },
+        { icon: Timer, title: "Cardio? Indica os minutos", text: "A duração é obrigatória. A distância é opcional." },
+      ].map(({ icon: Icon, title, text }) => <div key={title} className="flex items-start gap-3"><Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-gold-600 dark:text-gold-400" /><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-0.5 text-xs text-ink-500">{text}</p></div></div>)}
+    </div>
+    <div>
+      <RuleDetails title="O que posso registar no mesmo dia?" open>
+        <ul className="space-y-2"><li>✓ Dois cardios</li><li>✓ Um treino autónomo + um cardio</li><li>✕ Dois treinos autónomos</li><li>✕ Atividades de dias anteriores</li></ul>
+        <p>As atividades extra não gastam sessões do pack. Cada atividade validada vale um ponto.</p>
+      </RuleDetails>
+      <RuleDetails title="Como se decide a classificação?">
+        <ol className="list-decimal space-y-2 pl-5"><li>Maior percentagem de pack concluída</li><li>Mais pontos no mês</li><li>Maior Sequência LEAP</li><li>Mais minutos de cardio validados no mês, desde dezembro de 2026</li></ol>
+        <p>Quem não tem PT no mês é ordenado pelas atividades. Pack % considera o melhor pack, incluindo antigos; 8/8 e 12/12 valem 100%. Um pack concluído pode manter este valor mesmo após uma pausa.</p>
+        <p>Só sessões PT realizadas pontuam: marcações futuras, cancelamentos e faltas não contam.</p>
+      </RuleDetails>
+      <RuleDetails title="Como funciona a Sequência?">
+        <p>↑ <strong>Sobe uma semana</strong> quando fazes pelo menos uma sessão PT nessa semana.</p>
+        <p>→ <strong>Mantém-se</strong> com uma atividade extra validada numa semana sem PT.</p>
+        <p>↺ <strong>Reinicia a zero</strong> com uma falta (não comparecer ou cancelar em cima da hora), ou uma semana inteira sem PT nem atividade extra validada.</p>
+        <p>Semanas de segunda a domingo. A Sequência mantém as regras atuais.</p>
+        <div className="grid grid-cols-2 gap-2 text-xs"><span>Bronze · 0–3 semanas</span><span>Silver · 4–11 semanas</span><span>Gold · 12–23 semanas</span><span>Elite · 24+ semanas</span></div>
+      </RuleDetails>
+      <RuleDetails title="Troféus e mudança de mês">
+        <div className="flex flex-wrap gap-4 text-xs">{[["Ouro", "#B8860B"], ["Prata", "#6B7280"], ["Bronze", "#A96A33"]].map(([label, color], i) => <span key={label} className="inline-flex items-center gap-1"><Trophy size={14} style={{ color }} />{i + 1}.º · {label}</span>)}</div>
+        <p>Os três primeiros de cada mês ganham uma medalha. Os troféus acumulam junto ao nome: repetir uma medalha aumenta a contagem; uma medalha diferente junta-se às anteriores.</p>
+        <p>Os pontos reiniciam no primeiro dia de cada mês, à hora de Portugal continental. O histórico mantém-se no seletor de mês do ranking. Novembro de 2026 mantém a pontuação anterior.</p>
+      </RuleDetails>
+      <RuleDetails title="Mais informações">
+        <p>As regras de dezembro aplicam-se também aos meses seguintes. A duração real do cardio é obrigatória e a distância é opcional. A validação pelo PT pode acontecer depois do dia do registo.</p>
+        <p>Apareces com o nome próprio e a inicial do apelido. Podes sair do ranking em Perfil → Definições.</p>
+      </RuleDetails>
+    </div>
+    <p className="text-xs text-ink-500">Hora de Portugal continental · reinício mensal</p>
+  </div>;
 }
