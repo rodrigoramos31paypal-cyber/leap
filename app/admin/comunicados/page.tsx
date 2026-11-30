@@ -1,10 +1,50 @@
-import {DECEMBER_RANKING_DRAFT} from "@/lib/announcement-presets";
-import {podiumDrafts} from "@/lib/podium-drafts";
-import {PodiumDraftCard,CreatePodiumDraft} from "@/components/podium-draft-card";
 import Link from "next/link";
+import {Plus,ChevronRight,FileText,Trophy,ArrowLeft} from "lucide-react";
+import {DECEMBER_RANKING_DRAFT} from "@/lib/announcement-presets";
+import {podiumDrafts,podiumDraftSummaries} from "@/lib/podium-drafts";
+import {PodiumDraftCard,CreatePodiumDraft} from "@/components/podium-draft-card";
 import {requireOwner} from "@/lib/authz";
 import {createAdminClient} from "@/lib/supabase/server";
 import {AnnouncementEditor,RetireAnnouncement} from "@/components/announcement-editor";
+import {AnnouncementContent} from "@/components/announcement-content";
+import {currentPeriodLisbon} from "@/lib/ranking-periods";
 export const dynamic="force-dynamic";
 export const metadata={title:"Comunicados · LEAP",robots:{index:false,follow:false}};
-export default async function AnnouncementsPage(){await requireOwner();const drafts=await podiumDrafts();const db=createAdminClient() as any;const {data:items,error}=await db.from("leap_announcements").select("id,title,body,published_at,expires_at,active").order("published_at",{ascending:false}).limit(30);const {data:rulesPublished}=await db.from("leap_announcements").select("id").eq("id",DECEMBER_RANKING_DRAFT.id).maybeSingle();const {data:reads}=items?.length?await db.from("leap_announcement_reads").select("announcement_id").in("announcement_id",items.map((a:any)=>a.id)):{data:[]};return <div className="mx-auto max-w-xl space-y-5"><Link href="/admin/dashboard" className="text-sm text-gold-600">← Dashboard</Link><h1 className="text-2xl font-bold">Comunicados</h1><p className="text-sm text-ink-500">Texto e foto num pop-up ao centro do ecrã dos clientes. Ao fechar pela cruz, fica marcado como visto e não volta a aparecer à mesma pessoa.</p><section className="space-y-4"><h2 className="text-lg font-semibold">Rascunhos do pódio</h2><p className="text-xs text-ink-500">Criados automaticamente às 21h do último dia do mês, à hora de Portugal continental. Nunca são enviados automaticamente.</p><CreatePodiumDraft/>{drafts.map(d=><PodiumDraftCard key={d.id+":"+d.generated_at+":"+d.published_announcement_id} draft={d}/>)}</section>{!rulesPublished&&<details className="space-y-3"><summary className="cursor-pointer text-lg font-semibold">Rascunho · novas regras de dezembro</summary><AnnouncementEditor draft={DECEMBER_RANKING_DRAFT}/></details>}<AnnouncementEditor/><h2 className="text-lg font-semibold">Comunicados publicados</h2>{error&&<p role="alert">Não foi possível carregar os comunicados.</p>}{!items?.length&&!error&&<p className="text-sm text-ink-500">Ainda não publicaste comunicados.</p>}{(items??[]).map((a:any)=>{const active=a.active&&new Date(a.expires_at)>new Date();return <section className="card space-y-3 p-4" key={a.id}><h3 className="font-semibold">{a.title}</h3><p className="whitespace-pre-wrap break-words text-sm">{a.body}</p><p className="text-xs text-ink-500">{active?"Ativo":a.active?"Expirado":"Retirado"} · {(reads??[]).filter((r:any)=>r.announcement_id===a.id).length} confirmações de leitura · até {new Date(a.expires_at).toLocaleString("pt-PT",{timeZone:"Europe/Lisbon"})}</p>{active&&<RetireAnnouncement id={a.id}/>}</section>})}</div>}
+type Notice={id:string;title:string;published_at:string;expires_at:string;active:boolean};
+function date(value:string){return new Date(value).toLocaleDateString("pt-PT",{timeZone:"Europe/Lisbon",day:"numeric",month:"short",year:"numeric"});}
+function state(a:Notice){return !a.active?"Retirado":new Date(a.expires_at)>new Date()?"Ativo":"Expirado";}
+export default async function AnnouncementsPage({searchParams}: {searchParams:Promise<{tab?:string;draft?:string;notice?:string}>}){
+ await requireOwner();const sp=await searchParams;const tab=sp.tab==="publicados"?"publicados":sp.tab==="novo"?"novo":"rascunhos";
+ const db=createAdminClient() as any;
+ const [drafts,published,rulesResult]=await Promise.all([
+  podiumDraftSummaries(),
+  db.from("leap_announcements").select("id,title,published_at,expires_at,active").order("published_at",{ascending:false}).limit(50),
+  db.from("leap_announcements").select("id").eq("id",DECEMBER_RANKING_DRAFT.id).maybeSingle(),
+ ]);
+ const items=(published.data??[]) as Notice[];const rulesReady=!rulesResult.error&&!rulesResult.data;
+ const selectedDraft=tab==="rascunhos"?drafts.find(d=>d.id===sp.draft):undefined;
+ const selectedRules=tab==="rascunhos"&&rulesReady&&sp.draft===DECEMBER_RANKING_DRAFT.id;
+ const selectedNotice=tab==="publicados"?items.find(a=>a.id===sp.notice):undefined;
+ const detail=selectedNotice?await db.from("leap_announcements").select("title,body,jpeg").eq("id",selectedNotice.id).maybeSingle():null;
+ const draftDetail=selectedDraft?(await podiumDrafts(selectedDraft.id))[0]:null;
+ const readCount=selectedNotice?await db.from("leap_announcement_reads").select("announcement_id",{count:"exact",head:true}).eq("announcement_id",selectedNotice.id):null;
+ const count=drafts.length+(rulesReady?1:0);
+ return <div className="mx-auto max-w-xl space-y-4">
+  <Link href="/admin/dashboard" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Dashboard</Link>
+  <header className="flex items-center justify-between gap-3"><h1 className="text-2xl font-bold">Comunicados</h1><Link href="/admin/comunicados?tab=novo" aria-current={tab==="novo"?"page":undefined} className="btn-primary inline-flex items-center gap-1.5"><Plus size={16} aria-hidden="true"/>Novo</Link></header>
+  <nav aria-label="Comunicados" className="grid grid-cols-2 gap-1 rounded-full bg-ink-900/5 p-1 dark:bg-white/5">{[{key:"rascunhos",title:"Rascunhos",count},{key:"publicados",title:"Publicados",count:items.length}].map(t=><Link key={t.key} href={`/admin/comunicados?tab=${t.key}`} aria-current={tab===t.key?"page":undefined} className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold ${tab===t.key?"bg-white shadow-sm dark:bg-white/10":"text-ink-500"}`}>{t.title}<span className="text-xs tabular-nums">{t.count}</span></Link>)}</nav>
+  {published.error&&<p role="alert" className="text-sm text-red-600">Não foi possível carregar os publicados.</p>}
+  {rulesResult.error&&<p role="alert" className="text-sm text-red-600">Não foi possível carregar o rascunho das regras.</p>}
+  {tab==="novo"?<AnnouncementEditor/>:tab==="rascunhos"?<>
+   {(draftDetail||selectedRules)&&<Link href="/admin/comunicados?tab=rascunhos" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Rascunhos</Link>}
+   {draftDetail?<PodiumDraftCard key={draftDetail.id+draftDetail.generated_at} draft={draftDetail}/>:selectedRules?<AnnouncementEditor draft={DECEMBER_RANKING_DRAFT}/>:<>
+    <div className="space-y-3">{drafts.map(d=><DraftRow key={d.id} id={d.id} title={d.title} subtitle={`${d.provisional?"Prévia":"Pronto para publicar"} · ${date(d.generated_at)}`} podium/>)}{rulesReady&&<DraftRow id={DECEMBER_RANKING_DRAFT.id} title={DECEMBER_RANKING_DRAFT.title} subtitle="Não enviado"/>}{!count&&<p className="card p-5 text-sm text-ink-500">Sem rascunhos.</p>}</div>
+    {!drafts.some(d=>d.period.startsWith(currentPeriodLisbon().slice(0,7)))&&<CreatePodiumDraft/>}
+   </>}
+  </>:selectedNotice&&detail?.data?<>
+   <Link href="/admin/comunicados?tab=publicados" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Publicados</Link>
+   <section className="card overflow-hidden"><AnnouncementContent title={detail.data.title} body={detail.data.body} photo={detail.data.jpeg?`data:image/jpeg;base64,${detail.data.jpeg}`:null}/><div className="space-y-3 border-t border-ink-900/10 p-4 dark:border-white/10"><p className="text-xs text-ink-500">{state(selectedNotice)} · {date(selectedNotice.published_at)} · {readCount?.error?"—":readCount?.count??0} leituras</p>{state(selectedNotice)==="Ativo"&&<RetireAnnouncement id={selectedNotice.id}/>}</div></section>
+  </>:<div className="space-y-3">{items.map(a=><Link key={a.id} href={`/admin/comunicados?tab=publicados&notice=${a.id}`} className="card flex min-h-20 items-center gap-3 p-4"><FileText size={19} aria-hidden="true" className="shrink-0 text-ink-500"/><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{a.title}</span><span className="mt-1 block text-xs text-ink-500">{date(a.published_at)} · {state(a)}</span></span><ChevronRight size={17} aria-hidden="true" className="shrink-0 text-ink-500"/></Link>)}{!items.length&&!published.error&&<p className="card p-5 text-sm text-ink-500">Ainda não publicaste comunicados.</p>}</div>}
+ </div>;
+}
+function DraftRow({id,title,subtitle,podium=false}:{id:string;title:string;subtitle:string;podium?:boolean}){const Icon=podium?Trophy:FileText;return <Link href={`/admin/comunicados?tab=rascunhos&draft=${id}`} className="card flex min-h-20 items-center gap-3 p-4"><Icon size={20} aria-hidden="true" className="shrink-0 text-gold-600 dark:text-gold-300"/><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{title}</span><span className="mt-1 block text-xs text-ink-500">{subtitle}</span></span><span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-gold-700 dark:text-gold-300">Rever<ChevronRight size={16} aria-hidden="true"/></span></Link>;}
