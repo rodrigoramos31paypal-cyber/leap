@@ -1,3 +1,4 @@
+import { RecordResults } from "@/components/record-results";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -32,6 +33,7 @@ export default async function AthletePage({ params, searchParams }: {
         <ArrowLeft size={16} /> Voltar ao ranking
       </Link>
       {athlete}
+      <section className="space-y-3"><h2 className="text-lg font-semibold">Recordes e melhores marcas</h2><RecordResults clientId={id}/></section>
     </div>
   );
 }

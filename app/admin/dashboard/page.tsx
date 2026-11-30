@@ -1,3 +1,4 @@
+import { AdminRecordLink } from "@/components/admin-record-link";
 import { ReactivationDashboard } from "@/components/reactivation-dashboard";
 import { loadProspects } from "@/lib/prospects";
 import Link from "next/link";
@@ -42,6 +43,7 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
 
   return (
     <div className="space-y-6">
+      <Suspense fallback={null}><AdminRecordLink /></Suspense>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Dashboard</h1>
