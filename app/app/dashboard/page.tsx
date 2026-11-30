@@ -11,7 +11,8 @@ import { levelForStreak, LEVEL_LABEL } from "@/lib/streak";
 import { currentPeriodLisbon } from "@/lib/ranking-periods";
 import { getTrainerForClient, getActiveTrainersPublic } from "@/lib/trainer";
 import { PushSubscribeCard } from "@/components/push-subscribe-card";
-import { PromoSlot } from "@/components/promo-slot";
+import { HomePromo } from "@/components/home-promo";
+import { HomeAnnouncementsSection } from "@/components/home-announcements-section";
 import { ActivityButtons } from "@/components/activity-buttons";
 
 export default async function ClientDashboard() {
@@ -203,7 +204,8 @@ export default async function ClientDashboard() {
           packTotal={credits.totalAttributed}
         />
       </Suspense>
-      <PromoSlot banners={banners ?? []} />
+      <HomePromo banners={banners ?? []} />
+      <Suspense fallback={<CardSkeleton className="h-28" />}><HomeAnnouncementsSection /></Suspense>
       <PushSubscribeCard />
     </div>
   );

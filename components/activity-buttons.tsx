@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Dumbbell, Trophy, ChevronRight, Camera, Plus, CheckCircle2 } from "lucide-react";
+import { Dumbbell, Trophy, Medal, ChevronRight, Camera, Plus, CheckCircle2 } from "lucide-react";
 import { logActivityAction } from "@/app/app/dashboard/actions";
 import type { Flash } from "@/lib/flash-types";
 
@@ -187,10 +187,12 @@ export function ActivityButtons() {
           <span aria-hidden="true">🏃</span> Fiz cardio hoje
         </button>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-ink-900/5 pt-2 dark:border-white/10">
-        <p className="text-[11px] text-ink-500">Conta para o ranking após validação.</p>
-        <Link href="/app/leaderboard" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gold-700 hover:underline dark:text-gold-300">
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ink-900/5 pt-2 dark:border-white/10">
+        <Link href="/app/leaderboard" className="inline-flex min-h-11 items-center justify-center gap-1 text-xs font-semibold text-gold-700 hover:underline sm:text-sm dark:text-gold-300">
           <Trophy size={16} aria-hidden="true" /> Ver Ranking LEAP <ChevronRight size={14} aria-hidden="true" />
+        </Link>
+        <Link href="/app/recordes" className="inline-flex min-h-11 items-center justify-center gap-1 text-xs font-semibold text-gold-700 hover:underline sm:text-sm dark:text-gold-300">
+          <Medal size={16} aria-hidden="true" /> Ver Recordes LEAP <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </div>
     </div>
