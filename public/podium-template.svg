@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1800" height="760" viewBox="0 0 1800 760">
+<defs>
+ <linearGradient id="gold" x1="0" x2="1"><stop stop-color="#80500b"/><stop offset=".22" stop-color="#ffd94e"/><stop offset=".47" stop-color="#fff4b1"/><stop offset=".64" stop-color="#db9c16"/><stop offset=".83" stop-color="#ffe277"/><stop offset="1" stop-color="#8d5709"/></linearGradient>
+ <linearGradient id="silver" x1="0" x2="1"><stop stop-color="#55575c"/><stop offset=".27" stop-color="#ededee"/><stop offset=".51" stop-color="#aeb0b6"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#62646b"/></linearGradient>
+ <linearGradient id="bronze" x1="0" x2="1"><stop stop-color="#65331a"/><stop offset=".28" stop-color="#f3ad78"/><stop offset=".5" stop-color="#b3673c"/><stop offset=".8" stop-color="#ffc298"/><stop offset="1" stop-color="#7a3a1c"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#d49b1c" stop-opacity=".35"/><stop offset="1" stop-color="#0a0906" stop-opacity="0"/></radialGradient>
+ <symbol id="cup" viewBox="0 0 120 130"><path d="M26 8H94V42C94 70 79 81 60 81S26 70 26 42Z"/><path d="M27 20H9V39C9 57 20 65 34 65M93 20H111V39C111 57 100 65 86 65" fill="none" stroke="currentColor" stroke-width="8"/><path d="M53 79H67V103H53ZM36 106H84L90 119H30Z"/><path d="M35 17H43V46C43 60 47 67 52 71" fill="none" stroke="#fff" stroke-opacity=".48" stroke-width="4"/></symbol>
+</defs>
+<rect width="1800" height="760" fill="#090907"/><ellipse cx="1330" cy="450" rx="560" ry="390" fill="url(#glow)"/>
+<path d="M0 230L230 0M1540 760L1800 500" stroke="url(#gold)" stroke-width="5"/><path d="M0 250L250 0M1520 760L1800 480" stroke="#be8d18" stroke-opacity=".3" stroke-width="20"/>
+<image x="48" y="36" width="120" height="120" href="{{LOGO}}"/>
+<path d="M191 58V134" stroke="#e1bf42" stroke-width="3"/>
+<g font-family="DejaVu Sans,Arial,sans-serif"><text x="220" y="113" font-size="42" font-style="italic" fill="#f5f4ed"><tspan font-weight="bold">LEAP</tspan> Fitness</text>
+<rect x="64" y="213" width="560" height="68" rx="34" fill="url(#gold)"/><text x="344" y="260" text-anchor="middle" font-size="36" font-weight="bold" font-style="italic" fill="#151006">PÓDIO DO MÊS</text>
+<text x="59" y="382" font-size="77" font-weight="bold" font-style="italic" fill="url(#gold)" letter-spacing="-2">RANKING LEAP</text>
+<text x="66" y="455" font-size="38" font-weight="bold" fill="#f8f6ea">{{MONTH}}</text>
+<path d="M65 495H699" stroke="url(#gold)" stroke-width="2"/>
+<text x="65" y="554" font-size="22" fill="#bbb5a2">Progresso · atividades validadas · consistência</text>
+<text x="65" y="650" font-size="20" fill="#cfc3a2">{{STATUS}}</text>
+<text x="65" y="683" font-size="17" fill="#99917e">{{ASOF}}</text>
+<!-- Silver -->
+<use xlink:href="#cup" x="872" y="228" width="120" height="130" fill="url(#silver)" color="#b9bbc1"/>
+<rect x="798" y="377" width="268" height="95" rx="20" fill="#141413" stroke="url(#silver)" stroke-width="3"/>
+<text x="932" y="417" text-anchor="middle" font-size="30" font-weight="bold" fill="#f3f3ef">{{N2}}</text>
+<text x="932" y="451" text-anchor="middle" font-size="23" fill="#d5d6d8">{{V2}} {{UNIT}}</text>
+<rect x="796" y="518" width="274" height="174" rx="12" fill="url(#silver)"/><ellipse cx="933" cy="519" rx="137" ry="18" fill="url(#silver)"/>
+<text x="933" y="634" text-anchor="middle" font-size="78" font-weight="bold" fill="#242426">2.º</text>
+<!-- Gold -->
+<use xlink:href="#cup" x="1162" y="115" width="158" height="171" fill="url(#gold)" color="#dca626"/>
+<rect x="1105" y="312" width="277" height="104" rx="20" fill="#1e180b" stroke="url(#gold)" stroke-width="4"/>
+<text x="1243" y="357" text-anchor="middle" font-size="32" font-weight="bold" fill="#fff8df">{{N1}}</text>
+<text x="1243" y="393" text-anchor="middle" font-size="25" font-weight="bold" fill="#f0ce55">{{V1}} {{UNIT}}</text>
+<rect x="1096" y="466" width="294" height="226" rx="12" fill="url(#gold)"/><ellipse cx="1243" cy="467" rx="147" ry="20" fill="url(#gold)"/>
+<text x="1243" y="623" text-anchor="middle" font-size="94" font-weight="bold" fill="#302008">1.º</text>
+<!-- Bronze -->
+<use xlink:href="#cup" x="1491" y="262" width="110" height="119" fill="url(#bronze)" color="#c17e49"/>
+<rect x="1422" y="401" width="251" height="94" rx="20" fill="#1b120d" stroke="url(#bronze)" stroke-width="3"/>
+<text x="1547" y="441" text-anchor="middle" font-size="29" font-weight="bold" fill="#fff2e4">{{N3}}</text>
+<text x="1547" y="474" text-anchor="middle" font-size="23" fill="#efbb92">{{V3}} {{UNIT}}</text>
+<rect x="1411" y="552" width="274" height="140" rx="12" fill="url(#bronze)"/><ellipse cx="1548" cy="553" rx="137" ry="17" fill="url(#bronze)"/>
+<text x="1548" y="648" text-anchor="middle" font-size="72" font-weight="bold" fill="#3b2111">3.º</text>
+</g><path d="M50 715H1740" stroke="url(#gold)" stroke-width="3"/>
+</svg>
