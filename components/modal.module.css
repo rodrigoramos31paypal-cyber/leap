@@ -1,0 +1,24 @@
+/* Native dialogs must stay below the iPhone status area, including standalone PWA.
+   Keep the close control outside the scrolling body. The CSS vars also allow
+   safe-area regression tests without relying on a physical notched display. */
+.frame {
+  position: fixed;
+  inset-block-start: calc(var(--leap-modal-safe-top, env(safe-area-inset-top, 0px)) + 16px);
+  inset-block-end: calc(var(--leap-modal-safe-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
+  inset-inline: 0;
+  /* Parent Tailwind space-y selectors still match top-layer dialogs.
+     Their margins must never override viewport centering. */
+  margin: auto !important;
+  width: calc(100% - 32px - var(--leap-modal-safe-left, env(safe-area-inset-left, 0px)) - var(--leap-modal-safe-right, env(safe-area-inset-right, 0px)));
+  max-width: 28rem;
+  height: fit-content;
+  max-height: calc(100dvh - 32px - var(--leap-modal-safe-top, env(safe-area-inset-top, 0px)) - var(--leap-modal-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.frame[open] { display: flex; flex-direction: column; }
+.content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.header { flex-shrink: 0; }
+.body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
