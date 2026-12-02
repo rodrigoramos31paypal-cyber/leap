@@ -11,12 +11,12 @@ export function AnnouncementPopup(){
  useEffect(()=>{
   let alive=true,loading=false;
   const load=async()=>{
-   if(loading||current.current||document.visibilityState!=="visible"||document.querySelector('dialog[open],[data-leap-announcement-modal]'))return;
+   if(loading||current.current||document.visibilityState!=="visible"||document.querySelector('dialog[open],[data-leap-announcement-modal],[data-leap-client-modal]'))return;
    loading=true;
    try{
     for(const id of receipts.current){try{const result=await acknowledgeAnnouncement(id);if(!result.error)receipts.current.delete(id);}catch{}}
     const next=await loadAnnouncement();
-    if(alive&&next&&!dismissed.current.has(next.id)&&!document.querySelector('dialog[open],[data-leap-announcement-modal]')){current.current=next;setItem(next);}
+    if(alive&&next&&!dismissed.current.has(next.id)&&!document.querySelector('dialog[open],[data-leap-announcement-modal],[data-leap-client-modal]')){current.current=next;setItem(next);}
    }catch{}finally{loading=false;}
   };
   void load();const timer=setInterval(()=>void load(),30000);

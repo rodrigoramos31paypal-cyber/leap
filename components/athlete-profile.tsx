@@ -1,3 +1,4 @@
+import {RecordResults} from "./record-results";
 import "server-only";
 import { LeapAvatar } from "./leap-profile-avatar";
 import { loadVisiblePortrait } from "./leap-profile-avatar-data";
@@ -109,8 +110,9 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
         <Stat icon={<Flame size={18} />} value={best} label="Melhor sequência" detail={best === 1 ? "semana seguida" : "semanas seguidas"} />
         <Stat icon={<Trophy size={18} />} value={total} label="Troféus" />
       </div>
-      <section className="card space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">Vitrine de troféus</h2>
+      <section className="card overflow-hidden">
+        <h2 className="px-4 pb-4 pt-4 font-display text-lg font-bold">Vitrine de troféus</h2>
+        <div className="px-4 pb-4"><h3 className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Troféus do ranking</h3>
         {total ? (
           <ul className="divide-y divide-ink-900/10 dark:divide-white/10">
             {awardDetails.map(({ rank, period, stats, streak_snapshot }) => {
@@ -156,6 +158,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
             })}
           </ul>
         ) : <p className="text-sm text-ink-500">Ainda sem troféus neste ranking.</p>}
+        </div><div className="border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP</h3><RecordResults clientId={id} compact/></div>
       </section>
     </div>
   );

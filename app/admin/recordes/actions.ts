@@ -11,15 +11,19 @@ export async function saveRecordCategory(form:FormData){
  await requireOwner();
  const id=String(form.get("id")??"");const title=String(form.get("title")??"").trim();const description=String(form.get("description")??"").trim();
  if(!(/^[a-z0-9-]{1,60}$/i.test(id))||title.length<2||title.length>80||description.length<5||description.length>1500)return {error:"Preenche o nome e as regras da prova."};
+ const divisionMode=form.get("division_mode")==="gendered"?"gendered":"general";
  const db=createAdminClient() as any;
  const {data:existing,error:lookupError}=await db.from("leap_record_categories").select("id").eq("id",id).maybeSingle();
  if(lookupError)return {error:"A gestão de provas ainda não está disponível. Tenta mais tarde."};
- if(existing){const {error}=await db.from("leap_record_categories").update({title,description,active:form.get("active")==="on"}).eq("id",id);if(error)return {error:"Não foi possível guardar a prova."};}
+ if(existing){const {error}=await db.from("leap_record_categories").update({title,description,division_mode:divisionMode,active:form.get("active")==="on"}).eq("id",id);if(error)return {error:"Não foi possível guardar a prova."};}
  else{
  const unit=String(form.get("unit")),direction=String(form.get("direction"));
- if(!["seconds","repetitions","metres","steps"].includes(unit)||!["higher","lower"].includes(direction))return {error:"Escolhe a unidade e o critério de vitória."};
- const {error}=await db.from("leap_record_categories").upsert({id,title,description,unit,direction,monthly:form.get("monthly")==="on",active:true,max_value:unit==="seconds"?86400:3000000,sort_order:10},{onConflict:"id",ignoreDuplicates:true});
+ if(!["seconds","repetitions","metres","steps","activities"].includes(unit)||!["higher","lower"].includes(direction))return {error:"Escolhe a unidade e o critério de vitória."};
+ const {error}=await db.from("leap_record_categories").upsert({id,title,description,division_mode:divisionMode,unit,direction,monthly:form.get("monthly")==="on",active:true,max_value:unit==="seconds"?86400:3000000,sort_order:10},{onConflict:"id",ignoreDuplicates:true});
  if(error)return {error:"Não foi possível criar a prova."};
  }
  revalidatePath("/app/recordes","layout");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");return {ok:true};
 }
+
+export async function confirmRecordDivision(id:string,division:string){if(!["male","female"].includes(division))return {error:"Escolhe uma categoria."};const staff=await requireStaff();const db=createAdminClient() as any;const {data:record}=await db.from("leap_records").select("client_id,division").eq("id",id).maybeSingle();if(!record||record.division)return {error:"O resultado já foi classificado ou não está disponível."};if(staff.role!=="owner"){const {data:p}=await db.from("profiles").select("trainer_id").eq("id",record.client_id).maybeSingle();if(!p?.trainer_id||!(await getAccessibleTrainerIds()).includes(p.trainer_id))return {error:"Acesso restrito."};}const {data,error}=await db.from("leap_records").update({division}).eq("id",id).is("division",null).select("id");if(error||!data?.length)return {error:"Não foi possível confirmar a categoria."};revalidatePath("/app/recordes");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");return {ok:true};}
+export async function correctClientRecordDivision(clientId:string,division:string){if(!["male","female"].includes(division))return {error:"Escolhe uma categoria."};const staff=await requireStaff();const db=createAdminClient() as any;const {data:p}=await db.from("profiles").select("trainer_id").eq("id",clientId).eq("role","client").maybeSingle();if(!p||staff.role!=="owner"&&!(await getAccessibleTrainerIds()).includes(p.trainer_id))return {error:"Acesso restrito."};const {error}=await db.from("profiles").update({record_division:division}).eq("id",clientId);if(error)return {error:"Não foi possível guardar."};revalidatePath("/app/recordes");revalidatePath("/app/perfil/categoria-recordes");revalidatePath(`/admin/clientes/${clientId}`);return {ok:true};}

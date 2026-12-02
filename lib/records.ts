@@ -10,7 +10,7 @@ export async function visibleRecords() {
  const {data:profiles,error}=await query;
  if(error || !profiles?.length)return [];
  const names=new Map<string,string>(profiles.map((p:any)=>[p.id,p.full_name??"Atleta"]));
- const {data,error:recordsError}=await db.from("leap_records").select("id,client_id,category,value,period,decided_at").eq("status","validated").in("client_id",profiles.map((p:any)=>p.id)).order("value",{ascending:false}).limit(10000);
+ const {data,error:recordsError}=await db.from("leap_records").select("id,client_id,category,value,period,decided_at,division").eq("status","validated").in("client_id",profiles.map((p:any)=>p.id)).order("value",{ascending:false}).limit(10000);
  if(recordsError)throw new Error("Não foi possível carregar os recordes.");
  return (data??[]).map((r:any)=>({...r,name:names.get(r.client_id)??"Atleta",admin:viewer.role!=="client"}));
 }
