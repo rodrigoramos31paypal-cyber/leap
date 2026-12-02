@@ -272,6 +272,7 @@ function PerfilTab({
 
   return (
     <div className="space-y-4">
+      <Link href="/app/historico" className="card flex min-h-12 items-center justify-between p-3 text-sm font-semibold">Os meus registos <span aria-hidden="true">→</span></Link>
       <Link href="/app/recordes" className="card flex min-h-12 items-center justify-between p-3 text-sm font-semibold">Os meus recordes <span aria-hidden="true">→</span></Link>
       <section aria-label="Perfil de atleta LEAP" className="space-y-3">
         <div className="relative overflow-hidden rounded-2xl border border-gold-400/30 bg-ink-900 p-5 text-bone-50">

@@ -1,0 +1,4 @@
+export type MonthlyPrize={place:number;title:string;extra:string};
+export type MonthlyPrizes={month:string;sourceMonth:string|null;enabled:boolean;prizes:MonthlyPrize[];updatedAt:string|null;unavailable?:boolean};
+export const defaultPrizes:MonthlyPrize[]=[{place:1,title:"2 sessões",extra:"+ 40 € em produtos Sport Zone à escolha"},{place:2,title:"1 sessão",extra:"+ 25 € em produtos Sport Zone à escolha"},{place:3,title:"1 sessão",extra:"+ Shaker Prozis"}];
+export function readPrizesForm(form:FormData){const month=String(form.get("month")??"");if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(month))return null;const prizes=([1,2,3]).map(place=>({place,title:String(form.get(`title${place}`)??"").trim(),extra:String(form.get(`extra${place}`)??"").trim()}));if(prizes.some(p=>p.title.length<1||p.title.length>100||p.extra.length>250))return null;return {month,enabled:form.get("enabled")==="on",prizes};}

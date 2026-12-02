@@ -1,3 +1,4 @@
+import {monthlyPrizes} from "@/lib/monthly-prizes-data";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -28,7 +29,7 @@ export default async function ClientDashboard() {
     credits,
     creditsByTrainer,
     { data: upcoming },
-    { data: banners },
+    prizes,
   ] = await Promise.all([
     getCurrentProfile(),
     getClientCredits(user.id),
@@ -42,12 +43,7 @@ export default async function ClientDashboard() {
       .gte("starts_at", nowIso)
       .order("starts_at", { ascending: true })
       .limit(1),
-    (supabase as any)
-      .from("promo_banners")
-      .select("id, title, subtitle, image_url, button_label, link_url")
-      .eq("active", true)
-      .order("sort_order", { ascending: true })
-      .limit(10),
+    monthlyPrizes(currentPeriodLisbon()),
   ]);
 
   const multiTrainer = creditsByTrainer.length > 1;
@@ -108,11 +104,10 @@ export default async function ClientDashboard() {
         </div>
       )}
       {!noCredits && lowCredits && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <div className="flex items-center gap-2 font-semibold">
-            <AlertCircle size={16} /> Restam {credits.total} {pluralize(credits.total, "sessão", "sessões")}
-          </div>
-          <p className="mt-1">Considera renovar o teu pack para não interromperes o teu progresso.</p>
+        <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 p-4">
+          <p className="text-sm font-semibold text-gold-700 dark:text-gold-300">Restam {credits.total} {pluralize(credits.total, "sessão", "sessões")}</p>
+          <p className="mt-1 text-sm text-ink-500">Mantém o ritmo. Prepara as próximas sessões.</p>
+          <Link href="/app/comprar" className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 py-3 text-sm font-semibold text-ink-900 hover:bg-gold-300">Renovar pack →</Link>
         </div>
       )}
 
@@ -204,7 +199,7 @@ export default async function ClientDashboard() {
           packTotal={credits.totalAttributed}
         />
       </Suspense>
-      <HomePromo banners={banners ?? []} />
+      <HomePromo config={prizes} />
       <Suspense fallback={<CardSkeleton className="h-28" />}><HomeAnnouncementsSection /></Suspense>
       <PushSubscribeCard />
     </div>

@@ -1,8 +1,25 @@
 "use server";
-import {requireStaff} from "@/lib/authz";
+import {requireStaff,requireOwner} from "@/lib/authz";
 import {createAdminClient} from "@/lib/supabase/server";
 import {getAccessibleTrainerIds} from "@/lib/trainer";
 import {revalidatePath} from "next/cache";
 async function allowed(id:string){const staff=await requireStaff();const db=createAdminClient() as any;const {data:r}=await db.from("leap_records").select("id,client_id,status").eq("id",id).eq("status","pending").maybeSingle();if(!r)return null;if(staff.role!=="owner"){const {data:p}=await db.from("profiles").select("trainer_id").eq("id",r.client_id).maybeSingle();if(!p?.trainer_id||!(await getAccessibleTrainerIds()).includes(p.trainer_id))return null;}return {staff,db,r};}
 export async function recordProof(id:string){const c=await allowed(id);if(!c)return {error:"Comprovativo indisponível."};const {data,error}=await c.db.from("leap_record_proofs").select("jpeg").eq("record_id",id).maybeSingle();return error||!data?{error:"Comprovativo indisponível."}:{photo:`data:image/jpeg;base64,${data.jpeg}`};}
 export async function decideRecord(id:string,status:"validated"|"rejected"){if(!["validated","rejected"].includes(status))return {error:"Decisão inválida."};const c=await allowed(id);if(!c)return {error:"Registo indisponível."};const {data,error}=await c.db.from("leap_records").update({status,decided_by:c.staff.id,decided_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(error||!data?.length)return {error:"Não foi possível guardar a decisão."};revalidatePath("/app/recordes");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/dashboard");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");return {ok:true};}
+
+export async function saveRecordCategory(form:FormData){
+ await requireOwner();
+ const id=String(form.get("id")??"");const title=String(form.get("title")??"").trim();const description=String(form.get("description")??"").trim();
+ if(!(/^[a-z0-9-]{1,60}$/i.test(id))||title.length<2||title.length>80||description.length<5||description.length>1500)return {error:"Preenche o nome e as regras da prova."};
+ const db=createAdminClient() as any;
+ const {data:existing,error:lookupError}=await db.from("leap_record_categories").select("id").eq("id",id).maybeSingle();
+ if(lookupError)return {error:"A gestão de provas ainda não está disponível. Tenta mais tarde."};
+ if(existing){const {error}=await db.from("leap_record_categories").update({title,description,active:form.get("active")==="on"}).eq("id",id);if(error)return {error:"Não foi possível guardar a prova."};}
+ else{
+ const unit=String(form.get("unit")),direction=String(form.get("direction"));
+ if(!["seconds","repetitions","metres","steps"].includes(unit)||!["higher","lower"].includes(direction))return {error:"Escolhe a unidade e o critério de vitória."};
+ const {error}=await db.from("leap_record_categories").upsert({id,title,description,unit,direction,monthly:form.get("monthly")==="on",active:true,max_value:unit==="seconds"?86400:3000000,sort_order:10},{onConflict:"id",ignoreDuplicates:true});
+ if(error)return {error:"Não foi possível criar a prova."};
+ }
+ revalidatePath("/app/recordes","layout");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");return {ok:true};
+}

@@ -19,8 +19,8 @@ import {
   BarChart3,
   MoreHorizontal,
   Megaphone,
-  Images,
   Trophy,
+  Medal,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -53,9 +53,10 @@ const adminOverflow: Item[] = [
   { href: "/admin/notas", label: "Notas", icon: NotebookPen },
   { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/admin/leaderboard", label: "Ranking", icon: Trophy },
-  { href: "/admin/anunciar", label: "Vaga", icon: Megaphone },
+  { href: "/admin/recordes", label: "Recordes", icon: Medal },
   { href: "/admin/loja", label: "Loja", icon: Store },
-  { href: "/admin/promocoes", label: "Slideshow", icon: Images },
+  { href: "/admin/premios", label: "Prémios", icon: Trophy },
+  { href: "/admin/anunciar", label: "Vaga", icon: Megaphone },
 ];
 
 export function BottomNav({ variant }: { variant: "client" | "admin" }) {
@@ -133,7 +134,7 @@ export function BottomNav({ variant }: { variant: "client" | "admin" }) {
                 const active = path?.startsWith(it.href);
                 const Icon = it.icon;
                 return (
-                  <li key={it.href}>
+                  <li key={it.href} className="min-w-0 flex-1">
                     <Link
                       href={it.href}
                       aria-current={active ? "page" : undefined}
@@ -175,7 +176,7 @@ export function BottomNav({ variant }: { variant: "client" | "admin" }) {
             const isAdminAgenda =
               variant === "admin" && it.href === "/admin/agenda";
             return (
-              <li key={it.href}>
+              <li key={it.href} className="min-w-0 flex-1">
                 <Link
                   href={it.href}
                   aria-current={active ? "page" : undefined}
@@ -186,7 +187,7 @@ export function BottomNav({ variant }: { variant: "client" | "admin" }) {
                   aria-haspopup={isAdminAgenda ? "menu" : undefined}
                   aria-expanded={isAdminAgenda ? viewMenuOpen : undefined}
                   className={cn(
-                    "flex flex-col items-center gap-0.5 rounded-md px-3 py-1.5 text-[10px] font-medium transition",
+                    "flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition",
                     active
                       ? "bg-ink-900/10 text-ink-900 dark:bg-white/10 dark:text-bone-50"
                       : "text-ink-500 hover:bg-ink-900/5 hover:text-ink-900 dark:text-bone-100/70 dark:hover:bg-white/5 dark:hover:text-bone-50",
@@ -204,14 +205,14 @@ export function BottomNav({ variant }: { variant: "client" | "admin" }) {
             );
           })}
           {variant === "admin" && (
-            <li>
+            <li className="min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setMoreOpen((o) => !o)}
                 aria-expanded={moreOpen}
                 aria-label="Mais opções"
                 className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-md px-3 py-1.5 text-[10px] font-medium transition",
+                  "flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition",
                   moreActive || moreOpen
                     ? "bg-ink-900/10 text-ink-900 dark:bg-white/10 dark:text-bone-50"
                     : "text-ink-500 hover:bg-ink-900/5 hover:text-ink-900 dark:text-bone-100/70 dark:hover:bg-white/5 dark:hover:text-bone-50",

@@ -14,7 +14,7 @@ import { AppHeight } from "@/components/app-height";
 import { consumeFlash } from "@/lib/flash";
 import { ViewerModeProvider } from "@/components/viewer-mode";
 import { getAalInfo, isDeviceTrusted } from "@/lib/mfa";
-import { LayoutDashboard, Calendar, Users, CreditCard, BarChart3, Settings, Package, NotebookPen, Megaphone, Store, Images, Trophy } from "lucide-react";
+import { LayoutDashboard, Calendar, Users, CreditCard, BarChart3, Settings, Package, NotebookPen, Megaphone, Store, Medal, Trophy } from "lucide-react";
 
 import type { Metadata } from "next";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -111,9 +111,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminNavItem href="/admin/notas" icon={<NotebookPen size={16} />} label="Notas" />
             <AdminNavItem href="/admin/relatorios" icon={<BarChart3 size={16} />} label="Relatórios" />
             <AdminNavItem href="/admin/leaderboard" icon={<Trophy size={16} />} label="Ranking" />
+            <AdminNavItem href="/admin/recordes" icon={<Medal size={16} />} label="Recordes" />
             <AdminNavItem href="/admin/anunciar" icon={<Megaphone size={16} />} label="Anunciar vaga" />
             <AdminNavItem href="/admin/loja" icon={<Store size={16} />} label="Loja" />
-            <AdminNavItem href="/admin/promocoes" icon={<Images size={16} />} label="Slideshow" />
+            <AdminNavItem href="/admin/premios" icon={<Trophy size={16} />} label="Prémios" />
             <AdminNavItem href="/admin/definicoes" icon={<Settings size={16} />} label="Definições" />
           </nav>
         </aside>

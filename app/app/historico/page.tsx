@@ -1,3 +1,7 @@
+import {ClientRegister} from "@/components/client-register";
+import {loadClientRegister} from "@/lib/client-register-data";
+import {currentPeriodLisbon,periodsDownTo} from "@/lib/ranking-periods";
+import {registerKinds} from "@/lib/client-register";
 import { redirect } from "next/navigation";
 // Histórico: sessões (com filtro "ocultar canceladas") + compras.
 import Link from "next/link";
@@ -7,32 +11,18 @@ import { cancelBookingAction, rebookAction } from "./actions";
 import { CalendarPlus, RefreshCcw, MessageCircle, Users, EyeOff, Eye, ChevronDown } from "lucide-react";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { signBookingIcs } from "@/lib/calendar-token";
-import {
-  ACTIVITY_TYPE_LABEL,
-  ACTIVITY_TYPE_ICON,
-  ACTIVITY_STATUS_LABEL,
-  ACTIVITY_STATUS_CHIP,
-  type ActivityType,
-  type ActivityStatus,
-} from "@/lib/activities";
-
-const ACT_DATE_FMT = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "long", year: "numeric" });
-function fmtActivityDate(d: string): string {
-  return ACT_DATE_FMT.format(new Date(d + "T12:00:00"));
-}
 
 export default async function HistoricoPage(
   props: {
-    searchParams: Promise<{ tab?: string; ok?: string; f?: string; c?: string; hc?: string }>;
+    searchParams: Promise<{ tab?: string; ok?: string; f?: string; c?: string; hc?: string; month?:string; kind?:string; status?:string }>;
   }
 ) {
   const searchParams = await props.searchParams;
-  const tab =
-    searchParams.tab === "compras"
-      ? "compras"
-      : searchParams.tab === "atividades"
-        ? "atividades"
-        : "sessoes";
+  const tab = searchParams.tab==="compras"?"compras":searchParams.tab==="sessoes"||searchParams.f||searchParams.hc||searchParams.ok?"sessoes":"registos";
+  const periods=periodsDownTo(currentPeriodLisbon());
+  const month=searchParams.month&&periods.includes(searchParams.month)?searchParams.month:currentPeriodLisbon();
+  const kind=searchParams.kind&&searchParams.kind in registerKinds?searchParams.kind:"todos";
+  const status=searchParams.status&&["pending","validated","rejected"].includes(searchParams.status)?searchParams.status:"todos";
   const sessFilter: "todas" | "futuras" | "passadas" =
     searchParams.f === "futuras" || searchParams.f === "passadas" ? searchParams.f : "todas";
   const hideCancelled = searchParams.hc === "1";
@@ -42,6 +32,7 @@ export default async function HistoricoPage(
     const p = new URLSearchParams();
     if (f !== "todas") p.set("f", f);
     if (hideCancelled) p.set("hc", "1");
+    p.set("tab","sessoes");
     const qs = p.toString();
     return `/app/historico${qs ? `?${qs}` : ""}`;
   };
@@ -49,6 +40,7 @@ export default async function HistoricoPage(
     const p = new URLSearchParams();
     if (sessFilter !== "todas") p.set("f", sessFilter);
     if (!hideCancelled) p.set("hc", "1");
+    p.set("tab","sessoes");
     const qs = p.toString();
     return `/app/historico${qs ? `?${qs}` : ""}`;
   })();
@@ -57,12 +49,13 @@ export default async function HistoricoPage(
     searchParams.c === "confirmadas" || searchParams.c === "rejeitadas" ? searchParams.c : "todas";
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  const registers=tab==="registos"?await loadClientRegister(month):null;
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight">Histórico</h1>
-        <p className="text-sm text-ink-500">Sessões, atividades e compras.</p>
+        <p className="text-sm text-ink-500">Os teus treinos, resultados e compras.</p>
       </div>
 
       {searchParams.ok === "pending" ? (
@@ -83,38 +76,9 @@ export default async function HistoricoPage(
         </div>
       ) : null}
 
-      <div className="flex gap-1 rounded-xl border border-ink-900/[0.07] bg-bone-100 p-1 dark:border-white/10 dark:bg-ink-900">
-        <Link
-          href="/app/historico"
-          className={
-            tab === "sessoes"
-              ? "flex-1 rounded-lg bg-white px-2 py-1.5 text-center text-[12.5px] font-semibold text-ink-900 shadow-sm dark:bg-ink-800 dark:text-bone-50"
-              : "flex-1 rounded-lg px-2 py-1.5 text-center text-[12.5px] font-medium text-ink-500 transition hover:text-ink-900 dark:hover:text-bone-50"
-          }
-        >
-          Sessões
-        </Link>
-        <Link
-          href="/app/historico?tab=atividades"
-          className={
-            tab === "atividades"
-              ? "flex-1 rounded-lg bg-white px-2 py-1.5 text-center text-[12.5px] font-semibold text-ink-900 shadow-sm dark:bg-ink-800 dark:text-bone-50"
-              : "flex-1 rounded-lg px-2 py-1.5 text-center text-[12.5px] font-medium text-ink-500 transition hover:text-ink-900 dark:hover:text-bone-50"
-          }
-        >
-          Atividades
-        </Link>
-        <Link
-          href="/app/historico?tab=compras"
-          className={
-            tab === "compras"
-              ? "flex-1 rounded-lg bg-white px-2 py-1.5 text-center text-[12.5px] font-semibold text-ink-900 shadow-sm dark:bg-ink-800 dark:text-bone-50"
-              : "flex-1 rounded-lg px-2 py-1.5 text-center text-[12.5px] font-medium text-ink-500 transition hover:text-ink-900 dark:hover:text-bone-50"
-          }
-        >
-          Compras
-        </Link>
-      </div>
+      <nav className="flex gap-1 rounded-xl border border-ink-900/[0.07] bg-bone-100 p-1 dark:border-white/10 dark:bg-ink-900" aria-label="Histórico">
+        {[["registos","Os meus registos","/app/historico"],["sessoes","Sessões PT","/app/historico?tab=sessoes"],["compras","Compras","/app/historico?tab=compras"]].map(([id,label,href])=><Link aria-current={tab===id?"page":undefined} key={id} href={href} className={`min-w-0 flex-1 rounded-lg px-2 py-2 text-center text-xs ${tab===id?"bg-white font-semibold shadow-sm dark:bg-ink-800":"text-ink-500"}`}>{label}</Link>)}
+      </nav>
 
       {tab === "sessoes" && (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -143,18 +107,10 @@ export default async function HistoricoPage(
         </div>
       )}
 
-      {tab === "atividades" && (
-        <div className="flex justify-end">
-          <Link href="/app/atividades" className="inline-flex items-center gap-1 text-xs font-medium text-gold-600 hover:text-gold-700 dark:text-gold-400">
-            Ver linha do tempo (sessões + extra) ›
-          </Link>
-        </div>
-      )}
-
       {tab === "sessoes" ? (
         <SessoesTab userId={user.id} filter={sessFilter} hideCancelled={hideCancelled} />
-      ) : tab === "atividades" ? (
-        <AtividadesTab userId={user.id} />
+      ) : tab === "registos" && registers ? (
+        <ClientRegister items={registers.items} unavailable={registers.unavailable} month={month} kind={kind} status={status}/>
       ) : (
         <ComprasTab userId={user.id} filter={compFilter} />
       )}
@@ -197,7 +153,7 @@ async function SessoesTab({ userId, filter, hideCancelled }: { userId: string; f
     .from("bookings")
     .select("id, starts_at, ends_at, session_type, status, partner_client_id")
     // DUO: inclui as sessões partilhadas em que sou o parceiro.
-    .or(`client_id.eq.${userId},partner_client_id.eq.${userId}`);
+    .or(`client_id.eq.${userId},partner_client_id.eq.${userId},partner2_client_id.eq.${userId}`);
   if (hideCancelled) query = query.neq("status", "cancelled");
   if (filter === "futuras") {
     query = query.gte("starts_at", nowIso).order("starts_at", { ascending: true });
@@ -359,50 +315,6 @@ async function ComprasTab({ userId, filter }: { userId: string; filter: "todas" 
   );
 }
 
-async function AtividadesTab({ userId }: { userId: string }) {
-  const supabase = await createClient();
-  const { data } = await (supabase as any)
-    .from("activities")
-    .select("id, type, activity_date, status, created_at")
-    .eq("client_id", userId)
-    .order("activity_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(60);
-  const rows = (data ?? []) as any[];
-
-  if (rows.length === 0) {
-    return (
-      <div className="card p-5 text-center text-sm text-ink-500">
-        Ainda não registaste treinos autónomos ou cardio. Regista na página inicial.
-      </div>
-    );
-  }
-
-  return (
-    <ul className="space-y-2">
-      {rows.map((a) => {
-        const type = a.type as ActivityType;
-        const status = a.status as ActivityStatus;
-        const Icon = ACTIVITY_TYPE_ICON[type];
-        const chip = ACTIVITY_STATUS_CHIP[status];
-        return (
-          <li key={a.id} className="card flex items-center gap-3 p-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink-900/[0.05] text-ink-500 dark:bg-white/5 dark:text-bone-100">
-              <Icon size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">{ACTIVITY_TYPE_LABEL[type]}</div>
-              <div className="text-xs text-ink-500">{fmtActivityDate(a.activity_date)}</div>
-            </div>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${chip.bg} ${chip.text}`}>
-              {ACTIVITY_STATUS_LABEL[status]}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function StatusChip({ status }: { status: string }) {
   const map: Record<string, string> = {

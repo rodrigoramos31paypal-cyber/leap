@@ -25,7 +25,7 @@ import {
   Calendar as CalendarIcon,
   UserCog,
   Bell,
-  Images,
+  Trophy,
   ScrollText,
   Star,
   ChevronLeft,
@@ -42,7 +42,7 @@ type TabId = "perfil" | "notificacoes" | "slideshow" | "regras" | "horarios" | "
 const TABS: { id: TabId; label: string; icon: React.ReactNode; ownerOnly?: boolean }[] = [
   { id: "perfil",     label: "Perfil",     icon: <User size={14} /> },
   { id: "notificacoes", label: "Notificações", icon: <Bell size={14} /> },
-  { id: "slideshow",  label: "Slideshow",  icon: <Images size={14} /> },
+  { id: "slideshow",  label: "Prémios",  icon: <Trophy size={14} /> },
   { id: "regras",     label: "Regras",     icon: <SlidersHorizontal size={14} /> },
   { id: "horarios",   label: "Horários",   icon: <Clock size={14} /> },
   { id: "calendario", label: "Calendário", icon: <CalendarIcon size={14} /> },
@@ -438,17 +438,17 @@ function NotificacoesTab({ prefs }: { prefs: CategoryPrefs }) {
 function SlideshowTab() {
   return (
     <Link
-      href="/admin/promocoes"
+      href="/admin/premios"
       className="card flex items-center justify-between p-4 hover:border-gold-400"
     >
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-lg bg-bone-100 text-ink-700 dark:bg-white/[0.04] dark:text-bone-100">
-          <Images size={18} />
+          <Trophy size={18} />
         </span>
         <div>
-          <div className="text-sm font-semibold">Slideshow / Promoções</div>
+          <div className="text-sm font-semibold">Prémios do mês</div>
           <div className="text-xs text-ink-500">
-            Gere os banners que aparecem no início da app dos clientes.
+            Define os prémios do 1.º, 2.º e 3.º lugar para cada mês.
           </div>
         </div>
       </div>
