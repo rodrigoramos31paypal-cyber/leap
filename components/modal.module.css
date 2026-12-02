@@ -19,6 +19,6 @@
   overscroll-behavior: contain;
 }
 .frame[open] { display: flex; flex-direction: column; }
-.content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.content { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
 .header { flex-shrink: 0; }
 .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

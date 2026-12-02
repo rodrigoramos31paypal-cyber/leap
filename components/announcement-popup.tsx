@@ -1,12 +1,34 @@
 "use client";
-import modal from "./modal.module.css";
-import {useEffect,useRef,useState,useTransition} from "react";
+import {useEffect,useRef,useState} from "react";
 import {loadAnnouncement,acknowledgeAnnouncement} from "@/app/admin/comunicados/actions";
-import {AnnouncementContent} from "@/components/announcement-content";
+import {AnnouncementModal} from "./announcement-modal";
 import type {Announcement} from "@/lib/announcements";
-export function AnnouncementPopup(){const [item,setItem]=useState<Announcement|null>(null);const [error,setError]=useState("");const [pending,start]=useTransition();const dialog=useRef<HTMLDialogElement>(null);const current=useRef<Announcement|null>(null);
-useEffect(()=>{let alive=true;let loading=false;const load=async()=>{if(loading||current.current||document.visibilityState!=="visible"||document.querySelector("dialog[open]"))return;loading=true;try{const next=await loadAnnouncement();if(alive&&!document.querySelector("dialog[open]")){current.current=next;setItem(next);}}catch{}finally{loading=false;}};void load();const timer=setInterval(()=>void load(),30000);document.addEventListener("visibilitychange",load);document.addEventListener("close",load,true);return()=>{alive=false;clearInterval(timer);document.removeEventListener("visibilitychange",load);document.removeEventListener("close",load,true);};},[]);
-useEffect(()=>{if(item&&!dialog.current?.open){if(document.querySelector("dialog[open]")){current.current=null;setItem(null);return;}dialog.current?.showModal();}},[item]);
-if(!item)return null;
-return <dialog ref={dialog} onCancel={e=>e.preventDefault()} aria-label={item.title} className={`${modal.frame} rounded-2xl bg-bone-50 text-ink-900 shadow-xl backdrop:bg-black/75 dark:bg-ink-900 dark:text-bone-50`}><AnnouncementContent title={item.title} body={item.body} photo={item.photo} closing={pending} onClose={()=>start(async()=>{try{const result=await acknowledgeAnnouncement(item.id);if(result.error){setError(result.error);return;}window.dispatchEvent(new CustomEvent("leap:announcement-read",{detail:item.id}));dialog.current?.close();setItem(null);setError("");const next=await loadAnnouncement();const available=document.querySelector("dialog[open]")?null:next;current.current=available;setItem(available);}catch{if(!dialog.current?.open)current.current=null;setError("Não foi possível fechar. Tenta novamente.");}})}>{error&&<p role="alert" className="text-sm text-red-600">{error}</p>}</AnnouncementContent></dialog>;
+export function AnnouncementPopup(){
+ const [item,setItem]=useState<Announcement|null>(null);
+ const current=useRef<Announcement|null>(null);
+ const dismissed=useRef(new Set<string>());
+ const receipts=useRef(new Set<string>());
+ useEffect(()=>{
+  let alive=true,loading=false;
+  const load=async()=>{
+   if(loading||current.current||document.visibilityState!=="visible"||document.querySelector('dialog[open],[data-leap-announcement-modal]'))return;
+   loading=true;
+   try{
+    for(const id of receipts.current){try{const result=await acknowledgeAnnouncement(id);if(!result.error)receipts.current.delete(id);}catch{}}
+    const next=await loadAnnouncement();
+    if(alive&&next&&!dismissed.current.has(next.id)&&!document.querySelector('dialog[open],[data-leap-announcement-modal]')){current.current=next;setItem(next);}
+   }catch{}finally{loading=false;}
+  };
+  void load();const timer=setInterval(()=>void load(),30000);
+  document.addEventListener("visibilitychange",load);document.addEventListener("close",load,true);
+  window.addEventListener("leap:announcement-closed",load);
+  return()=>{alive=false;clearInterval(timer);document.removeEventListener("visibilitychange",load);document.removeEventListener("close",load,true);window.removeEventListener("leap:announcement-closed",load);};
+ },[]);
+ if(!item)return null;
+ return <AnnouncementModal item={item} onClose={()=>{
+  dismissed.current.add(item.id);receipts.current.add(item.id);current.current=null;setItem(null);
+  window.dispatchEvent(new CustomEvent("leap:announcement-read",{detail:item.id}));
+  // Closing is immediate, even offline. Retry the receipt on the next poll.
+  void acknowledgeAnnouncement(item.id).then(result=>{if(!result.error)receipts.current.delete(item.id);}).catch(()=>{});
+ }}/>;
 }
