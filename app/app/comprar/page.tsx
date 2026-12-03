@@ -113,6 +113,7 @@ export default async function BuyPackPage(props: { searchParams: Promise<{ train
       {singleSession && <SingleSessionCard pack={singleSession} />}
 
       <PackList packs={regularPacks} />
+      <Link href="/app/oferecer" className="card block border-gold-400/30 p-4"><span className="font-semibold text-gold-700 dark:text-gold-300">Oferece saúde →</span><span className="mt-1 block text-sm text-ink-500">Um pack de treino para alguém especial.</span></Link>
 
       <div className="rounded-xl border border-ink-900/10 bg-bone-100 p-4 text-xs text-ink-600">
         <p className="font-semibold text-ink-900">Como funciona</p>

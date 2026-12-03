@@ -417,6 +417,7 @@ async function getScopedPageIdsFallback(
   const now = Date.now();
   const totalsByClient = new Map<string, number>();
   for (const r of (rows ?? []) as any[]) {
+    if (!r.client_id) continue; // Paid gifts can await a recipient account.
     if (r.expires_at && new Date(r.expires_at).getTime() < now) continue;
     totalsByClient.set(
       r.client_id,
@@ -428,6 +429,7 @@ async function getScopedPageIdsFallback(
     .select("client_id")
     .in("trainer_id", trainerScope);
   for (const r of (anyPurchases ?? []) as any[]) {
+    if (!r.client_id) continue;
     if (!totalsByClient.has(r.client_id)) {
       totalsByClient.set(r.client_id, 0);
     }

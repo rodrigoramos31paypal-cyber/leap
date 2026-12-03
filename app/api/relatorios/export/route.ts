@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
       .map((r) =>
         [
           fmtCsv(r.created_at),
-          esc((r as any).profiles?.full_name),
+          esc((r as any).profiles?.full_name ?? ((r.pack_snapshot as any)?.gift ? `Oferta para ${(r.pack_snapshot as any).gift_recipient_name}` : "")),
           esc((r as any).profiles?.email),
           esc(r.pack_snapshot?.name),
           (r.amount_cents / 100).toFixed(2),

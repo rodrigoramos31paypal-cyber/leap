@@ -4,6 +4,7 @@
 // de refactor — apenas terminologia user-facing usa "sessão")
 // ════════════════════════════════════════════════════════════════
 import { cache } from "react";
+import {claimMyPackGifts} from "@/lib/pack-gifts";
 import { createClient } from "@/lib/supabase/server";
 import { captureAlert } from "@/lib/alerts";
 import { getActiveDuoPartnerId, getPartnerDuplaRows } from "@/lib/duo";
@@ -51,6 +52,7 @@ export type ActiveCreditRow = {
 };
 
 const fetchActiveCredits = cache(async (clientId: string): Promise<ActiveCreditRow[]> => {
+  await claimMyPackGifts();
   const supabase = await createClient();
   const { data } = await supabase
     .from("purchases")

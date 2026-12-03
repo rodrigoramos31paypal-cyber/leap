@@ -220,7 +220,7 @@ async function ReportBody({ from, to }: { from: Date; to: Date }) {
     supabase
       .from("purchases")
       .select(
-        "id, client_id, created_at, confirmed_at, amount_cents, payment_method, session_type, sessions_total, profiles:client_id(full_name)",
+        "id, client_id, created_at, confirmed_at, amount_cents, payment_method, session_type, sessions_total, pack_snapshot, profiles:client_id(full_name)",
         { count: "exact" },
       )
       .in("trainer_id", trainerScope)
@@ -344,11 +344,12 @@ async function ReportBody({ from, to }: { from: Date; to: Date }) {
           <div className="card overflow-hidden p-0">
             <ul className="divide-y divide-ink-900/[0.06] dark:divide-white/[0.07]">
               {recent.map((p) => {
-                const name = p.profiles?.full_name ?? "Cliente";
+                const snapshot=p.pack_snapshot as {gift?:boolean;gift_recipient_name?:string}|null;
+                const name = p.profiles?.full_name ?? (snapshot?.gift?`Oferta para ${snapshot.gift_recipient_name??"destinatário"}`:"Cliente");
                 return (
                   <li key={p.id}>
                     <Link
-                      href={`/admin/pagamentos?client=${p.client_id}`}
+                      href={p.client_id?`/admin/pagamentos?client=${p.client_id}`:"/admin/pagamentos?tab=confirmados"}
                       className="flex items-center gap-3 px-4 py-3 transition hover:bg-ink-900/[0.02] dark:hover:bg-white/[0.03]"
                     >
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-900 text-xs font-semibold text-gold-400 dark:bg-white/10">

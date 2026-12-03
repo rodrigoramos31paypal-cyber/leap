@@ -182,7 +182,7 @@ export async function dispatchPurchaseConfirmed(purchaseId: string) {
     .select("client_id, sessions_total, pack_snapshot")
     .eq("id", purchaseId)
     .single();
-  if (!p) return;
+  if (!p?.client_id) return;
   const client = await getUserEmail(p.client_id);
   if (!client) return;
   if (!(await emailAllowed(supabase, client.id, "packs"))) return;
@@ -202,7 +202,7 @@ export async function dispatchPurchasePending(purchaseId: string) {
     .select("client_id, amount_cents, pack_snapshot")
     .eq("id", purchaseId)
     .single();
-  if (!p) return;
+  if (!p?.client_id) return;
 
   // Avisa toda a equipa (owner + trainers), não só o trainer dono da
   // purchase — um "Admin" (owner sem trainer próprio) também tem de

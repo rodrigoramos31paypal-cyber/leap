@@ -8,15 +8,17 @@ import { logError } from "@/lib/errors";
 import { logAudit } from "@/lib/audit";
 import { captureAlert, isAccessDenied } from "@/lib/alerts";
 import { requireStaff, requireOwner } from "@/lib/authz";
+import {decideGiftPurchase} from "@/lib/pack-gifts";
 
 export async function confirmPurchaseAction(formData: FormData) {
   await requireStaff();
   const id = String(formData.get("purchaseId") ?? "");
   if (!id) return;
   try {
-    await confirmPurchase(id);
+    const gift=await decideGiftPurchase(id,"confirm");
+    if(!gift)await confirmPurchase(id);
     await logAudit("purchase_confirm", { targetTable: "purchases", targetId: id });
-    await dispatchPurchaseConfirmed(id).catch(() => {});
+    if(!gift)await dispatchPurchaseConfirmed(id).catch(() => {});
     await setFlash("Pagamento confirmado");
   } catch (e) {
     logError("confirmPurchaseAction", e);
@@ -32,7 +34,7 @@ export async function rejectPurchaseAction(formData: FormData) {
   const reason = String(formData.get("reason") ?? "").trim() || undefined;
   if (!id) return;
   try {
-    await rejectPurchase(id, reason);
+    if(!await decideGiftPurchase(id,"reject",reason))await rejectPurchase(id, reason);
     await logAudit("purchase_reject", {
       targetTable: "purchases",
       targetId: id,
@@ -56,7 +58,7 @@ export async function cancelConfirmedPurchaseAction(formData: FormData) {
   const reason = String(formData.get("reason") ?? "").trim() || undefined;
   if (!id) return;
   try {
-    await cancelConfirmedPurchase(id, reason);
+    if(!await decideGiftPurchase(id,"cancel",reason))await cancelConfirmedPurchase(id, reason);
     await logAudit("purchase_cancel_confirmed", {
       targetTable: "purchases",
       targetId: id,

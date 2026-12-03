@@ -21,8 +21,8 @@ export async function getAvatarAccount() {
   }
 }
 
-// This table is only accessible to the service role. Its payload never goes
-// to public athlete profiles or ranking queries.
+// Only the server can read this table. Visible athlete profiles receive only
+// the selected avatar, after membership and ranking visibility are checked.
 export function avatarTable() {
   return (createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient)
     .from("leap_profile_avatars");
@@ -38,7 +38,13 @@ export async function loadOwnAvatar(id: string): Promise<ProfileAvatar> {
   };
 }
 
-export async function loadVisiblePortrait(id: string): Promise<string | null> {
-  const { data } = await avatarTable().select("choice").eq("profile_id", id).like("choice", "portrait-%").maybeSingle();
-  return data?.choice ?? null;
+// Called by renderAthleteProfile only after its trainer membership/opt-out guards.
+export async function loadVisibleAvatar(id: string): Promise<ProfileAvatar> {
+  if (!await getAvatarAccount()) return { choice: null, photo: null };
+  const { data, error } = await avatarTable().select("choice, photo").eq("profile_id", id).maybeSingle();
+  if (error || !data) return { choice: null, photo: null };
+  return {
+    choice: data.choice ?? null,
+    photo: data.choice === "photo" && data.photo ? `data:image/jpeg;base64,${data.photo}` : null,
+  };
 }

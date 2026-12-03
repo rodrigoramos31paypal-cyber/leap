@@ -42,5 +42,9 @@ export async function saveProfileAvatar(form: FormData) {
   if (error) return { error: "Não foi possível guardar o avatar. Tenta novamente." };
 
   revalidatePath(account.role === "client" ? "/app/perfil" : "/admin/definicoes");
+  if (account.role === "client") {
+    revalidatePath(`/app/leaderboard/atleta/${account.id}`);
+    revalidatePath(`/admin/clientes/${account.id}`);
+  }
   return {};
 }

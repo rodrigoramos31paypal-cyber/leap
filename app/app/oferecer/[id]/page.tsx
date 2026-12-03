@@ -1,0 +1,11 @@
+import Link from "next/link";
+import {notFound} from "next/navigation";
+import {ownPackGift} from "@/lib/pack-gifts";
+import {eur} from "@/lib/utils";
+import {PaymentSteps} from "@/app/app/compras/[id]/manual/payment-steps";
+import {GiftShare} from "@/components/pack-gift-share";
+export const dynamic="force-dynamic";
+export default async function GiftDetail({params}:{params:Promise<{id:string}>}){
+ const {id}=await params;if(!/^[0-9a-f-]{36}$/i.test(id))notFound();const gift=await ownPackGift(id);if(!gift)notFound();const p=gift.purchase;const pending=["pending_payment","awaiting_confirmation"].includes(p.status);const paid=p.status==="confirmed";
+ return <div className="mx-auto max-w-xl space-y-5"><Link href="/app/oferecer" className="text-sm text-gold-700 dark:text-gold-300">← As tuas ofertas</Link><h1 className="font-display text-2xl font-bold">Uma oferta para {gift.recipient_name}</h1><section className="card space-y-3 p-5"><h2 className="font-semibold">{p.pack_snapshot?.name}</h2><p className="text-xl font-bold text-gold-700 dark:text-gold-300">{p.sessions_total} sessões · {eur(p.amount_cents)}</p><p className="break-words text-sm">{gift.recipient_email} · {gift.recipient_phone}</p>{gift.message&&<p className="text-sm italic">“{gift.message}”</p>}<p role="status" className="text-sm font-semibold">{paid?(gift.claimed_at?"Sessões entregues na conta do destinatário":"Pagamento confirmado · oferta reservada para o destinatário"):pending?"A aguardar confirmação do pagamento":p.status==="cancelled"?"Oferta cancelada":"Oferta não confirmada"}</p></section>{pending&&<PaymentSteps amountCents={p.amount_cents} reference={`LEAP-${id.slice(0,6).toUpperCase()}`} ptPhone={process.env.NEXT_PUBLIC_PT_MBWAY_PHONE??"912 478 768"} trainerName="estúdio" method={p.payment_method==="manual_revolut"?"revolut":"mbway"}/>}<p className="text-sm text-ink-500">Depois do pagamento confirmado, a pessoa entra ou cria conta com o e-mail e telefone indicados e confirma o e-mail. As sessões são associadas automaticamente quando a conta estiver aprovada. Se os contactos estiverem errados, fala com o estúdio.</p>{paid&&<GiftShare name={gift.recipient_name} email={gift.recipient_email} phone={gift.recipient_phone} sessions={p.sessions_total}/>}</div>;
+}

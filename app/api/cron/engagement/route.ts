@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
     supabase
       .from("purchases")
       .select("id, client_id, sessions_remaining, expires_at, pack_snapshot")
+      .not("client_id", "is", null)
       .eq("status", "confirmed")
       .gt("sessions_remaining", 0)
       .not("expires_at", "is", null)
@@ -61,6 +62,7 @@ export async function GET(request: NextRequest) {
     supabase
       .from("purchases")
       .select("client_id, sessions_remaining, expires_at")
+      .not("client_id", "is", null)
       .eq("status", "confirmed"),
   ]);
 

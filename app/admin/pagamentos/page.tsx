@@ -241,13 +241,13 @@ function renderPurchase(p: any) {
         <div className="flex min-w-0 items-center gap-2">
           <span className={cn("h-[7px] w-[7px] shrink-0 rounded-full", dot)} />
           <Link
-            href={`/admin/pagamentos?client=${p.client_id}`}
+            href={p.pack_snapshot?.gift?`/admin/ofertas/${p.id}`:`/admin/pagamentos?client=${p.client_id}`}
             className={cn(
               "font-display truncate text-[15px] font-semibold tracking-[-0.01em] hover:underline",
               terminal ? "text-ink-500" : "text-ink-900 dark:text-bone-50",
             )}
           >
-            {p.profiles?.full_name ?? "—"}
+            {p.pack_snapshot?.gift?`Oferta para ${p.pack_snapshot.gift_recipient_name}`:p.profiles?.full_name ?? "—"}
           </Link>
         </div>
         <div className="font-display shrink-0 text-[17px] font-bold tracking-tight text-ink-900 dark:text-bone-50">

@@ -597,7 +597,8 @@ export type Database = {
       purchases: {
         Row: {
           amount_cents: number
-          client_id: string
+          client_id: string | null
+          gift_buyer_id?: string | null
           confirmed_at: string | null
           confirmed_by: string | null
           created_at: string
@@ -617,7 +618,8 @@ export type Database = {
         }
         Insert: {
           amount_cents: number
-          client_id: string
+          client_id: string | null
+          gift_buyer_id?: string | null
           confirmed_at?: string | null
           confirmed_by?: string | null
           created_at?: string
@@ -637,7 +639,8 @@ export type Database = {
         }
         Update: {
           amount_cents?: number
-          client_id?: string
+          client_id?: string | null
+          gift_buyer_id?: string | null
           confirmed_at?: string | null
           confirmed_by?: string | null
           created_at?: string

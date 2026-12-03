@@ -1,7 +1,7 @@
 import {RecordResults} from "./record-results";
 import "server-only";
 import { LeapAvatar } from "./leap-profile-avatar";
-import { loadVisiblePortrait } from "./leap-profile-avatar-data";
+import { loadVisibleAvatar } from "./leap-profile-avatar-data";
 import Link from "next/link";
 import { Dumbbell, Flame, Trophy } from "lucide-react";
 import {LevelShield} from "@/components/level-shield";
@@ -35,7 +35,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
       .gte("activity_date", monthStart).lt("activity_date", nextMonth),
     db.rpc("get_client_streak", { p_client: id }),
     db.from("ranking_monthly_winners").select("rank,period,pack_pct_snapshot,activities_total_snapshot,streak_snapshot").eq("trainer_id", trainerId).eq("client_id", id).order("period", { ascending: false }),
-    loadVisiblePortrait(id),
+    loadVisibleAvatar(id),
   ]);
   if ([ranking, extras, streak, trophies].some(result => result.error)) {
     return <p role="alert" className="card p-4">Não foi possível carregar o perfil. Atualiza a página para tentar novamente.</p>;
@@ -77,7 +77,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
       <header className="relative overflow-hidden rounded-2xl border border-gold-400/30 bg-ink-900 p-6 text-bone-50">
         <div className="absolute inset-0 bg-gradient-to-br from-gold-400/20 via-transparent to-transparent" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center gap-4">
-          <LeapAvatar name={name} choice={portrait} />
+          <LeapAvatar name={name} {...portrait} />
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-widest text-gold-300">Atleta LEAP</p>
             <Heading className="mt-1 break-words font-display text-3xl font-bold">{name}</Heading>
