@@ -159,7 +159,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
             })}
           </ul>
         ) : <p className="text-sm text-ink-500">Ainda sem troféus neste ranking.</p>}
-        </div><div className="border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP</h3><RecordResults clientId={id} compact/></div>
+        </div><div id="recordes" className="scroll-mt-24 border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP</h3><RecordResults clientId={id} compact/></div>
       </section>
     </div>
   );

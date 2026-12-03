@@ -58,7 +58,7 @@ export async function saveRecordCategory(form:FormData){
  if(existing){const {error}=await db.from("leap_record_categories").update({title,description,division_mode:divisionMode,active:form.get("active")==="on"}).eq("id",id);if(error)return {error:"Não foi possível guardar a prova."};}
  else{
  const unit=String(form.get("unit")),direction=String(form.get("direction"));
- if(!["seconds","repetitions","metres","steps","activities"].includes(unit)||!["higher","lower"].includes(direction))return {error:"Escolhe a unidade e o critério de vitória."};
+ if(!["seconds","repetitions","metres","steps","activities","kilograms"].includes(unit)||!["higher","lower"].includes(direction))return {error:"Escolhe a unidade e o critério de vitória."};
  const {error}=await db.from("leap_record_categories").upsert({id,title,description,division_mode:divisionMode,unit,direction,monthly:form.get("monthly")==="on",active:true,max_value:unit==="seconds"?86400:3000000,sort_order:10},{onConflict:"id",ignoreDuplicates:true});
  if(error)return {error:"Não foi possível criar a prova."};
  }

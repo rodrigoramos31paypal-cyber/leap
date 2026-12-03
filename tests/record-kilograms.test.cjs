@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+const exportsObject={};new Function('exports',ts.transpileModule(fs.readFileSync('lib/record-categories.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(exportsObject);
+const {parseRecordInput,recordInputValue,formatRecord}=exportsObject;
+test('kilograms preserve decimals and accept decimal comma',()=>{for(const text of ['12.5','12,5'])assert.equal(parseRecordInput(text,'kilograms'),12500);assert.equal(parseRecordInput('0.075','kilograms'),75);assert.equal(recordInputValue(12500,'kilograms'),12.5)});
+test('kilograms reject invalid precision and other malformed values',()=>{for(const x of ['','-1','1.1234','Infinity','1e3','1,2,3'])assert(Number.isNaN(parseRecordInput(x,'kilograms')))});
+test('weight is displayed in kilograms while other units stay unchanged',()=>{assert.equal(formatRecord(12500,{unit:'kilograms'}),'12,5 kg');assert.equal(formatRecord(607,{unit:'seconds'}),'10 min 07 s');assert.equal(formatRecord(48,{unit:'activities'}),'48 atividades');assert.equal(parseRecordInput('48','activities'),48);assert.equal(recordInputValue(48,'activities'),48)});

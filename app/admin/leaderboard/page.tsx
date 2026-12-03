@@ -1,3 +1,5 @@
+import {visibleRecordHolderIds} from "@/lib/record-holders-data";
+import {RecordHolderBadge} from "@/components/record-holder-badge";
 import { pendingRecordCount } from "@/lib/record-admin";
 import { RecordQueue } from "@/components/record-queue";
 import Link from "next/link";
@@ -86,6 +88,7 @@ export default async function AdminLeaderboardPage(props: {
   const page = Math.min(totalPages, Math.max(1, parseInt(sp.page ?? "1", 10) || 1));
   const from = (page - 1) * PAGE_SIZE;
   const pageRows = rows.slice(from, from + PAGE_SIZE);
+  const recordHolders = await visibleRecordHolderIds();
 
   const monthQS = isCurrent ? "" : `month=${selectedPeriod}`;
   const href = (p: number) => {
@@ -177,11 +180,11 @@ export default async function AdminLeaderboardPage(props: {
           {pageRows.map((r) => {
             const podium = r.rank <= 3;
             return (
-              <Link
+              <div
                 key={r.client_id}
-                href={`/admin/clientes/${r.client_id}`}
-                className="flex items-center gap-3 rounded-xl border border-ink-900/10 bg-white px-3 py-2.5 transition hover:border-gold-400 dark:border-white/10 dark:bg-ink-800"
+                className="relative flex items-center gap-3 rounded-xl border border-ink-900/10 bg-white px-3 py-2.5 transition hover:border-gold-400 dark:border-white/10 dark:bg-ink-800"
               >
+                <Link href={`/admin/clientes/${r.client_id}`} aria-label={`Ver perfil de ${r.full_name||"cliente"}`} className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500"/>
                 {podium ? (
                   <span
                     className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold"
@@ -201,6 +204,7 @@ export default async function AdminLeaderboardPage(props: {
                     const md = medalsByClient.get(r.client_id);
                     return md ? <MedalBadges gold={md.gold} silver={md.silver} bronze={md.bronze} /> : null;
                   })()}
+                  {recordHolders.has(r.client_id)&&<RecordHolderBadge href={`/admin/clientes/${r.client_id}?tab=perfil-publico#recordes`} name={r.full_name||"cliente"}/>}
                 </div>
 
                 <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">
@@ -213,7 +217,7 @@ export default async function AdminLeaderboardPage(props: {
                   <Flame size={12} className="text-gold-500" />
                   {r.current_streak ?? 0}
                 </span>
-              </Link>
+              </div>
             );
           })}
 

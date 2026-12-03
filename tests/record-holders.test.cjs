@@ -1,0 +1,9 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+function load(file,mocks={}){const exports={};new Function('exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(exports,name=>{if(name in mocks)return mocks[name];throw Error(name)});return exports;}
+const categories=load('lib/record-categories.ts');const {recordHolderIds}=load('lib/record-holders.ts',{'./record-categories':categories});
+const def={id:'plank',active:true,monthly:false,direction:'higher',division_mode:'gendered'};
+const row=(id,value,division='male',period='2026-12-01')=>({id,client_id:id,category:'plank',period,value,division,decided_at:'2026-12-01'});
+test('all tied holders in both divisions are included, unknown divisions excluded',()=>{assert.deepEqual([...recordHolderIds([row('a',607),row('b',607),row('c',500),row('d',600,'female'),row('unknown',999,null)],[def],'2026-12-01')].sort(),['a','b','d'])});
+test('monthly records ignore previous months and archived proofs',()=>{assert.deepEqual([...recordHolderIds([row('old',900,'male','2026-11-01'),row('now',100)],[{...def,monthly:true}],'2026-12-01')],['now']);assert.equal(recordHolderIds([row('a',607)],[{...def,active:false}],'2026-12-01').size,0)});
+test('general and lower-is-better proofs follow their own rules',()=>{assert.deepEqual([...recordHolderIds([row('a',100,null),row('b',90,'female')],[{...def,division_mode:'general',direction:'lower'}],'2026-12-01')],['b'])});
+test('deleting or correcting a result recalculates the holder without scores',()=>{const rows=[row('a',607),row('b',500)];assert.deepEqual([...recordHolderIds(rows.slice(1),[def],'2026-12-01')],['b']);assert.deepEqual([...recordHolderIds([{...rows[0],value:400},rows[1]],[def],'2026-12-01')],['b'])});

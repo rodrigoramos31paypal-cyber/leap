@@ -1,3 +1,5 @@
+import {visibleRecordHolderIds} from "@/lib/record-holders-data";
+import {RecordHolderBadge} from "@/components/record-holder-badge";
 import { RankingRecordsNav } from "@/components/ranking-records-nav";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -75,6 +77,7 @@ export default async function LeaderboardPage(props: {
   const page = Math.min(totalPages, Math.max(1, parseInt(sp.page ?? "1", 10) || 1));
   const from = (page - 1) * PAGE_SIZE;
   const pageRows = rows.slice(from, from + PAGE_SIZE);
+  const recordHolders = await visibleRecordHolderIds();
 
   const monthQS = isCurrent ? "" : `month=${selectedPeriod}`;
   const href = (p: number) => {
@@ -136,17 +139,15 @@ export default async function LeaderboardPage(props: {
             const medals = medalsByClient.get(r.client_id);
             const profileQuery = new URLSearchParams({ month: selectedPeriod, page: String(page) });
             return (
-              <Link
+              <div
                 key={r.client_id}
-                href={`/app/leaderboard/atleta/${r.client_id}?${profileQuery}`}
-                prefetch={false}
-                aria-label={`Ver perfil de ${displayName(r.full_name)}`}
-                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition hover:border-gold-400 ${
+                className={`relative flex items-center gap-3 rounded-xl border px-3 py-2.5 transition hover:border-gold-400 ${
                   isMe
                     ? "border-gold-400 bg-gold-50 dark:border-gold-400/50 dark:bg-gold-400/10"
                     : "border-ink-900/10 bg-white dark:border-white/10 dark:bg-ink-800"
                 }`}
               >
+                <Link href={`/app/leaderboard/atleta/${r.client_id}?${profileQuery}`} prefetch={false} aria-label={`Ver perfil de ${displayName(r.full_name)}`} className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500"/>
                 {podium ? (
                   <span
                     className="mx-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
@@ -166,6 +167,7 @@ export default async function LeaderboardPage(props: {
                     {displayName(r.full_name)}
                   </span>
                   {medals && <MedalBadges variant="ranking" gold={medals.gold} silver={medals.silver} bronze={medals.bronze} />}
+                  {recordHolders.has(r.client_id)&&<RecordHolderBadge href={`/app/leaderboard/atleta/${r.client_id}?${profileQuery}#recordes`} name={displayName(r.full_name)}/>}
                 </div>
 
                 <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">
@@ -178,7 +180,7 @@ export default async function LeaderboardPage(props: {
                   <Flame size={12} className="text-gold-500" />
                   {r.current_streak ?? 0}
                 </span>
-              </Link>
+              </div>
             );
           })}
 
