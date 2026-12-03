@@ -1,4 +1,3 @@
-import {RecordDivisionConfirm} from "@/components/record-division-confirm";
 import { WeighInPanel } from "@/components/weigh-in-panel";
 import { loadWeighIns } from "@/lib/weigh-ins";
 import { setReactivationPreference } from "@/app/admin/reativacao/actions";
@@ -265,7 +264,6 @@ export default async function ClientDetail(props: {
 
       <div className="-mt-3 flex flex-wrap items-center gap-x-2 min-[360px]:flex-nowrap">
         <StreakPill clientId={profileId} weeks={streakWeeks} />
-        {viewer&&["owner","trainer"].includes(viewer.role)&&<details className="mt-3 rounded-xl border border-ink-900/10 p-3 dark:border-white/10"><summary className="cursor-pointer text-sm font-semibold">Categoria nos recordes</summary><div className="mt-3"><p className="mb-2 text-xs text-ink-500">A alteração aplica-se aos novos envios. Os resultados antigos mantêm a sua categoria.</p><RecordDivisionConfirm id={profileId} client/></div></details>}
         {monthlyActivity && (
           <MonthlyActivityPill clientId={profileId} month={monthlyActivity.month_start}
             total={monthlyActivity.total} editable={monthlyActivity.editable} />

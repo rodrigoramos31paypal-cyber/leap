@@ -1,4 +1,5 @@
 import {recordDateLabel} from "@/lib/record-date";
+import {RecordEdit} from "@/components/record-edit";
 import {divisionLabels} from "@/lib/record-divisions";
 import Link from "next/link";
 import { BadgeCheck, Medal } from "lucide-react";
@@ -28,6 +29,7 @@ export async function RecordResults({clientId,compact=false,divisionFilter,filte
     <div className="flex items-start justify-between gap-3"><div><h3 className="text-lg font-semibold leading-snug">{definition.title}</h3><p className="mt-0.5 text-xs text-ink-500">{definition.direction==="lower"?"Menor resultado aprovado":"Maior resultado aprovado"}{definition.monthly?" · mês atual":""}</p></div><span className="shrink-0 rounded-full bg-gold-400/10 px-2 py-1 text-[10px] text-gold-700 dark:text-gold-300">{divisionLabels[division as keyof typeof divisionLabels]??"Geral"}</span></div>
     <p className="my-3 text-xl font-semibold tracking-tight text-gold-700 dark:text-gold-300">{formatRecord(own.value,definition)}</p>
     <div className="flex items-center gap-2.5 border-t border-ink-900/5 pt-3 dark:border-white/5"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-ink-900/5 text-xs text-ink-500 dark:bg-white/10">{name[0]?.[0]}{name.length>1?name.at(-1)?.[0]:""}</span><div className="min-w-0"><Link className="text-sm font-medium underline decoration-gold-500/40 underline-offset-4" href={`${(own as any).admin?"/admin/clientes":"/app/leaderboard/atleta"}/${own.client_id}`}>{label}</Link><p className="mt-0.5 text-xs text-ink-500">{recordDateLabel(own.performed_on)} · {record?"Recorde LEAP":"Melhor marca pessoal"}{shared?" · marca partilhada":""}</p></div><BadgeCheck size={17} aria-label="Aprovado pelo PT" className="ml-auto shrink-0 text-ink-500"/></div>
+    {filterBase==="/admin/recordes"&&own.admin&&<RecordEdit key={`${own.id}-${own.value}-${own.performed_on}`} id={own.id} value={own.value} performedOn={own.performed_on??null} definition={definition}/>}
    </section>;
   })}
  </div>;

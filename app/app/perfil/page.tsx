@@ -12,6 +12,7 @@ import { CLIENT_CATEGORIES } from "@/lib/notifications-config";
 import { DeleteAccountSection } from "@/components/delete-account-section";
 import { ShieldCheck, User, Bell, MessageCircle, Dumbbell, Trophy, KeyRound, CalendarDays, Flame } from "lucide-react";
 import { displayName, levelForStreak, LEVEL_LABEL, LEVEL_CHIP } from "@/lib/streak";
+import {LevelShield} from "@/components/level-shield";
 import { CalendarSubscribeCard } from "@/components/calendar-subscribe-card";
 import { chatContext } from "@/lib/chat";
 import { ChatThread } from "@/components/chat-thread";
@@ -284,7 +285,7 @@ function PerfilTab({
               <p className="text-xs font-semibold uppercase tracking-widest text-gold-300">Atleta LEAP</p>
               <h2 className="break-words font-display text-2xl font-bold">{name}</h2>
               <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${chip.bg} ${chip.text}`}>
-                <ShieldCheck size={14} aria-hidden="true" /> {LEVEL_LABEL[lvl]}
+                <LevelShield level={lvl}/> {LEVEL_LABEL[lvl]}
               </span>
             </div>
             <Link href="/app/leaderboard" className="ml-auto shrink-0 rounded-xl border border-gold-400/30 bg-gold-400/10 px-2.5 py-2 text-right hover:border-gold-400">

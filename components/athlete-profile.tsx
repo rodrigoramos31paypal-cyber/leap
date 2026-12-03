@@ -3,7 +3,8 @@ import "server-only";
 import { LeapAvatar } from "./leap-profile-avatar";
 import { loadVisiblePortrait } from "./leap-profile-avatar-data";
 import Link from "next/link";
-import { Dumbbell, Flame, Shield, Trophy } from "lucide-react";
+import { Dumbbell, Flame, Trophy } from "lucide-react";
+import {LevelShield} from "@/components/level-shield";
 import { createAdminClient } from "@/lib/supabase/server";
 import { displayName, levelForStreak, LEVEL_CHIP, LEVEL_LABEL } from "@/lib/streak";
 import { currentPeriodLisbon, periodLabel } from "@/lib/ranking-periods";
@@ -81,7 +82,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
             <p className="text-xs font-semibold uppercase tracking-widest text-gold-300">Atleta LEAP</p>
             <Heading className="mt-1 break-words font-display text-3xl font-bold">{name}</Heading>
             <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${LEVEL_CHIP[level].bg} ${LEVEL_CHIP[level].text}`}>
-              <Shield size={14} aria-hidden="true" /> {LEVEL_LABEL[level]}
+              <LevelShield level={level}/> {LEVEL_LABEL[level]}
             </span>
           </div>
         </div>

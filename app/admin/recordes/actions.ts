@@ -3,6 +3,46 @@ import {requireStaff,requireOwner} from "@/lib/authz";
 import {createAdminClient} from "@/lib/supabase/server";
 import {getAccessibleTrainerIds} from "@/lib/trainer";
 import {revalidatePath} from "next/cache";
+import {validRecordDate} from "@/lib/record-date";
+import {logAudit} from "@/lib/audit";
+
+export async function deleteRecord(form:FormData){
+ const staff=await requireStaff();const db=createAdminClient() as any;
+ if(form.get("confirm")!=="delete")return {error:"Confirma que queres apagar este recorde."};
+ const id=String(form.get("id")??"");
+ const {data:record,error:readError}=await db.from("leap_records").select("id,client_id,category,value,performed_on,period,status").eq("id",id).eq("status","validated").maybeSingle();
+ if(readError||!record)return {error:"Recorde indisponível."};
+ if(staff.role!=="owner"){const {data:client}=await db.from("profiles").select("trainer_id").eq("id",record.client_id).maybeSingle();if(!client?.trainer_id||!(await getAccessibleTrainerIds()).includes(client.trainer_id))return {error:"Acesso restrito."};}
+ if(Number(form.get("original_value"))!==record.value||String(form.get("original_date")??"")!==(record.performed_on??""))return {error:"Este resultado foi alterado entretanto. Atualiza a página antes de apagar."};
+ let removal=db.from("leap_records").delete().eq("id",id).eq("status","validated").eq("value",record.value).eq("period",record.period);
+ removal=record.performed_on?removal.eq("performed_on",record.performed_on):removal.is("performed_on",null);
+ const {data,error}=await removal.select("id");
+ if(error||!data?.length)return {error:"Não foi possível apagar. Atualiza a página e tenta novamente."};
+ await logAudit("record_deleted",{targetTable:"leap_records",targetId:id,payload:{before:record}});
+ revalidatePath("/app/recordes");revalidatePath("/app/historico");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");revalidatePath(`/admin/clientes/${record.client_id}`);
+ return {ok:true};
+}
+
+export async function editRecord(form:FormData){
+ const staff=await requireStaff();const db=createAdminClient() as any;
+ const id=String(form.get("id")??"");const day=String(form.get("performed_on")??"");const value=Number(form.get("value"));
+ const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Lisbon"}).format(new Date());
+ if(!validRecordDate(day,today,false)||!Number.isInteger(value)||value<1)return {error:"Indica um resultado e uma data válidos, até hoje."};
+ const {data:record,error:readError}=await db.from("leap_records").select("id,client_id,category,value,performed_on,period,status").eq("id",id).eq("status","validated").maybeSingle();
+ if(readError||!record)return {error:"Recorde indisponível."};
+ if(staff.role!=="owner"){const {data:client}=await db.from("profiles").select("trainer_id").eq("id",record.client_id).maybeSingle();if(!client?.trainer_id||!(await getAccessibleTrainerIds()).includes(client.trainer_id))return {error:"Acesso restrito."};}
+ const {data:definition}=await db.from("leap_record_categories").select("max_value,monthly").eq("id",record.category).maybeSingle();
+ if(!definition||value>definition.max_value)return {error:"O resultado excede o limite desta prova."};
+ if(Number(form.get("original_value"))!==record.value||String(form.get("original_date")??"")!==(record.performed_on??""))return {error:"Este resultado foi alterado entretanto. Atualiza a página antes de editar."};
+ const period=definition.monthly?day.slice(0,7)+"-01":day;
+ let update=db.from("leap_records").update({value,performed_on:day,period}).eq("id",id).eq("status","validated").eq("value",record.value).eq("period",record.period);
+ update=record.performed_on?update.eq("performed_on",record.performed_on):update.is("performed_on",null);
+ const {data,error}=await update.select("id");
+ if(error||!data?.length)return {error:"Não foi possível guardar. Atualiza a página e tenta novamente."};
+ await logAudit("record_edited",{targetTable:"leap_records",targetId:id,payload:{client_id:record.client_id,before:{value:record.value,performed_on:record.performed_on,period:record.period},after:{value,performed_on:day,period}}});
+ revalidatePath("/app/recordes");revalidatePath("/app/historico");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");revalidatePath(`/admin/clientes/${record.client_id}`);
+ return {ok:true};
+}
 async function allowed(id:string){const staff=await requireStaff();const db=createAdminClient() as any;const {data:r}=await db.from("leap_records").select("id,client_id,status").eq("id",id).eq("status","pending").maybeSingle();if(!r)return null;if(staff.role!=="owner"){const {data:p}=await db.from("profiles").select("trainer_id").eq("id",r.client_id).maybeSingle();if(!p?.trainer_id||!(await getAccessibleTrainerIds()).includes(p.trainer_id))return null;}return {staff,db,r};}
 export async function recordProof(id:string){const c=await allowed(id);if(!c)return {error:"Comprovativo indisponível."};const {data,error}=await c.db.from("leap_record_proofs").select("jpeg").eq("record_id",id).maybeSingle();return error||!data?{error:"Comprovativo indisponível."}:{photo:`data:image/jpeg;base64,${data.jpeg}`};}
 export async function decideRecord(id:string,status:"validated"|"rejected"){if(!["validated","rejected"].includes(status))return {error:"Decisão inválida."};const c=await allowed(id);if(!c)return {error:"Registo indisponível."};const {data,error}=await c.db.from("leap_records").update({status,decided_by:c.staff.id,decided_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(error||!data?.length)return {error:"Não foi possível guardar a decisão."};revalidatePath("/app/recordes");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/dashboard");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");return {ok:true};}
