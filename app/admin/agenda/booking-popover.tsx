@@ -769,17 +769,20 @@ export function BookingBlock({
             <div className="inline-flex items-center gap-1.5">
               <Coins size={14} className="text-gold-600" />
               {b.purchases?.sessions_total ? (
-                <span className="text-ink-700">
+                <span className="min-w-0 text-ink-700">
                   <span className="font-semibold tabular-nums">
                     {packPos === undefined
-                      ? `…/${b.purchases.sessions_total}`
+                      ? "A carregar sessão…"
                       : packPos === null
-                        ? `${b.purchases.sessions_remaining}/${b.purchases.sessions_total}`
-                        : `${packPos}/${b.purchases.sessions_total}`}
+                        ? "Pack associado"
+                        : `Sessão ${packPos} de ${b.purchases.sessions_total}`}
                   </span>{" "}
-                  sessões{b.purchases?.pack_snapshot?.name
+                  {b.purchases?.pack_snapshot?.name
                     ? ` · ${b.purchases.pack_snapshot.name}`
                     : ""}
+                  <span className="mt-1 block text-[11px] text-ink-500">
+                    Disponíveis neste pack para marcar: {b.purchases.sessions_remaining}
+                  </span>
                 </span>
               ) : sessionsLeft === undefined ? (
                 <span className="text-ink-500">Sessões: —</span>
@@ -1038,3 +1041,4 @@ export function BookingBlock({
     </div>
   );
 }
+

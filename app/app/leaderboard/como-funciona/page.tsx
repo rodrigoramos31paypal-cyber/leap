@@ -34,8 +34,12 @@ export default function ComoFuncionaPage() {
     </div>
     <div>
       <RuleDetails title="O que posso registar no mesmo dia?" open>
-        <ul className="space-y-2"><li>✓ Dois cardios</li><li>✓ Um treino autónomo + um cardio</li><li>✕ Dois treinos autónomos</li><li>✕ Atividades de dias anteriores</li></ul>
+        <p>Podes registar uma atividade extra ou combinar:</p>
+        <ul className="space-y-2"><li>✓ Dois treinos autónomos</li><li>✓ Dois cardios</li><li>✓ Um treino autónomo + um cardio</li></ul>
         <p>As atividades extra não gastam sessões do pack. Cada atividade validada vale um ponto.</p>
+      </RuleDetails>
+      <RuleDetails title="O que não é permitido registar?">
+        <ul className="space-y-2"><li>Mais de duas atividades extra no mesmo dia.</li><li>Atividades de dias anteriores.</li></ul>
       </RuleDetails>
       <RuleDetails title="Como se decide a classificação?">
         <ol className="list-decimal space-y-2 pl-5"><li>Maior percentagem de pack concluída</li><li>Mais pontos no mês</li><li>Maior Sequência LEAP</li><li>Mais minutos de cardio validados no mês, desde dezembro de 2026</li></ol>
