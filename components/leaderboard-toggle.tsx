@@ -29,7 +29,7 @@ export function LeaderboardToggle({ initialVisible }: { initialVisible: boolean 
       <span className="min-w-0 flex-1">
         <span className="font-semibold">Aparecer no ranking LEAP</span>
         <span className="block text-[11px] text-ink-500">
-          Mostra o teu nome próprio + inicial e a tua sequência aos outros clientes. A tua sequência continua visível só para ti, mesmo que saias.
+          Mostra o teu perfil de atleta aos outros clientes. Se desligares, continuas a ver o teu perfil e a tua evolução em privado.
         </span>
       </span>
       <input

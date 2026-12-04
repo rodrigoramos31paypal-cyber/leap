@@ -93,6 +93,7 @@ export async function confirmEnrollAction(formData: FormData) {
 
   await setFlash("2FA activada com sucesso");
   revalidatePath("/app/perfil");
+  revalidatePath("/app/perfil/definicoes");
   revalidatePath("/admin/seguranca");
   redirect(safeReturn(formData) ?? "/app/perfil?tab=perfil");
 }
@@ -136,6 +137,7 @@ export async function unenrollAction(formData: FormData) {
     await setFlash("2FA desactivada");
   }
   revalidatePath("/app/perfil");
+  revalidatePath("/app/perfil/definicoes");
   revalidatePath("/admin/seguranca");
   redirect(safeReturn(formData) ?? "/app/perfil?tab=perfil");
 }
@@ -146,6 +148,7 @@ export async function unenrollAction(formData: FormData) {
 function safeReturn(formData: FormData): string | null {
   const r = String(formData.get("returnTo") ?? "").trim();
   if (
+    r === "/app/perfil/definicoes?section=seguranca" ||
     r === "/app/perfil" ||
     r === "/app/perfil?tab=perfil" ||
     r === "/admin/seguranca"

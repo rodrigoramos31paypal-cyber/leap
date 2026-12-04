@@ -1,26 +1,29 @@
 import {RecordResults} from "./record-results";
 import "server-only";
 import { LeapAvatar } from "./leap-profile-avatar";
-import { loadVisibleAvatar } from "./leap-profile-avatar-data";
+import { loadVisibleAvatar,loadOwnAvatar } from "./leap-profile-avatar-data";
 import Link from "next/link";
-import { Dumbbell, Flame, Trophy } from "lucide-react";
+import { Dumbbell, Flame, Trophy, Medal } from "lucide-react";
 import {LevelShield} from "@/components/level-shield";
-import { createAdminClient } from "@/lib/supabase/server";
+import {visibleRecords} from "@/lib/records";
+import {recordDefinitions} from "@/lib/record-definitions";
+import {clientRecordCount} from "@/lib/record-board";
+import { createAdminClient,createClient,getCurrentProfile } from "@/lib/supabase/server";
 import { displayName, levelForStreak, LEVEL_CHIP, LEVEL_LABEL } from "@/lib/streak";
 import { currentPeriodLisbon, periodLabel } from "@/lib/ranking-periods";
 
-export async function renderAthleteProfile(id: string, trainerId: string, admin = false) {
+export async function renderAthleteProfile(id: string, trainerId: string|null, admin = false, own = false) {
+  if(own){const viewer=await getCurrentProfile();if(!viewer||viewer.id!==id||viewer.role!=="client"||viewer.approval_status!=="approved"||viewer.access_blocked)return null;}
   const rankingHref = admin ? "/admin/leaderboard" : "/app/leaderboard";
-  const Heading = admin ? "h2" : "h1";
+  const Heading = admin||own ? "h2" : "h1";
   const db = createAdminClient() as any;
   const participant = `client_id.eq.${id},partner_client_id.eq.${id},partner2_client_id.eq.${id}`;
   // Require the same trainer membership as the leaderboard and honour opt-out at read time.
+  let athleteQuery=db.from("profiles").select("full_name").eq("id",id).eq("role","client").eq("approval_status","approved").not("email","ilike","%@removido.invalid").or("access_blocked.is.null,access_blocked.eq.false");
+  if(!own)athleteQuery=athleteQuery.or("leaderboard_opt_out.is.null,leaderboard_opt_out.eq.false");
   const [{ data: athlete }, { data: membership }] = await Promise.all([
-    db.from("profiles").select("full_name").eq("id", id).eq("role", "client")
-      .eq("approval_status", "approved").not("email", "ilike", "%@removido.invalid")
-      .or("leaderboard_opt_out.is.null,leaderboard_opt_out.eq.false")
-      .or("access_blocked.is.null,access_blocked.eq.false").maybeSingle(),
-    db.from("bookings").select("id").eq("trainer_id", trainerId).or(participant).limit(1).maybeSingle(),
+    athleteQuery.maybeSingle(),
+    own?Promise.resolve({data:true}):db.from("bookings").select("id").eq("trainer_id",trainerId).or(participant).limit(1).maybeSingle(),
   ]);
   if (!athlete || !membership) return null;
 
@@ -28,19 +31,21 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
   const monthStart = period + "-01";
   const [year, month] = period.split("-").map(Number);
   const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-  const [ranking, extras, streak, trophies, portrait] = await Promise.all([
-    db.rpc("get_leaderboard_month", { p_trainer: trainerId, p_period: period }),
+  const [ranking, extras, streak, trophies, portrait, recordRows, definitions, selfTotals] = await Promise.all([
+    trainerId?db.rpc("get_leaderboard_month", { p_trainer: trainerId, p_period: period }):Promise.resolve({data:[],error:null}),
     db.from("activities").select("type,duration_minutes")
       .eq("client_id", id).eq("status", "validated")
       .gte("activity_date", monthStart).lt("activity_date", nextMonth),
     db.rpc("get_client_streak", { p_client: id }),
-    db.from("ranking_monthly_winners").select("rank,period,pack_pct_snapshot,activities_total_snapshot,streak_snapshot").eq("trainer_id", trainerId).eq("client_id", id).order("period", { ascending: false }),
-    loadVisibleAvatar(id),
+    trainerId?db.from("ranking_monthly_winners").select("rank,period,pack_pct_snapshot,activities_total_snapshot,streak_snapshot").eq("trainer_id",trainerId).eq("client_id",id).order("period",{ascending:false}):Promise.resolve({data:[],error:null}),
+    own?loadOwnAvatar(id):loadVisibleAvatar(id),
+    visibleRecords(),recordDefinitions(),
+    own?(async()=> (await createClient() as any).rpc("get_my_athlete_month_totals"))():Promise.resolve({data:[],error:null}),
   ]);
-  if ([ranking, extras, streak, trophies].some(result => result.error)) {
+  if ([ranking, extras, streak, trophies,selfTotals].some(result => result.error)) {
     return <p role="alert" className="card p-4">Não foi possível carregar o perfil. Atualiza a página para tentar novamente.</p>;
   }
-  const monthly = (ranking.data ?? []).find((row: { client_id: string }) => row.client_id === id);
+  const monthly=own?selfTotals.data?.[0]:(ranking.data??[]).find((row:{client_id:string})=>row.client_id===id);
   const cardio = (extras.data ?? []).filter((row: { type: string }) => row.type === "cardio");
   const cardioMinutes = cardio.reduce((sum: number, row: { duration_minutes: number | null }) => sum + (row.duration_minutes ?? 0), 0);
   const unknownMinutes = cardio.filter((row: { duration_minutes: number | null }) => row.duration_minutes == null).length;
@@ -56,6 +61,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
     streak_snapshot: number | null;
   }[];
   const total = awards.length;
+  const recordCount=clientRecordCount(recordRows,definitions,monthStart,id);
   const awardDetails = await Promise.all(awards.map(async award => {
     if (award.activities_total_snapshot != null) {
       return {
@@ -97,19 +103,20 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ink-900/10 pt-3 dark:border-white/10">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold"><Dumbbell size={15} className="text-gold-600 dark:text-gold-300" aria-hidden="true" /> Treinos</p>
+            <p className="flex flex-wrap items-center gap-1 text-[11px] font-semibold"><Dumbbell size={15} className="text-gold-600 dark:text-gold-300" aria-hidden="true" /> Treinos</p>
             <p className="mt-1 text-lg font-bold tabular-nums">{workouts}</p>
           </div>
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold"><span aria-hidden="true">🏃</span> Cardio</p>
+            <p className="flex flex-wrap items-center gap-1 text-[11px] font-semibold"><span aria-hidden="true">🏃</span> Cardio</p>
             <p className="mt-1 text-lg font-bold tabular-nums">{cardioMinutes} <span className="text-xs font-normal">min</span></p>
             <p className="text-[11px] text-ink-500">{cardio.length} {cardio.length === 1 ? "registo" : "registos"}{unknownMinutes > 0 ? " · " + unknownMinutes + " sem duração" : ""}</p>
           </div>
         </div>
       </section>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat icon={<Flame size={18} />} value={best} label="Melhor sequência" detail={best === 1 ? "semana seguida" : "semanas seguidas"} />
-        <Stat icon={<Trophy size={18} />} value={total} label="Troféus" />
+      <div className="grid grid-cols-3 gap-2">
+        <Stat icon={<Flame size={16} />} value={best} label="Sequência" detail={best === 1 ? "semana · melhor" : "semanas · melhor"} />
+        <Stat icon={<Trophy size={16} />} value={total} label="Troféus" detail="do ranking"/>
+        <Stat icon={<Medal size={16} />} value={recordCount} label="Recordes" detail={recordCount===1?"atual":"atuais"}/>
       </div>
       <section className="card overflow-hidden">
         <h2 className="px-4 pb-4 pt-4 font-display text-lg font-bold">Vitrine de troféus</h2>
@@ -159,7 +166,7 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
             })}
           </ul>
         ) : <p className="text-sm text-ink-500">Ainda sem troféus neste ranking.</p>}
-        </div><div id="recordes" className="scroll-mt-24 border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP</h3><RecordResults clientId={id} compact/></div>
+        </div><div id="recordes" className="scroll-mt-24 border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP</h3><RecordResults clientId={id} compact includeOwn={own}/></div>
       </section>
     </div>
   );
@@ -168,11 +175,11 @@ export async function renderAthleteProfile(id: string, trainerId: string, admin 
 function Stat({ icon, value, label, detail }: { icon: React.ReactNode; value: number; label: string; detail?: string }) {
   return (
     <div className="card min-w-0 p-3">
-      <p className="flex items-center gap-1.5 text-xs font-semibold">
+      <p className="flex flex-wrap items-center gap-1 text-[11px] font-semibold">
         <span className="shrink-0 text-gold-600 dark:text-gold-300" aria-hidden="true">{icon}</span>
         {label}
       </p>
-      <p className="mt-2 font-display text-xl font-bold tabular-nums">{value}{detail && <span className="ml-1 text-xs font-normal text-ink-500">{detail}</span>}</p>
+      <p className="mt-2 font-display text-xl font-bold tabular-nums">{value}</p>{detail&&<p className="mt-1 text-[10px] text-ink-500">{detail}</p>}
     </div>
   );
 }

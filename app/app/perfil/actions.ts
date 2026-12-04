@@ -26,6 +26,7 @@ export async function setLeaderboardVisibilityAction(visible: boolean) {
   }
   revalidatePath("/app/leaderboard");
   revalidatePath("/app/perfil");
+  revalidatePath("/app/perfil/definicoes");
 }
 
 // Mudar palavra-passe do utilizador autenticado.
@@ -47,11 +48,11 @@ export async function changePasswordAction(formData: FormData) {
   const confirm = String(formData.get("confirm") ?? "");
   if (password.length < 8) {
     await setFlash("A palavra-passe tem de ter pelo menos 8 caracteres.", "error");
-    redirect("/app/perfil?tab=perfil");
+    redirect("/app/perfil/definicoes?section=password");
   }
   if (password !== confirm) {
     await setFlash("As palavras-passe não coincidem.", "error");
-    redirect("/app/perfil?tab=perfil");
+    redirect("/app/perfil/definicoes?section=password");
   }
 
   // Verifica a palavra-passe ATUAL antes de permitir a mudança. Usamos um
@@ -60,7 +61,7 @@ export async function changePasswordAction(formData: FormData) {
   // real. Se as credenciais não baterem, aborta.
   if (!user.email) {
     await setFlash("Não foi possível verificar a identidade da conta.", "error");
-    redirect("/app/perfil?tab=perfil");
+    redirect("/app/perfil/definicoes?section=password");
   }
   const verifier = createSupabaseAdmin(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -73,14 +74,14 @@ export async function changePasswordAction(formData: FormData) {
   });
   if (reauthError) {
     await setFlash("A palavra-passe atual está incorreta.", "error");
-    redirect("/app/perfil?tab=perfil");
+    redirect("/app/perfil/definicoes?section=password");
   }
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     logError("changePasswordAction", error);
     await setFlash("Não foi possível atualizar a palavra-passe.", "error");
-    redirect("/app/perfil?tab=perfil");
+    redirect("/app/perfil/definicoes?section=password");
   }
   // Auditoria: mudança de palavra-passe pelo próprio utilizador (actor +
   // IP). Antes do redirect — o redirect() lança internamente no Next.
@@ -89,7 +90,7 @@ export async function changePasswordAction(formData: FormData) {
     targetId: user.id,
   });
   await setFlash("Palavra-passe atualizada");
-  redirect("/app/perfil?tab=perfil");
+  redirect("/app/perfil/definicoes?section=password");
 }
 
 export async function updateProfileAction(formData: FormData) {
@@ -112,7 +113,7 @@ export async function updateProfileAction(formData: FormData) {
       d.getTime() <= Date.now();
     if (!valid) {
       await setFlash("Data de nascimento inválida.", "error");
-      redirect("/app/perfil?tab=perfil");
+      redirect("/app/perfil/definicoes?section=dados");
     }
     date_of_birth = dobRaw;
   }
@@ -136,7 +137,7 @@ export async function updateProfileAction(formData: FormData) {
     await setFlash("Perfil actualizado");
   }
   revalidateProfileViews(user.id);
-  redirect("/app/perfil?ok=1");
+  redirect("/app/perfil/definicoes?section=dados&ok=1");
 }
 
 // RGPD · apagar conta. NÃO faz hard-delete (a BD tem `on delete restrict`

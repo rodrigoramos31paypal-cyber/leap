@@ -11,6 +11,7 @@ export default async function SegurancaPage() {
   if (!user) redirect("/login");
 
   const profile = await getCurrentProfile();
+  if(profile?.role === "client")redirect("/app/perfil/definicoes?section=seguranca");
   const factors = await listVerifiedFactors();
   const hasFactor = factors.length > 0;
   const isAdmin = profile?.role === "trainer" || profile?.role === "owner";

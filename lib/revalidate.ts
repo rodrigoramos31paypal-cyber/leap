@@ -70,6 +70,7 @@ export function revalidateProfileViews(profileId?: string) {
   if (profileId) revalidateTag(`profile:${profileId}`, "max");
 
   revalidatePath("/app/perfil");
+  revalidatePath("/app/perfil/definicoes");
   revalidatePath("/admin/clientes");
   if (profileId) revalidatePath(`/admin/clientes/${profileId}`);
   revalidatePath("/admin/agenda");

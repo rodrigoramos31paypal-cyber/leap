@@ -1,2 +1,2 @@
-import Link from "next/link";import {ownRecordDivision} from "@/lib/record-participation";import {RecordParticipationForm} from "@/components/record-participation-form";import {getCurrentProfile} from "@/lib/supabase/server";import {redirect} from "next/navigation";
-export default async function Page(){const profile=await getCurrentProfile();if(!profile||profile.role!=="client"||profile.approval_status!=="approved"||profile.access_blocked)redirect("/login");return <div className="mx-auto max-w-xl space-y-4"><Link className="text-sm text-gold-600" href="/app/perfil">← Perfil</Link><RecordParticipationForm division={await ownRecordDivision()}/></div>}
+import {redirect} from "next/navigation";
+export default function Page(){redirect("/app/perfil/definicoes?section=categoria");}
