@@ -82,6 +82,7 @@ export function categoryForType(type: string, role: Role): string | null {
   if (type === "rating_prompt") return "ratings";
   if (type === "vaga_open") return "vaga";
   // Resultado da validação (cliente).
+  if (type === "record_gained" || type === "record_lost") return "activities";
   if (type === "activity_validated" || type === "activity_rejected") return "activities";
   return null;
 }
@@ -146,7 +147,7 @@ export const TYPES_BY_CATEGORY: Record<string, string[]> = {
   signups: ["new_signup_admin"],
   reminders: ["session_reminder"],
   // atividades (staff: a validar · cliente: validada/rejeitada)
-  activities: ["activity_pending_admin", "activity_validated", "activity_rejected"],
+  activities: ["activity_pending_admin", "activity_validated", "activity_rejected", "record_gained", "record_lost"],
   // cliente
   sessions: ["booking_created", "booking_cancelled", "booking_refunded", "session_reminder"],
   packs: ["purchase_confirmed", "low_credits", "no_credits", "credit_alert", "pack_expiring"],

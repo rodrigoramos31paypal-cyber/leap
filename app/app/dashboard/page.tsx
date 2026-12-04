@@ -7,7 +7,8 @@ import { createClient, getSessionUser, getCurrentProfile } from "@/lib/supabase/
 import { CardSkeleton } from "@/components/skeleton";
 import { getClientCredits, getClientCreditsByTrainer } from "@/lib/credits";
 import { formatDateTime, pluralize } from "@/lib/utils";
-import { Calendar, ShoppingBag, AlertCircle, ChevronRight, Trophy } from "lucide-react";
+import { Calendar, ShoppingBag, ChevronRight, Trophy } from "lucide-react";
+import {PackRenewalNotice} from "@/components/pack-renewal-notice";
 import { levelForStreak, LEVEL_LABEL } from "@/lib/streak";
 import { currentPeriodLisbon } from "@/lib/ranking-periods";
 import { getTrainerForClient, getActiveTrainersPublic } from "@/lib/trainer";
@@ -47,8 +48,6 @@ export default async function ClientDashboard() {
   ]);
 
   const multiTrainer = creditsByTrainer.length > 1;
-  const lowCredits = credits.total > 0 && credits.total <= 2;
-  const noCredits = credits.total === 0;
 
   const nextSession = (upcoming ?? [])[0] as any | undefined;
   const nextBadge = nextSession
@@ -92,24 +91,7 @@ export default async function ClientDashboard() {
       </div>
 
       {/* Avisos de saldo */}
-      {noCredits && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <div className="flex items-center gap-2 font-semibold">
-            <AlertCircle size={16} /> Sem sessões disponíveis
-          </div>
-          <p className="mt-1">Compra um pack para voltares a marcar sessões.</p>
-          <Link href="/app/comprar" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-red-900 underline">
-            Ver packs →
-          </Link>
-        </div>
-      )}
-      {!noCredits && lowCredits && (
-        <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 p-4">
-          <p className="text-sm font-semibold text-gold-700 dark:text-gold-300">Restam {credits.total} {pluralize(credits.total, "sessão", "sessões")}</p>
-          <p className="mt-1 text-sm text-ink-500">Mantém o ritmo. Prepara as próximas sessões.</p>
-          <Link href="/app/comprar" className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 py-3 text-sm font-semibold text-ink-900 hover:bg-gold-300">Renovar pack →</Link>
-        </div>
-      )}
+      <PackRenewalNotice remaining={credits.total} hasUpcoming={!!nextSession}/>
 
       {/* Próxima sessão */}
       {nextSession && (
