@@ -5,6 +5,7 @@ import { EnrollmentForm } from "@/components/enrollment/form";
 import { EnrollmentStatus } from "@/components/enrollment/status";
 import { ChatThread } from "@/components/chat-thread";
 import { chatContext } from "@/lib/chat";
+import { EnrollmentAccessSync } from "@/components/enrollment/access-sync";
 import { saveEnrollment } from "./actions";
 import type { Metadata } from "next";
 export const metadata: Metadata = { title:"Pré-inscrição LEAP", robots:{index:false,follow:false} };
@@ -18,6 +19,7 @@ export default async function AprovacaoPendentePage({ searchParams }: { searchPa
  const {data:request,error}=profile.approval_status==="pending" ? await (createAdminClient() as any).from("leap_enrollment_requests").select("interest,goal,availability,submitted_at").eq("client_id",user.id).maybeSingle() : {data:null,error:null};
  const context=params.chat==="1" && request ? await chatContext() : null;
  return <main className="min-h-dvh bg-bone-50 px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] dark:bg-ink-900">
+  {profile.approval_status==="pending"&&<EnrollmentAccessSync/>}
   <div className="mx-auto max-w-md">
    <div className="mb-5 flex items-center justify-between"><span className="font-display text-lg font-bold tracking-widest">LEAP</span><a href="/auth/logout" className="text-xs text-ink-500 underline">Terminar sessão</a></div>
    <div className="card p-5">
