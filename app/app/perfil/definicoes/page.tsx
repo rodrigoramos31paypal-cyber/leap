@@ -1,3 +1,4 @@
+import {PushSubscribeCard} from "@/components/push-subscribe-card";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient,getSessionUser} from "@/lib/supabase/server";
@@ -26,6 +27,7 @@ export default async function SettingsPage({searchParams}:{searchParams:Promise<
  const name=displayName(profile?.full_name);const hasFactor=factors.length>0;
  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Lisbon"}).format(new Date());
  return <div className="mx-auto max-w-xl space-y-4"><Link href="/app/perfil" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-700 dark:text-gold-300">← Voltar ao perfil</Link><h1 className="text-2xl font-bold">Definições</h1>{ok&&<p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Perfil atualizado.</p>}
+      <PushSubscribeCard persistent/>
       <h2 className="pt-1 text-xs font-semibold uppercase tracking-widest text-ink-500">Perfil e participação</h2>
       <details id="dados" className="card scroll-mt-24 p-4" open={section==="dados"}><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><UserRound size={16} aria-hidden="true"/>Dados pessoais e fotografia<ChevronDown size={15} aria-hidden="true" className="ml-auto shrink-0 text-ink-500"/></summary><div className="mt-4"><ProfileAvatarPicker name={name} avatar={avatar}/></div>
       <form action={updateProfileAction} className="mt-4 space-y-4">

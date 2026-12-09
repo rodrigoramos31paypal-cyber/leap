@@ -68,6 +68,8 @@ export default async function ClientDashboard() {
         </div>
       </div>
 
+      <PushSubscribeCard />
+
       {/* Sessões disponíveis */}
       <div className="rounded-[18px] border border-[#EBD98F] bg-[#FBF4DE] p-3.5 dark:border-gold-400/30 dark:bg-gold-400/10">
         <div className="flex items-baseline gap-2 text-[#3d3100] dark:text-gold-100">
@@ -183,7 +185,6 @@ export default async function ClientDashboard() {
       </Suspense>
       <HomePromo config={prizes} />
       <Suspense fallback={<CardSkeleton className="h-28" />}><HomeAnnouncementsSection /></Suspense>
-      <PushSubscribeCard />
     </div>
   );
 }

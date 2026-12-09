@@ -1,109 +1,60 @@
 "use client";
+import Link from "next/link";
+import {useEffect,useState} from "react";
+import {Bell,BellOff,CheckCircle2} from "lucide-react";
+import {healPushSubscription} from "@/lib/push-client";
 
-import { useEffect, useState } from "react";
-import { Bell, X } from "lucide-react";
-import { healPushSubscription } from "@/lib/push-client";
-
-const DISMISS_KEY = "leap-push-dismissed-at";
-const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 dias
-
-// Soft prompt + auto-heal:
-//  • permissão 'granted' mas sem subscrição (ex.: re-instalou a PWA) →
-//    re-subscreve em silêncio, sem mostrar nada.
-//  • permissão 'default' e não dispensado → mostra o card "Ativar".
-//  • 'denied' → nada (tem de reativar nas definições do browser/iOS).
-export function PushSubscribeCard() {
-  const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const supported =
-      "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-    if (!supported) return;
-
-    if (Notification.permission === "granted") {
-      healPushSubscription().then(ok => { if (!ok) setShow(true); }).catch(() => setShow(true));
-      return;
-    }
-    if (Notification.permission !== "default") return; // denied
-    const last = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
-    if (last && Date.now() - last < DISMISS_TTL_MS) return;
-    setShow(true);
-  }, []);
-
-  async function enable() {
-    setBusy(true);
-    setError(false);
-    try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") {
-        if (perm === "denied") localStorage.setItem(DISMISS_KEY, String(Date.now()));
-        setShow(false);
-        return;
-      }
-      if (await healPushSubscription()) setShow(false);
-      else setError(true);
-    } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
-    }
+type State="checking"|"ready"|"active"|"repair"|"denied"|"install"|"unsupported";
+// Persistent access in Settings; the home prompt is visible whenever activation needs attention.
+export function PushSubscribeCard({persistent=false}:{persistent?:boolean}){
+ const [state,setState]=useState<State>("checking");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState(false);
+ const [ios,setIos]=useState(false);
+ useEffect(()=>{
+  let stopped=false;let checking=false;
+  async function check(){
+   if(checking||document.visibilityState==="hidden")return;
+   checking=true;
+   try{
+    const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    if(!stopped)setIos(apple);
+    const standalone=window.matchMedia("(display-mode: standalone)").matches||!!(navigator as Navigator&{standalone?:boolean}).standalone;
+    let next:State;
+    if(apple&&!standalone)next="install";
+    else if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))next="unsupported";
+    else if(Notification.permission==="denied")next="denied";
+    else if(Notification.permission==="granted")next=await healPushSubscription()?"active":"repair";
+    else next="ready";
+    if(!stopped)setState(next);
+   }catch{if(!stopped)setState("repair");}
+   finally{checking=false;}
   }
-
-  function dismiss() {
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    setShow(false);
-  }
-
-  if (!show) return null;
-
-  return (
-    <div className="card flex items-center gap-3 p-4">
-      {/* Sininho a "tocar" + pulsar para chamar a atenção — os clientes não
-          reparavam no cartão. Respeita quem tem "reduzir movimento" ligado. */}
-      <style>{`
-        @keyframes bellRing {
-          0%  { transform: rotate(0); }
-          6%  { transform: rotate(28deg); }
-          13% { transform: rotate(-26deg); }
-          20% { transform: rotate(22deg); }
-          27% { transform: rotate(-18deg); }
-          34% { transform: rotate(14deg); }
-          41% { transform: rotate(-10deg); }
-          48% { transform: rotate(6deg); }
-          55% { transform: rotate(0); }
-          100%{ transform: rotate(0); }
-        }
-        @keyframes bellPulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(202,161,74,0.0); transform: scale(1); }
-          50%      { box-shadow: 0 0 0 7px rgba(202,161,74,0.18); transform: scale(1.08); }
-        }
-        .atua-bell-ring { animation: bellRing 1.6s ease-in-out infinite; transform-origin: 50% 3px; }
-        .atua-pulse     { animation: bellPulse 1.6s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .atua-bell-ring, .atua-pulse { animation: none; }
-        }
-      `}</style>
-      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gold-400/15 text-gold-600 dark:text-gold-400">
-        <Bell size={18} className="atua-bell-ring" />
-      </div>
-      <div className="flex-1">
-        <div className="text-sm font-semibold">Ativar notificações</div>
-        <div className="text-xs text-ink-500">Recebe lembretes e avisos mesmo com a app fechada.</div>
-        {error && <p role="status" className="mt-1 text-xs text-red-600 dark:text-red-300">Não foi possível ativar. Tenta novamente.</p>}
-      </div>
-      <button onClick={enable} disabled={busy} className="atua-pulse btn-gold shrink-0 text-xs">
-        {busy ? "A ativar…" : "Ativar"}
-      </button>
-      <button
-        onClick={dismiss}
-        aria-label="Dispensar"
-        className="shrink-0 rounded-md p-1.5 text-ink-500 hover:bg-ink-900/5"
-      >
-        <X size={14} />
-      </button>
-    </div>
-  );
+  void check();const resume=()=>{void check();};
+  window.addEventListener("focus",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",resume);
+  return()=>{stopped=true;window.removeEventListener("focus",resume);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",resume);};
+ },[]);
+ async function enable(){
+  setBusy(true);setError(false);
+  try{
+   // Permission must be requested directly from the tap (iOS requirement).
+   const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+   if(permission==="denied"){setState("denied");return;}
+   if(permission!=="granted"){setState("ready");return;}
+   if(await healPushSubscription())setState("active");else{setState("repair");setError(true);}
+  }catch{setState("repair");setError(true);}
+  finally{setBusy(false);}
+ }
+ if(state==="checking"||(!persistent&&(state==="active"||(state==="unsupported"&&!ios))))return null;
+ const title=state==="active"?"Notificações ativas neste dispositivo":state==="denied"?"Notificações bloqueadas":state==="install"?"Notificações no iPhone":state==="unsupported"?"Notificações indisponíveis neste navegador":state==="repair"?"Concluir ativação das notificações":"Ativar notificações";
+ return <section aria-label="Notificações neste dispositivo" className="card flex flex-wrap items-start gap-3 border-gold-400/25 p-4">
+  <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-gold-400/15 text-gold-700 dark:text-gold-300">{state==="active"?<CheckCircle2 size={19}/>:state==="denied"?<BellOff size={19}/>:<Bell size={19}/>}</span>
+  <div className="min-w-0 flex-1 basis-44"><h2 className="text-sm font-semibold">{title}</h2>
+   <p className="mt-1 text-xs leading-relaxed text-ink-500">{state==="active"?"Este dispositivo está registado. As categorias de avisos são escolhidas nas preferências abaixo.":state==="denied"?(ios?"No iPhone: Definições → Notificações → LEAP → Permitir notificações. Depois volta à app.":"Permite as notificações nas definições deste site no navegador e volta à app."):state==="install"?"Abre a LEAP pelo ícone instalado no ecrã principal. Se ainda não instalaste, adiciona-a através do Safari.":state==="unsupported"?"Abre num navegador atualizado. No iPhone, instala a app no ecrã principal e abre pelo ícone.":"Recebe mensagens, lembretes e avisos mesmo com a app fechada. Toca em Ativar e escolhe Permitir."}</p>
+   {error&&<p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-300">Não foi possível registar este dispositivo. Verifica a ligação e tenta novamente.</p>}
+   {state==="install"&&<Link href="/instalar" className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-gold-700 dark:text-gold-300">Como instalar a app →</Link>}
+   {state==="denied"&&ios&&<a href="https://support.apple.com/en-ie/120681" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-gold-700 dark:text-gold-300">Como permitir notificações →</a>}
+  </div>
+  {["ready","repair","active"].includes(state)&&<button type="button" onClick={enable} disabled={busy} className="btn-gold min-h-11 shrink-0 text-xs">{busy?"A ativar…":state==="active"?"Verificar ligação":state==="repair"?"Tentar novamente":"Ativar"}</button>}
+ </section>;
 }

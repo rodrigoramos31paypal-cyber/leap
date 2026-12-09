@@ -86,7 +86,7 @@ export async function enablePushForToggle(): Promise<boolean> {
 // servidor — repondo a linha em push_subscriptions que o dispatch possa
 // ter apagado após um 410. É a rede de segurança para iOS, onde o evento
 // pushsubscriptionchange pode nem sequer disparar.
-export async function healPushSubscription(): Promise<boolean> {
+async function restorePushSubscription(): Promise<boolean> {
   if (typeof window === "undefined") return false;
   if (
     !("serviceWorker" in navigator) ||
@@ -117,4 +117,15 @@ export async function healPushSubscription(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// The layout, activation card and focus event can run together on iOS.
+// Share the pending repair to avoid duplicate subscriptions and bound SW readiness.
+let healing:Promise<boolean>|null=null;
+export function healPushSubscription():Promise<boolean>{
+ if(!healing){
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  healing=Promise.race([restorePushSubscription(),new Promise<boolean>(resolve=>{timer=setTimeout(()=>resolve(false),12000);})]).finally(()=>{if(timer)clearTimeout(timer);healing=null;});
+ }
+ return healing;
 }
