@@ -3,7 +3,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const modulePath=process.env.MY_DAY_PGLITE;const PGlite=modulePath?require(modulePath).PGlite:null;
 test('private tasks: SQL permissions, priority limit, recurrence identity and history',{skip:!PGlite},async()=>{
  const db=new PGlite();await db.exec(`create role anon;create role authenticated;create schema auth;create table public.profiles(id uuid primary key,role text,access_blocked boolean default false);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
- await db.exec(fs.readFileSync('supabase/migrations/20261210010253_private_my_day.sql','utf8'));
+ await db.exec(fs.readFileSync('tests/fixtures/private-my-day-baseline.sql','utf8'));
  const owner='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002',client='00000000-0000-4000-8000-000000000003',trainer='00000000-0000-4000-8000-000000000004',viewer='00000000-0000-4000-8000-000000000005';
  await db.exec(`insert into profiles(id,role)values('${owner}','owner'),('${other}','owner'),('${client}','client'),('${trainer}','trainer'),('${viewer}','viewer');`);
  const today=(await db.query(`select (now() at time zone 'Europe/Lisbon')::date::text as d`)).rows[0].d;
@@ -35,7 +35,7 @@ test('private tasks: SQL permissions, priority limit, recurrence identity and hi
 test('tasks and recurrence survive closing and reopening the local database',{skip:!PGlite},async()=>{
  const os=require('node:os'),path=require('node:path');const folder=fs.mkdtempSync(path.join(os.tmpdir(),'leap-day-persistence-'));let db=new PGlite(folder);
  try{
- await db.exec(`create role anon;create role authenticated;create schema auth;create table public.profiles(id uuid primary key,role text,access_blocked boolean default false);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);await db.exec(fs.readFileSync('supabase/migrations/20261210010253_private_my_day.sql','utf8'));
+ await db.exec(`create role anon;create role authenticated;create schema auth;create table public.profiles(id uuid primary key,role text,access_blocked boolean default false);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);await db.exec(fs.readFileSync('tests/fixtures/private-my-day-baseline.sql','utf8'));
  const owner='00000000-0000-4000-8000-000000000001';await db.exec(`insert into profiles(id,role)values('${owner}','owner');set role authenticated;select set_config('request.jwt.claim.sub','${owner}',false)`);
  const day=(await db.query(`select (now() at time zone 'Europe/Lisbon')::date::text as d`)).rows[0].d;const shift=n=>{const d=new Date(day+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
  async function mutate(a,p){return (await db.query('select public.my_day_mutate($1,$2)as id',[a,JSON.stringify(p)])).rows[0].id}

@@ -37,6 +37,7 @@ export function AgendaDialogs({
   minNoticeHours,
   viewedDate,
   packs,
+  privateCategories,
 }: {
   trainerId: string;
   durations: number[];
@@ -44,6 +45,7 @@ export function AgendaDialogs({
   minNoticeHours: number;
   viewedDate: string;
   packs: PackLite[];
+  privateCategories?:{id:string;name:string;color:string}[];
 }) {
   return (
     <>
@@ -54,6 +56,7 @@ export function AgendaDialogs({
         minNoticeHours={minNoticeHours}
         viewedDate={viewedDate}
         packs={packs}
+        privateCategories={privateCategories}
         hideTrigger
       />
       <RescheduleDialog />

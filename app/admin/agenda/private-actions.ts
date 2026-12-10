@@ -1,0 +1,4 @@
+'use server';
+import {privateOrganizationEnabled} from "@/lib/private-organization";
+import {requireOwner} from '@/lib/authz';import {createClient} from '@/lib/supabase/server';import {revalidatePath} from 'next/cache';
+export async function mutatePrivateCalendar(action:string,p:Record<string,unknown>):Promise<{error?:string;id?:string}>{await requireOwner();if(!privateOrganizationEnabled())throw new Error("Área temporariamente desativada.");if(!['save','delete','category','archive_category'].includes(action))return {error:'Ação inválida.'};const db=await createClient();const {data,error}=await (db as any).rpc('private_calendar_mutate',{p_action:action,p});if(error)return {error:error.code==='40001'?'O compromisso foi alterado. Atualiza a página.':'Não foi possível guardar. Confirma as datas, as horas e a categoria.'};for(const path of ['/admin/agenda','/admin/o-meu-dia','/app/agenda'])revalidatePath(path,'layout');return {id:data};}

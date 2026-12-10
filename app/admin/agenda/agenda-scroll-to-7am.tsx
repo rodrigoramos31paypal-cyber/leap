@@ -11,11 +11,11 @@ import { useEffect } from "react";
 // `top` é o offset (px) das 07:00 na grelha de altura variável,
 // calculado em page.tsx (layout.tops[7]) e passado como prop.
 // ════════════════════════════════════════════════════════════════
-export function AgendaScrollTo7am({ top = 0 }: { top?: number }) {
+export function AgendaScrollTo7am({ top = 0,anchor }: { top?: number;anchor?:string }) {
   useEffect(() => {
     const el = document.getElementById("agenda-week-scroll");
     if (!el) return;
     el.scrollTop = top;
-  }, [top]);
+  }, [top,anchor]);
   return null;
 }

@@ -59,10 +59,10 @@ export async function ChatThread({ context, bookingId, before, inProfile, fill, 
         {before && <Link href={base}>Voltar às mensagens recentes</Link>}
         {rows.length > 50 && <Link href={`${base}${base.includes("?") ? "&" : "?"}antes=${messages[0].id}`}>Ver mensagens anteriores</Link>}
       </div>}
-      <ChatPanel key={`${context.clientId}:${context.staffId}:${booking?.id ?? ""}:${reactivationId ?? ""}:${draftKey ?? ""}`}
+      <ChatPanel key={[context.clientId,context.staffId,before??"latest"].join(":")}
         messages={messages} reviewLinks={reviewLinks} userId={context.userId} clientId={context.staff ? context.clientId : undefined}
         recipientId={context.staff ? undefined : context.staffId}
-        booking={booking} draft={draft} reactivationId={reactivationId} prospectEmail={prospectEmail} latest={!before} fill={fill} />
+        booking={booking} draft={draft} draftKey={draftKey} reactivationId={reactivationId} prospectEmail={prospectEmail} latest={!before} fill={fill} />
     </div>
   );
 }

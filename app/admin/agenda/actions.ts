@@ -1,4 +1,5 @@
 "use server";
+import {privateOrganizationEnabled} from "@/lib/private-organization";
 
 import { revalidatePath } from "next/cache";
 import { revalidateBookingViews, revalidateAvailabilityViews, revalidateCreditsViews } from "@/lib/revalidate";
@@ -742,7 +743,7 @@ export async function addBlockQuickAction(formData: FormData) {
 export async function createBusyAction(
   formData: FormData,
 ): Promise<{ ok?: true; error?: string }> {
-  await requireStaff(); // S-10
+  const privateOwner=await requireStaff(); // S-10
   const trainerId = String(formData.get("trainerId") ?? "");
   const mode = String(formData.get("mode") ?? "single"); // "single" | "recurring"
   const date = String(formData.get("date") ?? "");
@@ -775,6 +776,11 @@ export async function createBusyAction(
 
   const supabase = await createClient();
 
+  if(privateOwner.role==='owner'&&privateOrganizationEnabled()){
+    const {mutatePrivateCalendar}=await import('./private-actions');
+    const result=await mutatePrivateCalendar('save',{trainer_id:trainerId,source_kind:mode==='recurring'?'recurring':'single',date:mode==='range'?String(formData.get('dateFrom')??''):date,dateTo:mode==='range'?String(formData.get('dateTo')??''):null,from,to,freeFrom,freeTo,kind:String(formData.get('private_kind')??'busy'),title:String(formData.get('private_title')??reason??''),notes:String(formData.get('private_notes')??''),category_id:formData.get('private_category')||null,weekdays:String(formData.get('weekdays')??'').split(',').filter(Boolean).map(Number),replaceRecurring:formData.get('replaceRecurring')==='true'});
+    if(result.error)return result;await setFlash('Horário criado');revalidateAvailabilityViews();return {ok:true};
+  }
   if (mode === "recurring") {
     // Dias-da-semana (0=domingo … 6=sábado). Default: o dia clicado.
     let weekdays = String(formData.get("weekdays") ?? "")
@@ -812,6 +818,7 @@ export async function createBusyAction(
     const { data: futureSkips } = await (supabase as any)
       .from("trainer_recurring_block_skips")
       .select("id, skip_date")
+      .is("recurring_id",null)
       .eq("trainer_id", trainerId)
       .gte("skip_date", todayIso);
     const skipIdsToClear = ((futureSkips ?? []) as any[])
@@ -926,7 +933,7 @@ export async function createBusyAction(
   if (replaceRecurring) {
     await (supabase as any)
       .from("trainer_recurring_block_skips")
-      .upsert({ trainer_id: trainerId, skip_date: date }, { onConflict: "trainer_id,skip_date" });
+      .insert({ trainer_id: trainerId, skip_date: date });
   }
 
   await setFlash("Horário ocupado criado");
@@ -1343,7 +1350,7 @@ export async function skipRecurringDateAction(formData: FormData) {
   const supabase = await createClient();
   await (supabase as any)
     .from("trainer_recurring_block_skips")
-    .upsert({ trainer_id: trainerId, skip_date: date }, { onConflict: "trainer_id,skip_date" });
+    .insert({ trainer_id: trainerId, skip_date: date });
   await setFlash("Recorrência limpa neste dia");
   revalidateAvailabilityViews();
 }

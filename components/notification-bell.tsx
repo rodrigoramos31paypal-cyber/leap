@@ -103,6 +103,8 @@ export function NotificationBell({
           filter: `user_id=eq.${userId}`,
         },
         (payload) => {
+          const messageType=(payload as any)?.new?.type;
+          if(messageType==="chat_message"||messageType==="group_chat_message")window.dispatchEvent(new Event("leap:chat-update"));
           if (onNotifPage) return;
           // Categoria com push off não conta para o badge (espelha o push).
           const t = (payload as any)?.new?.type as string | undefined;
@@ -123,7 +125,9 @@ export function NotificationBell({
           table: "notifications",
           filter: `user_id=eq.${userId}`,
         },
-        () => {
+        (payload) => {
+          const type=(payload as any)?.new?.type;
+          if(type==="chat_message"||type==="group_chat_message")window.dispatchEvent(new Event("leap:chat-update"));
           refresh();
         },
       )

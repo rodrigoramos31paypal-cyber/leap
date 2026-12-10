@@ -58,6 +58,7 @@ export function BookingDialog({
   viewedDate,
   packs,
   hideTrigger = false,
+  privateCategories,
 }: {
   trainerId: string;
   durations: number[];
@@ -69,6 +70,7 @@ export function BookingDialog({
   // Quando true, não renderiza o botão "Nova marcação" — o diálogo
   // só abre via evento `agenda:newbooking` (clique num slot da grelha).
   hideTrigger?: boolean;
+  privateCategories?:{id:string;name:string;color:string}[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -94,6 +96,7 @@ export function BookingDialog({
   const [busyFreeFrom, setBusyFreeFrom] = useState("12:30");
   const [busyFreeTo, setBusyFreeTo] = useState("14:00");
   const [busyReason, setBusyReason] = useState("");
+  const [privateKind,setPrivateKind]=useState("busy"),[privateCategory,setPrivateCategory]=useState(""),[privateNotes,setPrivateNotes]=useState("");
   const [busyScope, setBusyScope] = useState<"single" | "range" | "recurring">("single");
   const [busyDateFrom, setBusyDateFrom] = useState(viewedDate);
   const [busyDateTo, setBusyDateTo] = useState(viewedDate);
@@ -136,7 +139,7 @@ export function BookingDialog({
     setBusyHasFree(false);
     setBusyFreeFrom("12:30");
     setBusyFreeTo("14:00");
-    setBusyReason("");
+    setBusyReason("");setPrivateKind("busy");setPrivateCategory("");setPrivateNotes("");
     setBusyScope("single");
     setBusyDateFrom(viewedDate);
     setBusyDateTo(viewedDate);
@@ -381,6 +384,7 @@ export function BookingDialog({
       fd.set("freeTo", busyFreeTo);
     }
     fd.set("reason", busyReason.trim());
+    fd.set("private_title",busyReason.trim());fd.set("private_kind",privateKind);fd.set("private_category",privateCategory);fd.set("private_notes",privateNotes);
     if (busyScope === "recurring") {
       fd.set("weekdays", Array.from(busyWeekdays).join(","));
     } else if (busyScope === "range") {
@@ -1147,9 +1151,10 @@ export function BookingDialog({
                   </div>
                 )}
 
+                {privateCategories&&<><label className="block text-xs">Tipo<select value={privateKind} onChange={e=>setPrivateKind(e.target.value)} className="input mt-1"><option value="busy">Indisponibilidade</option><option value="personal">Compromisso privado</option></select></label><label className="block text-xs">Categoria<select value={privateCategory} onChange={e=>setPrivateCategory(e.target.value)} className="input mt-1"><option value="">Sem categoria</option>{privateCategories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="block text-xs">Notas privadas<textarea value={privateNotes} maxLength={4000} onChange={e=>setPrivateNotes(e.target.value)} className="input mt-1"/></label></>}
                 {/* Motivo */}
                 <div>
-                  <label className="label" htmlFor="busy_reason">Motivo (opcional)</label>
+                  <label className="label" htmlFor="busy_reason">{privateCategories?"Título privado":"Motivo (opcional)"}</label>
                   <input
                     id="busy_reason"
                     value={busyReason}

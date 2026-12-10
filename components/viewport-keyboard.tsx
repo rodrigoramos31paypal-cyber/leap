@@ -1,5 +1,6 @@
 "use client";
 
+import {keyboardIsOpen} from "@/lib/chat-model";
 import { useEffect } from "react";
 
 export function ViewportKeyboard() {
@@ -14,15 +15,13 @@ export function ViewportKeyboard() {
     function update() {
       if (!viewport) return;
       const writing = document.activeElement?.matches(editable);
-      const wasOpen = root.classList.contains("kb-open");
-      if (!writing && !wasOpen) restingHeight = Math.max(window.innerHeight, viewport.height);
+      if (!writing) restingHeight=Math.max(window.innerHeight,viewport.height);
 
       // iOS can shrink innerHeight and move the visible viewport on focus.
       // Compare against the height measured before the keyboard opened.
-      const reduced = restingHeight - viewport.height > 100;
-      const shifted = Math.abs(viewport.offsetTop) > 24;
-      const open = !!(writing || wasOpen) && (reduced || shifted);
-      if (!open) restingHeight = Math.max(window.innerHeight, viewport.height);
+      // A stale iOS offset must not latch keyboard mode after the editor loses focus.
+      const open=keyboardIsOpen(restingHeight,viewport.height,!!writing);
+      if(!writing)restingHeight=Math.max(window.innerHeight,viewport.height);
 
       root.style.setProperty("--keyboard-viewport-height", `${viewport.height}px`);
       root.style.setProperty("--keyboard-viewport-top", `${Math.max(0, viewport.offsetTop)}px`);

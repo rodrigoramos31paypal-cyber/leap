@@ -13,23 +13,23 @@ export default async function ClientMessages({ searchParams }: {
   const group = params.grupo || (params.treino && params.privado !== "1" ? await groupForBooking(params.treino) : null);
   if (group) return <GroupChatThread id={group} base="/app/mensagens" />;
   const requested = typeof params.equipa === "string" ? params.equipa : undefined;
-  const context = await chatContext(undefined, requested);
 
-  if (requested || params.treino || params.antes) return (
+  if (requested || params.treino || params.antes) {const context=await chatContext(undefined,requested);return (
     <div className="flex h-full min-h-0 flex-col gap-3 pb-1 md:h-[calc(100dvh-11rem)] md:min-h-[28rem]">
       <Link href="/app/mensagens" className="shrink-0 text-sm font-semibold text-gold-700 dark:text-gold-300">← Conversas</Link>
       {context ? <ChatThread context={context} bookingId={params.treino} before={params.antes} fill /> :
         <p className="card p-4 text-sm">Esta conversa não está disponível.</p>}
     </div>
-  );
+  );}
 
   const profile = await getCurrentProfile();
   if (profile?.role !== "client" || profile.access_blocked || profile.approval_status !== "approved") {
     return <p className="card p-4 text-sm">As conversas ficam disponíveis após a aprovação da conta.</p>;
   }
-  const [{ data, error }, groups] = await Promise.all([
+  const [{ data, error }, groups,context] = await Promise.all([
     (createAdminClient() as any).rpc("leap_conversation_list", { p_account: profile.id, p_is_staff: false }),
     loadGroupInbox(profile.id, false),
+    chatContext(undefined,requested),
   ]);
   const rows = ((data ?? []) as Conversation[]).map(row => ({
     ...row, full_name: chatContactLabel(row.full_name ?? "Equipa LEAP"),

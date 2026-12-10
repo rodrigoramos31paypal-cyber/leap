@@ -1,5 +1,6 @@
 "use client";
 
+import {chatFeedUrl,mergeChatMessages} from "@/lib/chat-model";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Check, CheckCheck, Send } from "lucide-react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon", dat
 const dayLabel = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "medium" });
 const messageTime = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" });
 
-export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId, booking, latest, fill, draft, reactivationId, prospectEmail, groupId, senderNames }: {
+export function ChatPanel({ messages:initialMessages, reviewLinks, userId, clientId, recipientId, booking, latest, fill, draft, reactivationId, prospectEmail, groupId, senderNames,draftKey }: {
   messages: ChatMessage[];
   reviewLinks: Record<string, string>;
   userId: string;
@@ -27,43 +28,57 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
   prospectEmail?: boolean;
   groupId?: string;
   senderNames?: Record<string,string>;
+  draftKey?:string;
 }) {
   const router = useRouter();
   const history = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const followLatest = useRef(true);
+  const [messages,setMessages]=useState(initialMessages);
+  const [resolvedLinks,setResolvedLinks]=useState(reviewLinks);
+  useEffect(()=>setResolvedLinks(reviewLinks),[reviewLinks]);
+  useEffect(()=>setMessages(current=>latest?mergeChatMessages(current,initialMessages):initialMessages),[initialMessages,latest]);
   const lastMessageId = messages.at(-1)?.id;
-  const requestId = useRef<string | null>(null);
+  const requestId=useRef<{id:string;text:string}|null>(null);
+  const sending=useRef(false);
+  const touchSend=useRef(false);
+  const mounted=useRef(true);
+  const refreshFeed=useRef<()=>void>(()=>{});
+  const previousDraft=useRef(draftKey);
+  const [connection,setConnection]=useState("");
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;}},[]);
   const [body, setBody] = useState(draft ?? "");
   const [alertId, setAlertId] = useState(reactivationId);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  useEffect(()=>{if(draftKey&&draftKey!==previousDraft.current&&!sending.current){setBody(draft??"");requestId.current=null;}previousDraft.current=draftKey;},[draftKey,draft]);
+  useEffect(()=>setAlertId(reactivationId),[reactivationId]);
   const unreadIds = messages.filter(m => m.sender_id !== userId && !m.read_at).map(m => m.id).join(",");
 
-  useEffect(() => {
-    if (unreadIds && document.visibilityState === "visible") {
-      const ids = unreadIds.split(",");
-      void (groupId ? markGroupRead(groupId, ids) : markChatRead(clientId, ids, recipientId)).catch(() => {});
-    }
-  }, [clientId, unreadIds, recipientId, groupId]);
+  useEffect(()=>{let reading=false;function mark(){if(!unreadIds||reading||document.visibilityState!=="visible")return;reading=true;const ids=unreadIds.split(",");void (groupId?markGroupRead(groupId,ids):markChatRead(clientId,ids,recipientId)).catch(()=>{}).finally(()=>{reading=false;});}mark();document.addEventListener("visibilitychange",mark);return()=>document.removeEventListener("visibilitychange",mark);},[clientId,unreadIds,recipientId,groupId]);
 
-  useEffect(() => {
-    if (!latest) return;
-    const refresh = () => {
-      if (document.visibilityState === "visible" && document.activeElement !== composer.current) router.refresh();
-    };
-    const timer = window.setInterval(refresh, 12000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [latest, router]);
+  const feedUrl=chatFeedUrl({clientId,recipientId,groupId});
+  useEffect(()=>{
+    if(!latest)return;let active=true,timer=0,controller:AbortController|null=null,failures=0,queued=false;
+    const schedule=()=>{clearTimeout(timer);if(active)timer=window.setTimeout(pull,Math.min(30000,12000*Math.max(1,failures)));};
+    async function pull(){if(!active||document.visibilityState!=="visible")return;if(controller){queued=true;return;}if(!navigator.onLine){setConnection("Sem ligação. O texto fica aqui até poderes enviar.");schedule();return;}
+      controller=new AbortController();const timeout=window.setTimeout(()=>controller?.abort(),10000);
+      try{const response=await fetch(feedUrl,{credentials:"same-origin",cache:"no-store",signal:controller.signal});if(!response.ok)throw Error(String(response.status));const data=await response.json();if(!Array.isArray(data.messages))throw Error("Invalid feed");if(active){setMessages(current=>mergeChatMessages(current,data.messages));if(data.reviewLinks&&typeof data.reviewLinks==="object")setResolvedLinks(data.reviewLinks);setConnection("");failures=0;}}
+      catch{if(active&&document.visibilityState==="visible"){failures++;setConnection("Não foi possível atualizar. A tentar restabelecer a ligação…");}}
+      finally{clearTimeout(timeout);controller=null;if(active&&queued&&document.visibilityState==="visible"){queued=false;timer=window.setTimeout(pull,0);}else schedule();}
+    }
+    function resume(){if(document.visibilityState==="visible"){clearTimeout(timer);void pull();}else{clearTimeout(timer);controller?.abort();}}
+    function offline(){setConnection("Sem ligação. O texto fica aqui até poderes enviar.");}
+    refreshFeed.current=()=>{clearTimeout(timer);void pull();};schedule();document.addEventListener("visibilitychange",resume);window.addEventListener("online",resume);window.addEventListener("offline",offline);window.addEventListener("leap:chat-update",resume);
+    return()=>{active=false;clearTimeout(timer);controller?.abort();refreshFeed.current=()=>{};document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume);window.removeEventListener("offline",offline);window.removeEventListener("leap:chat-update",resume);};
+  },[feedUrl,latest]);
 
   useLayoutEffect(() => {
     const viewport = history.current;
     if (viewport && latest && followLatest.current) viewport.scrollTop = viewport.scrollHeight;
   }, [lastMessageId, latest]);
+
+  useEffect(()=>{const viewport=history.current;if(!viewport||typeof ResizeObserver==="undefined")return;let frame=0;const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(latest&&followLatest.current)viewport.scrollTop=viewport.scrollHeight;});});observer.observe(viewport);return()=>{observer.disconnect();cancelAnimationFrame(frame);};},[latest]);
 
   const today = dayKey.format(new Date());
   // Subtract a calendar day from Lisbon's date, even across clock changes.
@@ -82,7 +97,7 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
           <ol aria-label="Mensagens da conversa">
             {messages.map((message, index) => {
               const mine = message.sender_id === userId;
-              const reviewLink = message.booking_id ? reviewLinks[message.booking_id] : undefined;
+              const reviewLink = message.booking_id ? resolvedLinks[message.booking_id] : undefined;
               const rescheduled = message.rescheduled_from && message.booking_starts_at;
               const body = rescheduled
                 ? (message.body.startsWith("Sessão reagendada\n\n") ? message.body.slice("Sessão reagendada\n\n".length) : "")
@@ -139,14 +154,17 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
         ) : <p className="py-6 text-center text-sm text-ink-500">Envia uma mensagem para começar a conversa.</p>}
       </div>
       {latest && (
-        <form data-chat-composer={fill ? "full" : undefined} className={`shrink-0 space-y-2 border-t border-ink-900/10 py-2.5 dark:border-white/10 ${fill ? "-mx-4 px-4 md:mx-0 md:px-1" : "px-1"}`} onSubmit={event => {
+        <form data-chat-dirty={body.trim()||pending?"true":undefined} data-chat-composer={fill ? "full" : undefined} className={`shrink-0 space-y-2 border-t border-ink-900/10 py-2.5 dark:border-white/10 ${fill ? "-mx-4 px-4 md:mx-0 md:px-1" : "px-1"}`} onSubmit={event => {
           event.preventDefault();
-          if (pending || !body.trim()) return;
+          if (sending.current || pending || !body.trim()) return;
+          const sentBody=body.trim();
+          const id=requestId.current?.text===sentBody?requestId.current.id:crypto.randomUUID();
+          requestId.current={id,text:sentBody};
+          sending.current=true;
           setError("");
           const form = new FormData();
-          requestId.current ??= crypto.randomUUID();
-          form.set("requestId", requestId.current);
-          form.set("body", body);
+          form.set("requestId",id);
+          form.set("body",sentBody);
           if (clientId) form.set("clientId", clientId);
           if (recipientId) form.set("recipientId", recipientId);
           if (alertId) form.set("reactivationId", alertId);
@@ -154,11 +172,13 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
           if (booking) form.set("bookingId", booking.id);
           startTransition(async () => {
             try {
-              const result = groupId ? await sendGroupChatMessage(groupId, requestId.current!, body) : await sendChatMessage(form);
+              let timeout:ReturnType<typeof setTimeout>|undefined;
+              const result=await Promise.race([groupId?sendGroupChatMessage(groupId,id,sentBody):sendChatMessage(form),new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(Error("timeout")),20000);})]).finally(()=>clearTimeout(timeout));
+              if(!mounted.current)return;
               if (result.error) { setError(result.error); return; }
               requestId.current = null;
               followLatest.current = true;
-              setBody("");
+              setBody(current=>current.trim()===sentBody?"":current);
               if (prospectEmail && clientId && "emailStatus" in result) {
                 const sent = result.emailStatus === "sent";
                 window.dispatchEvent(new CustomEvent("leap:toast", { detail: {
@@ -171,8 +191,9 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
                 setAlertId(undefined);
                 router.replace(`/admin/mensagens?cliente=${clientId}`);
               }
-              router.refresh();
-            } catch { setError("Não foi possível enviar. Tenta novamente."); }
+              refreshFeed.current();
+            } catch { if(mounted.current)setError("Não foi possível confirmar o envio. O texto foi mantido; podes tentar novamente."); }
+            finally{sending.current=false;}
           });
         }}>
           {fill && <style>{`
@@ -188,14 +209,16 @@ export function ChatPanel({ messages, reviewLinks, userId, clientId, recipientId
             <textarea ref={composer} id="chat-body" rows={1} required maxLength={2000}
               className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-ink-900/10 bg-white px-3 py-2.5 text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500 dark:border-white/10 dark:bg-ink-800"
               style={{ fieldSizing: "content", maxHeight: "7rem" }}
-              placeholder="Escreve uma mensagem…" value={body} readOnly={pending}
-              onChange={event => { requestId.current = null; setBody(event.target.value); }} />
-            <button type="submit" aria-label={pending ? "A enviar…" : "Enviar mensagem"}
+              placeholder="Escreve uma mensagem…" value={body}
+              onChange={event => setBody(event.target.value)} />
+            <button type="submit" onPointerDown={event=>{touchSend.current=document.activeElement===composer.current;if(touchSend.current)event.preventDefault();}} onPointerUp={event=>{if(touchSend.current){touchSend.current=false;event.preventDefault();event.currentTarget.form?.requestSubmit();}}} onPointerCancel={()=>{touchSend.current=false;}} aria-label={pending ? "A enviar…" : "Enviar mensagem"}
               className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-400 text-ink-900 hover:bg-gold-300 disabled:opacity-45"
               disabled={pending || !body.trim()}>
               <Send size={18} aria-hidden="true" />
             </button>
           </div>
+          {connection&&<p role="status" className="px-2 text-xs text-ink-500">{connection} <button type="button" className="min-h-9 font-semibold text-gold-700 dark:text-gold-300" onClick={()=>refreshFeed.current()}>Tentar agora</button></p>}
+          {pending&&<p role="status" className="px-2 text-xs text-ink-500">A enviar…</p>}
           {error && <p role="alert" className="px-2 text-sm text-red-600 dark:text-red-300">{error}</p>}
         </form>
       )}

@@ -1,3 +1,7 @@
+import {privateOrganizationEnabled} from "@/lib/private-organization";
+import {loadPrivateCalendar,decorateCalendarBlocks} from "@/lib/private-calendar";
+import {groupGenericBlocks,recurringSkipped} from "@/lib/calendar-model";
+import {PrivateAgendaTools,OverlapInspector} from "./private-block";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -33,7 +37,7 @@ type View = "day" | "week" | "month";
 // da pagina de imediato ao mudar para Agenda.
 // ════════════════════════════════════════════════════════════════
 export default async function AdminAgendaPage(props: {
-  searchParams: Promise<{ d?: string; view?: string; booking?: string }>;
+  searchParams: Promise<{ d?: string; view?: string; hours?:string; booking?: string }>;
 }) {
   const searchParams = await props.searchParams;
   const view: View = (["day", "week", "month"].includes(searchParams.view ?? "") ? searchParams.view : "week") as View;
@@ -124,7 +128,10 @@ export default async function AdminAgendaPage(props: {
   // diálogos de marcação, o clique-para-marcar, a edição de "Ocupado" e os
   // botões inline (aceitar/falta/cancelar) — desligá-lo torna a agenda
   // só-de-leitura para o viewer num único ponto.
-  const isViewer = ((await getCurrentProfile())?.role as string) === "viewer";
+  const currentProfile=await getCurrentProfile();
+  const isViewer = (currentProfile?.role as string) === "viewer";
+  const privateData=currentProfile?.role==='owner'&&privateOrganizationEnabled()?await loadPrivateCalendar():null;
+  const expanded=searchParams.hours==='all';
   const canBook = !!trainerId && !isViewer;
 
   let rangeStart: Date;
@@ -142,6 +149,7 @@ export default async function AdminAgendaPage(props: {
 
   return (
     <div className="space-y-3">
+      {privateData&&<PrivateAgendaTools day={isoDate(day)} view={view} trainerId={trainerId} categories={privateData.categories} expanded={expanded}/>}
       {/* O calendário é o único conteúdo. Controlos foram movidos:
           • Nova marcação → clique num slot vazio da grelha (dispara
             agenda:newbooking → BookingDialog em modo headless).
@@ -160,6 +168,8 @@ export default async function AdminAgendaPage(props: {
           rangeEnd={rangeEnd}
           canBook={canBook}
           focusBookingId={focusBookingId}
+          privateData={privateData}
+          expanded={expanded}
         />
       </Suspense>
 
@@ -174,6 +184,7 @@ export default async function AdminAgendaPage(props: {
           minNoticeHours={minNoticeHours}
           viewedDate={isoDate(day)}
           packs={packs}
+          privateCategories={privateData?.categories}
         />
       )}
     </div>
@@ -181,9 +192,9 @@ export default async function AdminAgendaPage(props: {
 }
 
 async function CalendarView({
-  view, day, rangeStart, rangeEnd, canBook, focusBookingId,
+  view, day, rangeStart, rangeEnd, canBook, focusBookingId, privateData,expanded=false,
 }: {
-  view: View; day: Date; rangeStart: Date; rangeEnd: Date; canBook: boolean;
+  view: View; day: Date; rangeStart: Date; rangeEnd: Date; canBook: boolean; privateData:Awaited<ReturnType<typeof loadPrivateCalendar>>|null;expanded?:boolean;
   /** Quando definido, o BookingBlock com este id auto-abre o popover. */
   focusBookingId?: string;
 }) {
@@ -248,7 +259,7 @@ async function CalendarView({
       .eq("active", true),
     (supabase as any)
       .from("trainer_recurring_block_skips")
-      .select("trainer_id, skip_date")
+      .select("trainer_id, skip_date, recurring_id")
       .in("trainer_id", scope)
       .gte("skip_date", isoDate(rangeStart))
       .lt("skip_date", isoDate(rangeEnd)),
@@ -432,7 +443,7 @@ async function CalendarView({
       const dow = dt.getDay();
       for (const rb of (recurringBlocks ?? []) as any[]) {
         if (Number(rb.day_of_week) !== dow) continue;
-        if (skipSet.has(`${rb.trainer_id}:${iso}`)) continue;
+        if (recurringSkipped(blockSkips??[],rb,iso)) continue;
         const [sh, sm] = String(rb.start_time).split(":").map(Number);
         const [eh, em] = String(rb.end_time).split(":").map(Number);
         const [yy, mm, dd] = iso.split("-").map(Number);
@@ -448,7 +459,8 @@ async function CalendarView({
       }
     }
   }
-  const allBlocks: any[] = [...((blocks ?? []) as any[]), ...recurringInstances];
+  const rawBlocks: any[] = [...((blocks ?? []) as any[]), ...recurringInstances];
+  const allBlocks=privateData?decorateCalendarBlocks(rawBlocks,privateData):rawBlocks;
 
   // Horário de trabalho do(s) trainer(s) — determina que horas podem
   // encolher na vista de semana. Só carregado nessa vista.
@@ -464,6 +476,7 @@ async function CalendarView({
 
   return (
     <>
+      {privateData&&<OverlapInspector bookings={bookings.filter(b=>['booked','confirmed','no_show'].includes(b.status))} blocks={allBlocks} day={isoDate(day)}/>}
       {view === "day" && (
         <DayView
           day={day}
@@ -484,6 +497,7 @@ async function CalendarView({
       )}
       {view === "week" && (
         <WeekView
+          expanded={expanded}
           start={rangeStart}
           bookings={bookings ?? []}
           blocks={allBlocks}
@@ -786,7 +800,7 @@ function DayView({
                   );
                 })}
 
-                {dayBlocks.map((blk: any) => {
+                {(dayBlocks.some(b=>b.private_owner)?groupGenericBlocks(dayBlocks):dayBlocks).map((blk: any) => {
                   const pos = clampPosition(layout, new Date(blk.starts_at), new Date(blk.ends_at));
                   if (!pos) return null;
                   return (
@@ -905,7 +919,7 @@ function DayView({
           </div>
         </div>
       </div>
-      <AgendaScrollTo7am top={layout.tops[7]} />
+      <AgendaScrollTo7am anchor={days.map(isoDate).join()} top={agendaInitialTop(layout,days,byDay,avail)} />
     </WeekSwipeNav>
   );
 }
@@ -1179,13 +1193,14 @@ function hourIsFullOnDay(h: number, dow: number, bucket: DayBucket, avail: Avail
   const he = hs + 60;
   for (const b of bucket.bookings) if (overlapsHour(b.starts_at, b.ends_at, hs, he)) return true;
   for (const r of bucket.reserved) if (overlapsHour(r.starts_at, r.ends_at, hs, he)) return true;
+  for(const b of bucket.blocks)if(b.private_detail?.kind==='personal'&&overlapsHour(b.starts_at,b.ends_at,hs,he))return true;
   const windows = avail.get(dow) ?? [];
   const withinWorking = windows.some(([s, e]) => s < he && e > hs);
   if (!withinWorking) return false; // fora do horário → encolhível
   return !hourFullyBlocked(bucket.blocks, hs, he); // bloqueada toda → encolhível
 }
 
-function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: AvailMap): RowLayout {
+function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: AvailMap,expanded=false): RowLayout {
   const collapsed: boolean[] = [];
   for (let h = 0; h < 24; h++) {
     let anyFull = false;
@@ -1196,7 +1211,7 @@ function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: Avai
         break;
       }
     }
-    collapsed[h] = !anyFull;
+    collapsed[h] = !expanded&&!anyFull;
   }
   // Para cada hora, o intervalo MAIS APERTADO entre dois arranques distintos
   // de sessões (em qualquer dia — as linhas são partilhadas pelas colunas).
@@ -1272,6 +1287,7 @@ function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: Avai
 }
 
 function WeekView({
+  expanded=false,
   start,
   bookings,
   blocks,
@@ -1298,6 +1314,7 @@ function WeekView({
   lastCreditIds: Set<string>;
   canBook: boolean;
   avail: AvailMap;
+  expanded?:boolean;
   focusBookingId?: string;
   prevHref: string;
   nextHref: string;
@@ -1312,7 +1329,7 @@ function WeekView({
 
   // Layout das linhas-hora (altura variável). Horas não-marcáveis e sem
   // sessões encolhem para uma faixa fina → cabem mais horas no ecrã.
-  const layout = buildRowLayout(days, byDay, avail);
+  const layout = buildRowLayout(days, byDay, avail,expanded);
   const hours = Array.from({ length: TOTAL_HOURS }, (_, i) => HOUR_START + i);
 
   // Mesma razão que `localHM`: o servidor pode estar em UTC, queremos
@@ -1515,7 +1532,7 @@ function WeekView({
                 })}
 
                 {/* Blocks (ocupado) — clicáveis para editar/remover. */}
-                {dayBlocks.map((blk) => {
+                {groupGenericBlocks(dayBlocks).map((blk) => {
                   const pos = clampPosition(layout, new Date(blk.starts_at), new Date(blk.ends_at));
                   if (!pos) return null;
                   return (
@@ -1647,7 +1664,7 @@ function WeekView({
       </div>
     </div>
     {/* Posiciona o scroll interno na 1ª hora útil ao montar a vista. */}
-    <AgendaScrollTo7am top={layout.tops[7]} />
+    <AgendaScrollTo7am top={agendaInitialTop(layout,days,byDay,avail)} />
     </WeekSwipeNav>
   );
 }
@@ -1863,3 +1880,5 @@ function shortName(full?: string | null) {
   const first = (full ?? "").trim().split(/\s+/)[0] ?? "";
   return first.slice(0, 7);
 }
+
+function agendaInitialTop(layout:RowLayout,days:Date[],byDay:Map<string,DayBucket>,avail:AvailMap){const now=new Date();if(days.some(d=>sameDay(d,now))){const hm=localHM(now);return Math.max(0,yForMinutes(layout,hm.hour*60+hm.minute)-100);}const starts:number[]=[];for(const d of days){for(const b of byDay.get(dayKey(d))?.bookings??[])starts.push(_minsFromIso(b.starts_at));for(const b of byDay.get(dayKey(d))?.blocks??[])if(b.private_detail?.kind==='personal')starts.push(_minsFromIso(b.starts_at));for(const [start]of avail.get(d.getDay())??[])starts.push(start);}return yForMinutes(layout,starts.length?Math.min(...starts):7*60);}

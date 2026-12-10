@@ -25,10 +25,12 @@ const POLL_MS = 90 * 1000; // fallback do realtime para o kill-switch
 
 export function AppUpdater() {
   useEffect(() => {
+    let active=true;
     let reloaded = false;
     let pendingReload = false;
 
     const isEditing = () => {
+      if(document.querySelector('[data-chat-dirty="true"]'))return true;
       const el = document.activeElement as HTMLElement | null;
       if (!el) return false;
       const tag = el.tagName;
@@ -41,7 +43,7 @@ export function AppUpdater() {
     };
 
     const doReload = () => {
-      if (reloaded) return;
+      if (!active||reloaded) return;
       if (isEditing()) {
         pendingReload = true;
         return;
@@ -99,7 +101,7 @@ export function AppUpdater() {
     let baseline: string | null = null;
 
     const apply = (val: string | null) => {
-      if (!val) return;
+      if (!active||!val) return;
       if (baseline === null) {
         // Primeira leitura desta sessão = referência. Não recarrega (a
         // página já está fresca). Só um bump POSTERIOR dispara reload.
@@ -152,9 +154,11 @@ export function AppUpdater() {
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
-    document.addEventListener("focusout", retryPending);
+    const onFocusOut=()=>window.setTimeout(retryPending,0);
+    document.addEventListener("focusout", onFocusOut);
 
     return () => {
+      active=false;
       swCleanup();
       try {
         supabase.removeChannel(channel);
@@ -162,7 +166,7 @@ export function AppUpdater() {
       window.clearInterval(pollInterval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
-      document.removeEventListener("focusout", retryPending);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, []);
 

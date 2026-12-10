@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
-import { countUnreadStaffMessages } from "@/app/app/mensagens/actions";
+
 
 export function AdminChatIcon() {
   const pathname = usePathname();
@@ -13,11 +13,14 @@ export function AdminChatIcon() {
   useEffect(() => {
     let active = true;
     let pending = false;
+    const controller=new AbortController();
     async function refresh() {
       if (pending || document.visibilityState !== "visible") return;
       pending = true;
       try {
-        const count = await countUnreadStaffMessages();
+        const response=await fetch("/api/chat/unread",{credentials:"same-origin",cache:"no-store",signal:controller.signal});
+        if(!response.ok)return;
+        const data=await response.json();const count=typeof data.unread==="number"?data.unread:null;
         if (active && count !== null) setUnread(count);
       } catch {
         // Retém o último total se a ligação falhar.
@@ -27,12 +30,14 @@ export function AdminChatIcon() {
     }
 
     void refresh();
-    const timer = window.setInterval(refresh, 12000);
+    const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("leap:chat-update",refresh);
     return () => {
-      active = false;
+      active = false;controller.abort();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("leap:chat-update",refresh);
     };
   }, [pathname]);
 

@@ -1,3 +1,4 @@
+import {recurringSkipped} from "./calendar-model";
 // ════════════════════════════════════════════════════════════════
 // Cálculo de slots disponíveis para um trainer num dado dia.
 //
@@ -122,12 +123,12 @@ export async function getAvailableSlots(args: {
         .gt("ends_at", dayStart.toISOString()),
       (supabase as any)
         .from("public_recurring_blocks")
-        .select("start_time, end_time")
+        .select("id, start_time, end_time")
         .eq("trainer_id", trainerId)
         .eq("day_of_week", dow),
       (supabase as any)
         .from("public_recurring_block_skips")
-        .select("skip_date")
+        .select("skip_date, recurring_id")
         .eq("trainer_id", trainerId)
         .eq("skip_date", dateStr),
     ]);
@@ -143,8 +144,9 @@ export async function getAvailableSlots(args: {
     busy.push({ start: new Date(b.starts_at!).getTime(), end: new Date(b.ends_at!).getTime() });
   }
 
-  if (((skips ?? []) as any[]).length === 0) {
+  {
     for (const rb of (recurring ?? []) as any[]) {
+      if(recurringSkipped(skips??[],rb,dateStr))continue;
       const [rsh, rsm] = String(rb.start_time).split(":").map(Number);
       const [reh, rem] = String(rb.end_time).split(":").map(Number);
       busy.push({
@@ -299,11 +301,11 @@ export async function getAvailableDays(args: {
         .gt("ends_at", rangeStart.toISOString()),
       (supabase as any)
         .from("public_recurring_blocks")
-        .select("day_of_week, start_time, end_time")
+        .select("id, day_of_week, start_time, end_time")
         .eq("trainer_id", trainerId),
       (supabase as any)
         .from("public_recurring_block_skips")
-        .select("skip_date")
+        .select("skip_date, recurring_id")
         .eq("trainer_id", trainerId)
         .gte("skip_date", fromDateStr)
         .lte("skip_date", toDateStr),
@@ -316,13 +318,13 @@ export async function getAvailableDays(args: {
     arr.push(a);
     availByDow.set(a.day_of_week, arr);
   }
-  const recurringByDow = new Map<number, Array<{ start_time: string; end_time: string }>>();
+  const recurringByDow = new Map<number, Array<{ id:string; start_time: string; end_time: string }>>();
   for (const r of (recurring ?? []) as any[]) {
     const arr = recurringByDow.get(r.day_of_week) ?? [];
     arr.push(r);
     recurringByDow.set(r.day_of_week, arr);
   }
-  const skipSet = new Set<string>(((skips ?? []) as any[]).map((s) => String(s.skip_date)));
+
   const bookingIntervals = ((bookings ?? []) as any[]).map((b) => ({
     start: new Date(b.starts_at).getTime(),
     end: new Date(b.ends_at).getTime(),
@@ -362,8 +364,9 @@ export async function getAvailableDays(args: {
         if (b.start < dayEnd && b.end > dayStart) busy.push(b);
       }
       // Recorrentes: aplicam-se ao dia-da-semana, salvo skip nessa data.
-      if (!skipSet.has(dateStr)) {
+      {
         for (const rb of recurringByDow.get(dow) ?? []) {
+          if(recurringSkipped(skips??[],rb,dateStr))continue;
           const [rsh, rsm] = String(rb.start_time).split(":").map(Number);
           const [reh, rem] = String(rb.end_time).split(":").map(Number);
           busy.push({

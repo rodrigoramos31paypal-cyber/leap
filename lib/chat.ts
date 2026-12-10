@@ -39,15 +39,11 @@ export async function chatContext(clientId?: string, recipientId?: string) {
       .select("id,full_name,role,approval_status,access_blocked").eq("id", clientId).eq("role", "client").maybeSingle();
     if (!client || client.access_blocked || !["approved", "pending"].includes(client.approval_status ?? "")) return null;
     // A staff member can open a thread only if assigned or already a participant.
-    const trainerId = await getTrainerForClient(clientId);
-    const { data: trainer } = trainerId
-      ? await db.from("trainers").select("profile_id").eq("id", trainerId).eq("active", true).maybeSingle()
-      : { data: null };
-    const ownerCanStart = staff.role === "owner" && ["approved", "pending"].includes(client.approval_status ?? "") && !client.access_blocked;
-    if (trainer?.profile_id !== staff.id && !ownerCanStart) {
-      const { data } = await (db as any).from("leap_chat_messages").select("id")
-        .eq("client_id", clientId).eq("staff_id", staffId).limit(1).maybeSingle();
-      if (!data) return null;
+    const ownerCanStart=staff.role==="owner"; // Client existence, approval and blocked status were validated above.
+    if(!ownerCanStart){
+      const trainerId=await getTrainerForClient(clientId);
+      const {data:trainer}=trainerId?await db.from("trainers").select("profile_id").eq("id",trainerId).eq("active",true).maybeSingle():{data:null};
+      if(trainer?.profile_id!==staff.id){const {data}=await (db as any).from("leap_chat_messages").select("id").eq("client_id",clientId).eq("staff_id",staffId).limit(1).maybeSingle();if(!data)return null;}
     }
     return { db, clientId, staffId, userId: staffId, name: client.full_name, staff: true, pending: client.approval_status === "pending" };
   }

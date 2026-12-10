@@ -9,6 +9,7 @@
 //     semanas;
 //   • remover o bloqueio (este dia / a recorrência inteira).
 // ════════════════════════════════════════════════════════════════
+import {PrivateBusyBlock} from "./private-block";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, X } from "lucide-react";
@@ -258,6 +259,7 @@ export function BusyBlock({
     });
   }
 
+  if(b.private_owner)return <PrivateBusyBlock b={b} style={style} canEdit={canEditEff}/>;
   return (
     <div
       className="absolute left-0.5 right-0.5 overflow-hidden rounded border border-red-200 bg-red-50 text-red-800"

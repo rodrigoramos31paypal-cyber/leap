@@ -1,30 +1,33 @@
 "use client";
+import {usePathname} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
 import {loadAnnouncement,acknowledgeAnnouncement} from "@/app/admin/comunicados/actions";
 import {AnnouncementModal} from "./announcement-modal";
 import type {Announcement} from "@/lib/announcements";
 export function AnnouncementPopup(){
+ const pathname=usePathname();const inChat=pathname?.startsWith("/app/mensagens")??false;
  const [item,setItem]=useState<Announcement|null>(null);
  const current=useRef<Announcement|null>(null);
  const dismissed=useRef(new Set<string>());
  const receipts=useRef(new Set<string>());
  useEffect(()=>{
+  const composing=()=>inChat||!!document.querySelector("[data-chat-composer],[data-chat-dirty]")||!!document.activeElement?.matches("textarea,input:not([type=checkbox]):not([type=radio]),[contenteditable=true]");
   let alive=true,loading=false;
   const load=async()=>{
-   if(loading||current.current||document.visibilityState!=="visible"||document.querySelector('dialog[open],[data-leap-announcement-modal],[data-leap-client-modal]'))return;
+   if(composing()||loading||current.current||document.visibilityState!=="visible"||document.querySelector('dialog[open],[data-leap-announcement-modal],[data-leap-client-modal]'))return;
    loading=true;
    try{
     for(const id of receipts.current){try{const result=await acknowledgeAnnouncement(id);if(!result.error)receipts.current.delete(id);}catch{}}
     const next=await loadAnnouncement();
-    if(alive&&next&&!dismissed.current.has(next.id)&&!document.querySelector('dialog[open],[data-leap-announcement-modal],[data-leap-client-modal]')){current.current=next;setItem(next);}
+    if(alive&&next&&!composing()&&!dismissed.current.has(next.id)&&!document.querySelector('dialog[open],[data-leap-announcement-modal],[data-leap-client-modal]')){current.current=next;setItem(next);}
    }catch{}finally{loading=false;}
   };
   void load();const timer=setInterval(()=>void load(),30000);
   document.addEventListener("visibilitychange",load);document.addEventListener("close",load,true);
   window.addEventListener("leap:announcement-closed",load);
   return()=>{alive=false;clearInterval(timer);document.removeEventListener("visibilitychange",load);document.removeEventListener("close",load,true);window.removeEventListener("leap:announcement-closed",load);};
- },[]);
- if(!item)return null;
+ },[pathname,inChat]);
+ if(!item||inChat)return null;
  return <AnnouncementModal item={item} onClose={()=>{
   dismissed.current.add(item.id);receipts.current.add(item.id);current.current=null;setItem(null);
   window.dispatchEvent(new CustomEvent("leap:announcement-read",{detail:item.id}));
