@@ -15,7 +15,7 @@ import {
   CreditCard,
   Settings,
   Package,
-  NotebookPen,
+  CircleCheck,
   BarChart3,
   MoreHorizontal,
   Megaphone,
@@ -39,7 +39,7 @@ const clientItems: Item[] = [
 ];
 
 // As 4 mais frequentes ficam na barra; o resto fica no overflow "Mais".
-// Definicoes > Pagamentos em frequencia de uso, por isso fica na barra.
+// O meu dia is private to the owner; existing staff navigation remains available.
 const adminItems: Item[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/agenda", label: "Agenda", icon: Calendar },
@@ -50,7 +50,7 @@ const adminItems: Item[] = [
 const adminOverflow: Item[] = [
   { href: "/admin/pagamentos", label: "Pagamentos", icon: CreditCard },
   { href: "/admin/packs", label: "Packs", icon: Package },
-  { href: "/admin/notas", label: "Notas", icon: NotebookPen },
+  { href: "/admin/definicoes", label: "Definições", icon: Settings },
   { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/admin/leaderboard", label: "Ranking", icon: Trophy },
   { href: "/admin/recordes", label: "Recordes", icon: Medal },
@@ -59,9 +59,9 @@ const adminOverflow: Item[] = [
   { href: "/admin/anunciar", label: "Vaga", icon: Megaphone },
 ];
 
-export function BottomNav({ variant }: { variant: "client" | "admin" }) {
+export function BottomNav({ variant, personal = false }: { variant: "client" | "admin"; personal?: boolean }) {
   const path = usePathname();
-  const items = variant === "client" ? clientItems : adminItems;
+  const items = variant === "client" ? clientItems : personal ? adminItems.map(it => it.href === "/admin/definicoes" ? {href:"/admin/o-meu-dia",label:"O meu dia",icon:CircleCheck} : it) : adminItems;
   const [moreOpen, setMoreOpen] = useState(false);
   // Tap na nav "Agenda" quando JÁ se está na Agenda → popover com
   // Dia / Semana / Mês. (Antes era long-press, que disparava selecção

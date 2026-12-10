@@ -14,7 +14,7 @@ import { AppHeight } from "@/components/app-height";
 import { consumeFlash } from "@/lib/flash";
 import { ViewerModeProvider } from "@/components/viewer-mode";
 import { getAalInfo, isDeviceTrusted } from "@/lib/mfa";
-import { LayoutDashboard, Calendar, Users, CreditCard, BarChart3, Settings, Package, NotebookPen, Megaphone, Store, Medal, Trophy } from "lucide-react";
+import { LayoutDashboard, Calendar, Users, CreditCard, BarChart3, Settings, Package, NotebookPen, CircleCheck, Megaphone, Store, Medal, Trophy } from "lucide-react";
 
 import type { Metadata } from "next";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -106,6 +106,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminNavItem href="/admin/dashboard" icon={<LayoutDashboard size={16} />} label="Dashboard" />
             <AdminNavItem href="/admin/agenda" icon={<Calendar size={16} />} label="Agenda" />
             <AdminNavItem href="/admin/clientes" icon={<Users size={16} />} label="Clientes" />
+            {profile?.role === "owner" && <AdminNavItem href="/admin/o-meu-dia" icon={<CircleCheck size={16} />} label="O meu dia" />}
             <AdminNavItem href="/admin/pagamentos" icon={<CreditCard size={16} />} label="Pagamentos" />
             <AdminNavItem href="/admin/packs" icon={<Package size={16} />} label="Packs" />
             <AdminNavItem href="/admin/notas" icon={<NotebookPen size={16} />} label="Notas" />
@@ -120,7 +121,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </aside>
         <main className="min-w-0 flex-1 px-4 py-5 pb-6 md:px-0 md:py-0 md:pb-6">{children}</main>
       </div>
-      <BottomNav variant="admin" />
+      <BottomNav variant="admin" personal={profile?.role === "owner"} />
     </div>
     </ViewerModeProvider>
   );

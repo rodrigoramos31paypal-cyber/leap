@@ -1,0 +1,2 @@
+"use client";
+export default function ErrorPage({reset}:{reset:()=>void}){return <div className="mx-auto max-w-xl space-y-3 py-5"><h1 className="text-xl font-semibold">Não foi possível abrir o teu dia</h1><p className="text-sm text-ink-500">Tenta novamente. A agenda e os dados dos clientes continuam nas suas páginas habituais.</p><button className="btn-primary" onClick={reset}>Tentar novamente</button></div>;}
