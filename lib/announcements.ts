@@ -27,3 +27,5 @@ export async function publishedAnnouncement(id:string):Promise<Announcement|null
  const now=new Date().toISOString();const {data,error}=await (createAdminClient() as any).from("leap_announcements").select("id,title,body,jpeg").eq("id",id).eq("active",true).lte("published_at",now).gt("expires_at",now).maybeSingle();
  return error||!data?null:{id:data.id,title:data.title,body:data.body,photo:data.jpeg?`data:image/jpeg;base64,${data.jpeg}`:null};
 }
+
+export async function acknowledgeClientAnnouncement(id:string){const p=await getCurrentProfile();if(!p||p.role!=="client"||p.access_blocked||p.approval_status!=="approved")return {error:"Acesso restrito."};const db=createAdminClient() as any;const {data:a}=await db.from("leap_announcements").select("id").eq("id",id).eq("active",true).gt("expires_at",new Date().toISOString()).maybeSingle();if(!a)return {ok:true};const {error}=await db.from("leap_announcement_reads").upsert({announcement_id:id,client_id:p.id},{onConflict:"announcement_id,client_id",ignoreDuplicates:true});return error?{error:"Não foi possível confirmar a leitura. Tenta novamente."}:{ok:true};}

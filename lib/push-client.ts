@@ -1,6 +1,8 @@
 "use client";
 
-import { getPushPublicKey, savePushSubscription } from "@/lib/notification-actions";
+import { backgroundRequest } from "@/lib/background-http";
+const getPushPublicKey = async () => (await backgroundRequest<{key:string|null}>("/api/push/public-key")).key;
+const savePushSubscription = (sub:{endpoint:string;p256dh:string;auth:string}) => backgroundRequest<{ok:boolean}>("/api/push/subscribe",sub);
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);

@@ -1,7 +1,9 @@
 "use client";
 import {usePathname} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {loadAnnouncement,acknowledgeAnnouncement} from "@/app/admin/comunicados/actions";
+import {backgroundRequest} from "@/lib/background-http";
+const loadAnnouncement=()=>backgroundRequest<Announcement|null>("/api/announcements/next");
+const acknowledgeAnnouncement=(id:string)=>backgroundRequest<{error?:string}>("/api/announcements/read",{id});
 import {AnnouncementModal} from "./announcement-modal";
 import type {Announcement} from "@/lib/announcements";
 export function AnnouncementPopup(){
@@ -26,7 +28,7 @@ export function AnnouncementPopup(){
   document.addEventListener("visibilitychange",load);document.addEventListener("close",load,true);
   window.addEventListener("leap:announcement-closed",load);
   return()=>{alive=false;clearInterval(timer);document.removeEventListener("visibilitychange",load);document.removeEventListener("close",load,true);window.removeEventListener("leap:announcement-closed",load);};
- },[pathname,inChat]);
+ },[inChat]);
  if(!item||inChat)return null;
  return <AnnouncementModal item={item} onClose={()=>{
   dismissed.current.add(item.id);receipts.current.add(item.id);current.current=null;setItem(null);

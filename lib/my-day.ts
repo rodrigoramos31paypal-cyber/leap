@@ -41,10 +41,11 @@ export async function loadCalendarEvents(day:string,endDay:string,scope?:string[
  const privateData=privateOrganizationEnabled()?await loadPrivateCalendar():{categories:[],details:[]};
  const decorated=decorateCalendarBlocks(blocks.data??[],privateData);
  events=events.filter(e=>e.kind==='session');
- events.push(...decorated.map((b:any)=>({id:b.id,title:b.private_detail?.title||b.reason||'Ocupado',starts_at:b.starts_at,ends_at:b.ends_at,kind:'block' as const,href})));
+ events.push(...decorated.filter((b:any)=>b.private_detail?.kind==='personal').map((b:any)=>({id:b.id,title:b.private_detail?.title||b.reason||'Ocupado',starts_at:b.starts_at,ends_at:b.ends_at,kind:'block' as const,href})));
  for(let date=day;date<endDay;date=shiftDay(date,1))for(const r of rules.data??[]){
  if(Number(r.day_of_week)!==new Date(date+'T12:00Z').getUTCDay()||recurringSkipped(skips.data??[],r,date))continue;
  const b=decorateCalendarBlocks([{...r,recurring_id:r.id}],privateData)[0];
+ if(b.private_detail?.kind!=='personal')continue;
  events.push({id:'rb:'+r.id+':'+date,title:b.private_detail?.title||r.reason||'Ocupado',starts_at:lisbonInstant(date,r.start_time),ends_at:lisbonInstant(date,r.end_time),kind:'block',href});
  }
  events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id));

@@ -42,6 +42,7 @@ export const TRAINER_CATEGORIES: NotifCategory[] = [
   { key: "notes", label: "Notas de clientes", desc: "Cliente deixou uma nota numa sessão." },
   { key: "signups", label: "Novos registos", desc: "Um cliente criou uma conta. Só in-app/push (sem email)." },
   { key: "activities", label: "Atividades a validar", desc: "Um cliente registou um treino autónomo ou cardio para validares. Só in-app/push.", pushOnly: true },
+  { key: "birthdays", label: "Aniversários", desc: "Aviso no dia de aniversário dos clientes. Só in-app/push.", pushOnly: true },
   { key: "reminders", label: "Lembretes", desc: "Lembrete das sessões do dia." },
 ];
 
@@ -61,6 +62,7 @@ export function categoryForType(type: string, role: Role): string | null {
   // ORDEM (jun/2026): tipos staff específicos ANTES do catch-all `_admin`.
   // `new_signup_admin` cai na própria categoria `signups`, não em
   // `bookings`, senão o toggle de Marcações silenciava também os registos.
+  if (type === "client_birthday_admin") return role === "owner" ? "birthdays" : null;
   if (type === "new_signup_admin") return "signups";
   // Atividade a validar (staff). ANTES do catch-all `_admin`, senão caía em "bookings".
   if (type === "activity_pending_admin") return "activities";
@@ -145,6 +147,7 @@ export const TYPES_BY_CATEGORY: Record<string, string[]> = {
   payments: ["payment_pending"],
   notes: ["client_note"],
   signups: ["new_signup_admin"],
+  birthdays: ["client_birthday_admin"],
   reminders: ["session_reminder"],
   // atividades (staff: a validar · cliente: validada/rejeitada)
   activities: ["activity_pending_admin", "activity_validated", "activity_rejected", "record_gained", "record_lost"],

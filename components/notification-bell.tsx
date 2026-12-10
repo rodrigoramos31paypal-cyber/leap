@@ -160,11 +160,13 @@ export function NotificationBell({
       if (document.visibilityState === "visible") refresh();
     }
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("leap:notifications-update", onVisible);
 
     return () => {
       supabase.removeChannel(channel);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("leap:notifications-update", onVisible);
     };
   }, [userId, onNotifPage]);
 

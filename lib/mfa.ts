@@ -68,7 +68,7 @@ export async function getAal(): Promise<"aal1" | "aal2"> {
 }
 
 /** Verifica se há um cookie trusted-device VÁLIDO para o user dado. */
-export async function isDeviceTrusted(userId: string): Promise<boolean> {
+export const isDeviceTrusted = cache(async (userId: string): Promise<boolean> => {
   const cookie = (await cookies()).get(TRUSTED_DEVICE_COOKIE)?.value;
   if (!cookie) return false;
   const supabase = createAdminClient();
@@ -86,7 +86,7 @@ export async function isDeviceTrusted(userId: string): Promise<boolean> {
   const storedUa = (data as any).ua_hash as string | null;
   if (storedUa && storedUa !== hashUa(await currentUa())) return false;
   return true;
-}
+});
 
 /** Conclusão geral: o utilizador satisfaz 2FA neste request?
  *  Verdadeiro se AAL >= 2 OU se tem cookie trusted-device válido. */

@@ -1,6 +1,7 @@
 import {privateOrganizationEnabled} from "@/lib/private-organization";
 import {loadPrivateCalendar,decorateCalendarBlocks} from "@/lib/private-calendar";
-import {groupGenericBlocks,recurringSkipped} from "@/lib/calendar-model";
+import {groupGenericBlocks,recurringSkipped,unavailableWindows} from "@/lib/calendar-model";
+import {HabitualUnavailable} from './agenda-settings';
 import {PrivateAgendaTools,OverlapInspector} from "./private-block";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -96,6 +97,8 @@ export default async function AdminAgendaPage(props: {
   let defaultDuration = 45;
   let minNoticeHours = 12; // antecedência mínima de marcação (para gating do "Anunciar vaga")
   let packs: { id: string; name: string; sessions: number; price_cents: number }[] = [];
+  const currentProfile=await getCurrentProfile();
+  const loadConfiguration = async () => {
   if (trainerId) {
     const sb = await createClient();
     const [{ data: st }, { data: pk }] = await Promise.all([
@@ -119,6 +122,12 @@ export default async function AdminAgendaPage(props: {
     }
     packs = (pk ?? []) as typeof packs;
   }
+  };
+  // Independent reads must not form a settings → private-calendar waterfall.
+  const [, privateData] = await Promise.all([
+    loadConfiguration(),
+    currentProfile?.role==='owner'&&privateOrganizationEnabled()?loadPrivateCalendar():Promise.resolve(null),
+  ]);
   // O dropdown do ADMIN inclui sempre 30 min — o admin/staff pode marcar
   // sessões de 30 min em nome do cliente, mesmo que `slot_durations_min`
   // (que controla o que os clientes veem) só permita 45. Não altera as
@@ -128,9 +137,7 @@ export default async function AdminAgendaPage(props: {
   // diálogos de marcação, o clique-para-marcar, a edição de "Ocupado" e os
   // botões inline (aceitar/falta/cancelar) — desligá-lo torna a agenda
   // só-de-leitura para o viewer num único ponto.
-  const currentProfile=await getCurrentProfile();
   const isViewer = (currentProfile?.role as string) === "viewer";
-  const privateData=currentProfile?.role==='owner'&&privateOrganizationEnabled()?await loadPrivateCalendar():null;
   const expanded=searchParams.hours==='all';
   const canBook = !!trainerId && !isViewer;
 
@@ -1018,7 +1025,7 @@ const COLLAPSED_HOUR_HEIGHT = 22; // px — hora não-marcável encolhida
 // sessões seguintes e os blocos "Ocupado"), esticamos APENAS esse pequeno
 // intervalo, via um mapa tempo→px por troços (stops). Assim o bloco cortado
 // ganha STACK_MIN_PX de altura e tudo o que começa depois fica intacto.
-const STACK_MIN_PX = 44; // altura-alvo do intervalo apertado entre 2 arranques
+ // altura-alvo do intervalo apertado entre 2 arranques
 
 type RowLayout = {
   heights: number[]; // length 24
@@ -1213,77 +1220,11 @@ function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: Avai
     }
     collapsed[h] = !expanded&&!anyFull;
   }
-  // Para cada hora, o intervalo MAIS APERTADO entre dois arranques distintos
-  // de sessões (em qualquer dia — as linhas são partilhadas pelas colunas).
-  // Guardamos onde começa (winStart, min dentro da hora) e o tamanho
-  // (winLen). Arranques à mesma hora exacta (gap 0) vão lado-a-lado → ignorados.
-  const winStart: number[] = new Array(24).fill(0);
-  const winLen: number[] = new Array(24).fill(0);
-  for (let h = 0; h < 24; h++) {
-    const hs = h * 60;
-    const he = hs + 60;
-    let bestGap = Infinity;
-    let bestStart = 0;
-    for (const d of days) {
-      const bucket = byDay.get(dayKey(d)) ?? EMPTY_DAY;
-      const starts = Array.from(
-        new Set(
-          bucket.bookings
-            .map((b: any) => _minsFromIso(b.starts_at))
-            .filter((m: number) => m >= hs && m < he),
-        ),
-      ).sort((a, b) => a - b);
-      for (let i = 1; i < starts.length; i++) {
-        const gap = starts[i] - starts[i - 1];
-        if (gap > 0 && gap < bestGap) {
-          bestGap = gap;
-          bestStart = starts[i - 1] - hs;
-        }
-      }
-    }
-    if (bestGap !== Infinity) {
-      winStart[h] = bestStart;
-      winLen[h] = bestGap;
-    }
-  }
-
-  // Alturas por hora + mapa tempo→px por troços (stops). Só o intervalo
-  // apertado é esticado para STACK_MIN_PX (se o natural já for maior, fica);
-  // tudo o que arranca depois mantém o ritmo normal.
-  const heights: number[] = [];
-  const tops: number[] = [];
-  const stopsMin: number[] = [0];
-  const stopsY: number[] = [0];
-  let acc = 0;
-  for (let h = 0; h < 24; h++) {
-    const base = collapsed[h] ? COLLAPSED_HOUR_HEIGHT : FULL_HOUR_HEIGHT;
-    const hs = h * 60;
-    tops[h] = acc;
-    const wl = collapsed[h] ? 0 : winLen[h];
-    if (wl > 0) {
-      const ws = winStart[h];
-      const we = ws + wl;
-      const naturalWin = (wl / 60) * base;
-      const winPx = Math.max(STACK_MIN_PX, naturalWin);
-      const yWs = acc + (ws / 60) * base;
-      if (ws > 0) {
-        stopsMin.push(hs + ws);
-        stopsY.push(yWs);
-      }
-      const yWe = yWs + winPx;
-      stopsMin.push(hs + we);
-      stopsY.push(yWe);
-      const ht = (ws / 60) * base + winPx + ((60 - we) / 60) * base;
-      heights[h] = ht;
-      acc += ht;
-    } else {
-      heights[h] = base;
-      acc += base;
-    }
-    stopsMin.push((h + 1) * 60);
-    stopsY.push(acc);
-  }
-  return { heights, tops, total: acc, collapsed, stopsMin, stopsY };
+  const visible=collapsed.map((v,i)=>!v?i:-1).filter(i=>i>=0);
+  const first=visible.length?Math.min(...visible):6,last=visible.length?Math.max(...visible):20;
+  const heights:number[]=[],tops:number[]=[],stopsMin:number[]=[0],stopsY:number[]=[0];let acc=0;
+  for(let h=0;h<24;h++){collapsed[h]=!expanded&&(h<first||h>last);tops[h]=acc;heights[h]=collapsed[h]?COLLAPSED_HOUR_HEIGHT:FULL_HOUR_HEIGHT;acc+=heights[h];stopsMin.push((h+1)*60);stopsY.push(acc);}
+  return {heights,tops,total:acc,collapsed,stopsMin,stopsY};
 }
 
 function WeekView({
@@ -1349,14 +1290,7 @@ function WeekView({
   // dão folga aos nomes dos clientes (ex.: duas sessões à mesma hora). É
   // recalculado a cada render a partir de `byDay`, por isso assim que um
   // sábado/domingo (ou qualquer dia) recebe uma sessão volta logo a 1fr.
-  const dayHasSessions = days.map(
-    (d) => (byDay.get(dayKey(d))?.bookings.length ?? 0) > 0,
-  );
-  const GRID_COLS =
-    "22px " +
-    dayHasSessions
-      .map((has) => (has ? "minmax(0, 1fr)" : "minmax(0, 0.5fr)"))
-      .join(" ");
+  const GRID_COLS = "22px repeat(7, minmax(0, 1fr))";
 
   return (
     <WeekSwipeNav prevHref={prevHref} nextHref={nextHref}>
@@ -1501,6 +1435,7 @@ function WeekView({
                   />
                 )}
 
+                {unavailableWindows(avail.get(d.getDay())??[]).map(([a,b])=><HabitualUnavailable key={`closed-${a}`} day={isoDate(d)} style={{top:yForMinutes(layout,a),height:yForMinutes(layout,b)-yForMinutes(layout,a)}}/>)}
                 {/* Now indicator */}
                 {isToday && nowInRange && (
                   <div

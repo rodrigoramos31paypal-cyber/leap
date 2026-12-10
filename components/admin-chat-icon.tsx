@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
 
 
 export function AdminChatIcon() {
-  const pathname = usePathname();
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
@@ -39,7 +37,7 @@ export function AdminChatIcon() {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("leap:chat-update",refresh);
     };
-  }, [pathname]);
+  }, []);
 
   return (
     <Link href="/admin/mensagens"

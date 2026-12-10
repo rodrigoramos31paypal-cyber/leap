@@ -137,6 +137,7 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
                   <li key={it.href} className="min-w-0 flex-1">
                     <Link
                       href={it.href}
+                      onNavigate={() => setMoreOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex flex-col items-center gap-1 rounded-md px-2 py-3 text-[11px] font-medium transition",
