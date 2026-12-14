@@ -7,11 +7,12 @@ import { emailTemplates } from "@/lib/email";
 import { pushBookingToCalendars, removeBookingFromCalendars } from "@/lib/calendar-sync";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { setFlash } from "@/lib/flash";
-import { logError, userFacingRpcError } from "@/lib/errors";
+import { logError, clientBookingRpcError } from "@/lib/errors";
 import { revalidateBookingViews } from "@/lib/revalidate";
 import { formatDateTime } from "@/lib/utils";
 import { logAudit } from "@/lib/audit";
 import { pendingApprovalBlock } from "@/lib/authz";
+import { CLIENT_SESSION_DURATION_MIN, getClientBookingContext } from "@/lib/client-booking-context";
 import type { SessionType } from "@/types/database";
 
 const NOTE_MAX_LEN = 5000;
@@ -194,13 +195,13 @@ async function persistClientSeriesNote(bookingIds: string[], rawNote: string): P
 export async function bookAction({
   trainerId,
   startsAtIso,
-  durationMin,
   sessionType,
   note,
 }: {
   trainerId: string;
   startsAtIso: string;
-  durationMin: number;
+  /** Ignored for older clients: scheduling length is resolved server-side. */
+  durationMin?: number;
   sessionType: SessionType;
   /** Nota opcional do cliente para o trainer (≤5000 chars). */
   note?: string;
@@ -216,6 +217,7 @@ export async function bookAction({
       await setFlash(noticeErr, "error");
       return { error: noticeErr };
     }
+    const durationMin = CLIENT_SESSION_DURATION_MIN;
     const bookingId = await createBooking({
       trainerId,
       startsAt: new Date(startsAtIso),
@@ -264,7 +266,7 @@ export async function bookAction({
     return { ok: true, pending };
   } catch (err) {
     logError("bookAction", err);
-    const friendly = userFacingRpcError(err);
+    const friendly = clientBookingRpcError(err);
     await setFlash(friendly ?? "Não foi possível marcar", "error");
     return { error: friendly ?? "Não foi possível marcar. Tenta novamente." };
   }
@@ -273,12 +275,12 @@ export async function bookAction({
 export async function rescheduleAction({
   oldBookingId,
   startsAtIso,
-  durationMin,
   note,
 }: {
   oldBookingId: string;
   startsAtIso: string;
-  durationMin: number;
+  /** Ignored for older clients: scheduling length is resolved server-side. */
+  durationMin?: number;
   /** Nota opcional do cliente para o trainer (ligada à NOVA marcação). */
   note?: string;
 }): Promise<{ ok?: true; error?: string; pending?: boolean }> {
@@ -288,18 +290,18 @@ export async function rescheduleAction({
     return { error: blocked };
   }
   const supabase = await createClient();
-  // Horário ANTIGO (para o Registo mostrar "de → para") + verificação da
-  // antecedência mínima, ambas a partir da mesma leitura da marcação.
-  let fromStartsAt: string | undefined;
-  let fromEndsAt: string | undefined;
+  // Ownership and private interval are resolved on the server, never from browser data.
+  const context = await getClientBookingContext({ bookingId: oldBookingId });
+  if (!context) {
+    const message = "Não foi possível encontrar uma sessão disponível para reagendar.";
+    await setFlash(message, "error");
+    return { error: message };
+  }
+  const fromStartsAt = context.startsAt;
+  const fromEndsAt = context.endsAt;
+  const durationMin = context.durationMin;
   {
-    const { data: ob } = await supabase
-      .from("bookings")
-      .select("trainer_id, starts_at, ends_at")
-      .eq("id", oldBookingId)
-      .maybeSingle();
-    fromStartsAt = (ob as any)?.starts_at ?? undefined;
-    fromEndsAt = (ob as any)?.ends_at ?? undefined;
+    const ob = { trainer_id: context.trainerId };
     const noticeErr = ob
       ? await bookingNoticeError((ob as any).trainer_id, startsAtIso)
       : null;
@@ -326,7 +328,7 @@ export async function rescheduleAction({
   });
   if (error) {
     logError("rescheduleAction", error);
-    const friendly = userFacingRpcError(error);
+    const friendly = clientBookingRpcError(error);
     await setFlash(
       friendly ?? "Não foi possível reagendar. O horário pode já estar ocupado.",
       "error",
@@ -377,14 +379,14 @@ export async function rescheduleAction({
 export async function bookRecurringAction({
   trainerId,
   startsAtIso,
-  durationMin,
   sessionType,
   sessionsCount,
   note,
 }: {
   trainerId: string;
   startsAtIso: string;
-  durationMin: number;
+  /** Ignored for older clients: scheduling length is resolved server-side. */
+  durationMin?: number;
   sessionType: SessionType;
   sessionsCount: number;
   /** Nota opcional do cliente — aplicada a TODAS as sessões criadas. */
@@ -401,6 +403,7 @@ export async function bookRecurringAction({
       await setFlash(noticeErr, "error");
       return { error: noticeErr };
     }
+    const durationMin = CLIENT_SESSION_DURATION_MIN;
     const result = await createRecurringBooking({
       trainerId,
       startsAt: new Date(startsAtIso),
@@ -461,7 +464,7 @@ export async function bookRecurringAction({
     return { ok: true, result };
   } catch (err) {
     logError("bookRecurringAction", err);
-    const friendly = userFacingRpcError(err);
+    const friendly = clientBookingRpcError(err);
     await setFlash(friendly ?? "Não foi possível marcar a série", "error");
     return { error: friendly ?? "Não foi possível marcar a série. Tenta novamente." };
   }

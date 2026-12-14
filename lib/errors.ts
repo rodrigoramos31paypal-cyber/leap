@@ -37,6 +37,15 @@ export function userFacingRpcError(err: unknown): string | null {
   return null;
 }
 
+/** Client PT booking forms must never expose private scheduling lengths. */
+export function clientBookingRpcError(err: unknown): string | null {
+  const message = userFacingRpcError(err);
+  if (message && /dura[çc][aã]o|duration|\b\d+\s*(?:min(?:utos?)?|minutes?)\b/i.test(message)) {
+    return "Não foi possível confirmar esse horário. Escolhe outro ou fala com o teu PT.";
+  }
+  return message;
+}
+
 /** Loga o erro real server-side. Nunca devolve o detalhe ao caller. */
 export function logError(context: string, err: unknown): void {
   let detail: string;

@@ -87,6 +87,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
 
   // No caminho de sessão, valida acesso (cliente próprio ou trainer).
   // No caminho de token, o próprio token já autoriza esta marcação.
+  let includeEnd = false;
   if (!tokenOk && user && booking.client_id !== user.id) {
     const { data: trainer } = await db
       .from("trainers")
@@ -95,10 +96,10 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
       .eq("id", booking.trainer_id)
       .maybeSingle();
     if (!trainer) return new NextResponse("Forbidden", { status: 403 });
+    includeEnd = true;
   }
 
   const start = new Date(booking.starts_at);
-  const end = new Date(booking.ends_at);
   const summary = `LEAP Fitness Studio · Sessão ${booking.session_type}`;
   const description = `Sessão de treino com ${(booking as any).profiles?.full_name ?? "cliente"} · Status: ${booking.status}`;
   const location = "LEAP Fitness Studio";
@@ -115,7 +116,9 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
     `UID:${uid}`,
     `DTSTAMP:${toIcsDate(new Date())}`,
     `DTSTART;TZID=Europe/Lisbon:${toLisbonLocalIcs(start)}`,
-    `DTEND;TZID=Europe/Lisbon:${toLisbonLocalIcs(end)}`,
+    // Client exports are start-only reminders. The internal appointment
+    // interval remains available only to the authenticated trainer.
+    ...(includeEnd ? [`DTEND;TZID=Europe/Lisbon:${toLisbonLocalIcs(new Date(booking.ends_at))}`] : []),
     `SUMMARY:${escapeIcs(summary)}`,
     `DESCRIPTION:${escapeIcs(description)}`,
     `LOCATION:${escapeIcs(location)}`,
@@ -129,12 +132,10 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
     "END:VCALENDAR",
   ].join("\r\n");
 
-  // PERF (QW-8 audit jun/2026): o .ics duma sessão passada nunca muda
-  // → max-age=86400 immutable. Para sessões futuras dá-se margem para
-  // reagendamentos com cache curto (5 min). Cache-Control private
-  // porque o ICS contém o nome do cliente.
+  // Client reminders are not cached so a saved interval cannot be reused
+  // by a later client request. Staff retain the existing private cache.
   const isPast = new Date(booking.starts_at).getTime() < Date.now();
-  const cacheControl = isPast
+  const cacheControl = !includeEnd ? "private, no-store" : isPast
     ? "private, max-age=86400, immutable"
     : "private, max-age=300";
 

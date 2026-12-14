@@ -30,14 +30,14 @@ export default async function AgendaPage(
   const supabase = await createClient();
 
   // Modo reagendamento: a marcação antiga só é cancelada ao confirmar o novo
-  // horário. Força o trainer e a duração da sessão original.
+  // horário. Força o trainer original; os tempos são resolvidos no servidor.
   let reschedule:
-    | { id: string; trainerId: string; durationMin: number; startsAt: string }
+    | { id: string; trainerId: string; startsAt: string }
     | null = null;
   if (searchParams.reschedule) {
     const { data: ob } = await supabase
       .from("bookings")
-      .select("id, starts_at, ends_at, trainer_id, status, client_id")
+      .select("id, starts_at, trainer_id, status, client_id")
       .eq("id", searchParams.reschedule)
       .eq("client_id", user.id)
       .maybeSingle();
@@ -49,12 +49,6 @@ export default async function AgendaPage(
       reschedule = {
         id: ob.id,
         trainerId: ob.trainer_id,
-        durationMin: Math.max(
-          1,
-          Math.round(
-            (new Date(ob.ends_at).getTime() - new Date(ob.starts_at).getTime()) / 60000,
-          ),
-        ),
         startsAt: ob.starts_at,
       };
     }
@@ -120,14 +114,9 @@ export default async function AgendaPage(
     );
   }
 
-  // PERF: hasAnyPurchase corre em paralelo com settings+credits. count:
+  // PERF: hasAnyPurchase corre em paralelo com credits. count:
   // 'exact', head: true devolve só a contagem (0 bytes de body).
-  const [{ data: settings }, credits, { count: purchaseCount }] = await Promise.all([
-    supabase
-      .from("trainer_settings")
-      .select("slot_durations_min, default_slot_duration_min")
-      .eq("trainer_id", trainerId)
-      .single(),
+  const [credits, { count: purchaseCount }] = await Promise.all([
     getClientCredits(user.id, trainerId),
     supabase
       .from("purchases")
@@ -190,8 +179,6 @@ export default async function AgendaPage(
       ) : (
         <BookingFlow
           trainerId={trainerId}
-          slotDurations={settings?.slot_durations_min ?? [45, 60, 90]}
-          defaultDuration={reschedule?.durationMin ?? settings?.default_slot_duration_min ?? 45}
           credits={credits}
           rescheduleBookingId={reschedule?.id}
           hasPartner={!!duoPartner}

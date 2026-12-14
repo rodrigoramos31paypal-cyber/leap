@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn, formatTime, formatDateTime } from "@/lib/utils";
-import { Clock, Repeat, MessageCircle } from "lucide-react";
+import { Repeat, MessageCircle } from "lucide-react";
 import { bookAction, bookRecurringAction, rescheduleAction } from "./actions";
 import { MonthCalendar } from "@/components/month-calendar";
 import type { SessionType } from "@/types/database";
@@ -27,8 +27,6 @@ type PartialResult = { booked_count: number; requested_count: number; conflicts:
 
 export function BookingFlow({
   trainerId,
-  slotDurations,
-  defaultDuration,
   credits,
   rescheduleBookingId,
   hasPartner = false,
@@ -39,8 +37,6 @@ export function BookingFlow({
   preselectVaga,
 }: {
   trainerId: string;
-  slotDurations: number[];
-  defaultDuration: number;
   credits: CreditSummary;
   /** Quando presente, estamos a reagendar esta marcacao: confirmar
    *  cancela a antiga e cria a nova atomicamente (sem perder a sessao). */
@@ -91,7 +87,6 @@ export function BookingFlow({
   // recusaria de qualquer forma.
   const groupBlocked =
     (sessionType === "dupla" || sessionType === "tripla") && creditsFor(sessionType) === 0;
-  const [duration, setDuration] = useState<number>(defaultDuration);
   const [date, setDate] = useState<Date>(() => startOfDay(vaga ? vaga.day : new Date()));
   // Mês seleccionado no filtro (chave "ano-mês"). Por defeito, o mês de hoje
   // (ou o mês da vaga, se veio de um anúncio).
@@ -103,7 +98,7 @@ export function BookingFlow({
   // True após o 1.º fetch de horários terminar — só aí faz sentido tentar
   // casar a vaga (senão o array vazio inicial marcava "indisponível" a torto).
   const [didFetchSlots, setDidFetchSlots] = useState(false);
-  const [slots, setSlots] = useState<{ startsAt: string; endsAt: string }[]>([]);
+  const [slots, setSlots] = useState<{ startsAt: string }[]>([]);
   // Dias com >=1 horário livre (para esconder dias cheios/sem horário).
   // null = ainda a carregar → fallback: mostra todos os dias.
   const [availableDays, setAvailableDays] = useState<Set<string> | null>(null);
@@ -125,7 +120,7 @@ export function BookingFlow({
   // a página. Agora cada entrada expira em SLOTS_TTL_MS, forçando um
   // refetch que reflecte o estado actual do servidor.
   const slotsCache = useRef(
-    new Map<string, { data: { startsAt: string; endsAt: string }[]; ts: number }>(),
+    new Map<string, { data: { startsAt: string }[]; ts: number }>(),
   );
   // Quantas semanas marcar de uma vez. Default conservador: 4 (ou menos,
   // se o cliente tiver menos creditos). O cliente ajusta com o stepper.
@@ -178,7 +173,7 @@ export function BookingFlow({
 
   useEffect(() => {
     let cancelled = false;
-    const cacheKey = `${trainerId}|${ymd(date)}|${duration}`;
+    const cacheKey = `${trainerId}|${ymd(date)}|${sessionType}|${rescheduleBookingId??""}`;
     const cached = slotsCache.current.get(cacheKey);
     if (cached && Date.now() - cached.ts < SLOTS_TTL_MS) {
       setSlots(cached.data);
@@ -192,9 +187,10 @@ export function BookingFlow({
       const params = new URLSearchParams({
         trainer: trainerId,
         date: ymd(date),
-        duration: String(duration),
+        session_type: sessionType,
+        ...(rescheduleBookingId ? { booking: rescheduleBookingId } : {}),
       });
-      let next: { startsAt: string; endsAt: string }[] = [];
+      let next: { startsAt: string }[] = [];
       try {
         const res = await fetch(`/api/slots?${params.toString()}`, {
           credentials: "same-origin",
@@ -202,7 +198,7 @@ export function BookingFlow({
         if (cancelled) return;
         if (res.ok) {
           const data = await res.json();
-          next = data.slots ?? [];
+          next = (data.slots ?? []).map((slot: { startsAt: string }) => ({ startsAt: slot.startsAt }));
           slotsCache.current.set(cacheKey, { data: next, ts: Date.now() });
         }
       } catch {
@@ -217,10 +213,10 @@ export function BookingFlow({
     return () => {
       cancelled = true;
     };
-  }, [trainerId, date, duration]);
+  }, [trainerId, date, sessionType, rescheduleBookingId]);
 
-  // Carrega os dias com disponibilidade (janela de 90 dias) para o trainer
-  // e duração atuais. Refeito quando a duração muda. Sem cache → reflecte
+  // Carrega os dias com disponibilidade (janela de 90 dias) para a sessão.
+  // O servidor aplica os tempos internos. Sem cache → reflecte
   // marcações/cancelamentos a cada carregamento (o pedido "dinâmico").
   useEffect(() => {
     let cancelled = false;
@@ -232,7 +228,8 @@ export function BookingFlow({
         trainer: trainerId,
         from: ymd(today),
         to: ymd(toD),
-        duration: String(duration),
+        session_type: sessionType,
+        ...(rescheduleBookingId ? { booking: rescheduleBookingId } : {}),
       });
       try {
         const res = await fetch(`/api/available-days?${params.toString()}`, {
@@ -250,7 +247,7 @@ export function BookingFlow({
     return () => {
       cancelled = true;
     };
-  }, [trainerId, duration, reloadTick]);
+  }, [trainerId, sessionType, rescheduleBookingId, reloadTick]);
 
   // Recarrega a disponibilidade quando o cliente volta à app (troca de
   // separador/app e regressa). Cobre o caso "outro cliente marcou entretanto
@@ -356,7 +353,6 @@ export function BookingFlow({
         const res = await rescheduleAction({
           oldBookingId: rescheduleBookingId,
           startsAtIso: picked,
-          durationMin: duration,
         });
         if (res.error) {
           setError(res.error);
@@ -370,7 +366,6 @@ export function BookingFlow({
         const res = await bookRecurringAction({
           trainerId,
           startsAtIso: picked,
-          durationMin: duration,
           sessionType,
           sessionsCount: count,
         });
@@ -393,7 +388,6 @@ export function BookingFlow({
       const res = await bookAction({
         trainerId,
         startsAtIso: picked,
-        durationMin: duration,
         sessionType,
       });
       if (res.error) {
@@ -474,25 +468,6 @@ export function BookingFlow({
       )}
 
       <div>
-        <div className="label">Duração</div>
-        <div className="flex flex-wrap gap-2">
-          {slotDurations.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setDuration(d)}
-              className={cn(
-                "rounded-lg border px-3 py-2 text-sm",
-                duration === d ? "border-gold-400 bg-gold-50 font-semibold" : "border-ink-900/10",
-              )}
-            >
-              <Clock size={14} className="mr-1 inline" /> {d} min
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
         <div className="label">Dia</div>
         {availableDays !== null && availableDaysList.length === 0 ? (
           <div className="card p-4 text-center text-sm text-ink-500">
@@ -552,7 +527,7 @@ export function BookingFlow({
         </Link>
       </div>
 
-      {error && <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+      {error && <div role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{clientBookingError(error)}</div>}
 
       {partial && (() => {
         const remaining = partial.conflicts.filter((c) => !resolved.has(c.starts_at));
@@ -585,7 +560,6 @@ export function BookingFlow({
                       ) : (
                         <ConflictSuggestions
                           trainerId={trainerId}
-                          durationMin={duration}
                           sessionType={sessionType}
                           conflictStartsAt={c.starts_at}
                           pickedIso={picked!}
@@ -621,7 +595,7 @@ export function BookingFlow({
         <div ref={confirmRef} className="card scroll-mt-3 p-4">
           <div className="flex items-center justify-between text-sm">
             <div>
-              <div className="font-semibold">Sessão {sessionType} · {duration} min</div>
+              <div className="font-semibold">Sessão {sessionType}</div>
               <div className="text-ink-500">
                 {fullDate(date)} · {formatTime(picked)}
               </div>
@@ -717,14 +691,12 @@ export function BookingFlow({
 
 function ConflictSuggestions({
   trainerId,
-  durationMin,
   sessionType,
   conflictStartsAt,
   pickedIso,
   onBooked,
 }: {
   trainerId: string;
-  durationMin: number;
   sessionType: SessionType;
   conflictStartsAt: string;
   pickedIso: string;
@@ -743,7 +715,7 @@ function ConflictSuggestions({
       const pickedMin = minutesOfDay(new Date(pickedIso));
       const conflictDay = new Date(conflictStartsAt);
 
-      const same = await fetchSlots(trainerId, conflictDay, durationMin);
+      const same = await fetchSlots(trainerId, conflictDay, sessionType);
       let list = same.map((s) => ({ startsAt: s.startsAt, sameDay: true }));
 
       if (list.length === 0) {
@@ -755,7 +727,7 @@ function ConflictSuggestions({
           if (!isSameDay(d, conflictDay)) days.push(d);
         }
         const results = await Promise.all(
-          days.map((d) => fetchSlots(trainerId, d, durationMin)),
+          days.map((d) => fetchSlots(trainerId, d, sessionType)),
         );
         for (const ss of results) {
           for (const s of ss) list.push({ startsAt: s.startsAt, sameDay: false });
@@ -780,12 +752,12 @@ function ConflictSuggestions({
     return () => {
       cancelled = true;
     };
-  }, [trainerId, durationMin, conflictStartsAt, pickedIso]);
+  }, [trainerId, sessionType, conflictStartsAt, pickedIso]);
 
   async function book(startsAt: string) {
     setBooking(startsAt);
     setErr(null);
-    const res = await bookAction({ trainerId, startsAtIso: startsAt, durationMin, sessionType });
+    const res = await bookAction({ trainerId, startsAtIso: startsAt, sessionType });
     setBooking(null);
     if (res.error) {
       setErr(res.error);
@@ -825,7 +797,7 @@ function ConflictSuggestions({
           </button>
         ))}
       </div>
-      {err && <div className="mt-1 text-xs text-red-700">{err}</div>}
+      {err && <div role="alert" className="mt-1 text-xs text-red-700">{clientBookingError(err)}</div>}
     </div>
   );
 }
@@ -833,18 +805,18 @@ function ConflictSuggestions({
 async function fetchSlots(
   trainerId: string,
   day: Date,
-  durationMin: number,
-): Promise<{ startsAt: string; endsAt: string }[]> {
+  sessionType: SessionType,
+): Promise<{ startsAt: string }[]> {
   const params = new URLSearchParams({
     trainer: trainerId,
     date: ymd(day),
-    duration: String(durationMin),
+    session_type: sessionType,
   });
   try {
     const res = await fetch(`/api/slots?${params.toString()}`, { credentials: "same-origin" });
     if (!res.ok) return [];
     const data = await res.json();
-    return data.slots ?? [];
+    return (data.slots ?? []).map((slot: { startsAt: string }) => ({ startsAt: slot.startsAt }));
   } catch {
     return [];
   }
@@ -882,7 +854,7 @@ function reasonLabel(reason: string) {
     case "no_credit":
       return "sem sessões disponíveis para esta semana";
     default:
-      return reason;
+      return clientBookingError(reason);
   }
 }
 
@@ -934,4 +906,11 @@ function weekday(d: Date) {
 }
 function fullDate(d: Date) {
   return new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "2-digit", month: "long" }).format(d);
+}
+
+// Session lengths are internal scheduling data, including legacy errors returned by the server.
+function clientBookingError(message: string): string {
+  return /dura(?:ç[aã]o|c[aã]o|tion)|\b\d+(?:[.,]\d+)?\s*min(?:uto)?s?\b/i.test(message)
+    ? "Não foi possível confirmar este horário. Atualiza a agenda e escolhe outro horário."
+    : message;
 }

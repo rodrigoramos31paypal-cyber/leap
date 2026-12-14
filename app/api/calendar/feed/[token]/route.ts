@@ -92,7 +92,7 @@ function makeUid(kind: string, id: string) {
 type Event = {
   uid: string;
   start: Date;
-  end: Date;
+  end?: Date;
   summary: string;
   description?: string;
   status?: "CONFIRMED" | "CANCELLED" | "TENTATIVE";
@@ -104,7 +104,7 @@ function eventToVevent(e: Event, now: Date) {
     `UID:${e.uid}`,
     `DTSTAMP:${toIcsDate(now)}`,
     `DTSTART;TZID=Europe/Lisbon:${toLisbonLocalIcs(e.start)}`,
-    `DTEND;TZID=Europe/Lisbon:${toLisbonLocalIcs(e.end)}`,
+    ...(e.end ? [`DTEND;TZID=Europe/Lisbon:${toLisbonLocalIcs(e.end)}`] : []),
     `SUMMARY:${escapeIcs(e.summary)}`,
     ...(e.description ? [`DESCRIPTION:${escapeIcs(e.description)}`] : []),
     `STATUS:${e.status ?? "CONFIRMED"}`,
@@ -213,7 +213,7 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
     // do par tem de mostrar as sessões duo, não só as que ele marcou.
     const { data: bookings } = await admin
       .from("bookings")
-      .select("id, starts_at, ends_at, session_type, status")
+      .select("id, starts_at, session_type, status")
       .or(`client_id.eq.${profile.id},partner_client_id.eq.${profile.id}`)
       .gte("starts_at", rangeStart.toISOString())
       .lt("starts_at", rangeEnd.toISOString())
@@ -223,7 +223,6 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
       events.push({
         uid: makeUid("booking", b.id),
         start: new Date(b.starts_at),
-        end: new Date(b.ends_at ?? new Date(new Date(b.starts_at).getTime() + 60 * 60 * 1000)),
         summary: `LEAP Fitness Studio · Sessão de treino`,
         description: `Sessão ${b.session_type ?? ""} · ${b.status}`,
         status: b.status === "cancelled" ? "CANCELLED" : "CONFIRMED",

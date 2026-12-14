@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAvailableDays } from "@/lib/availability";
+import { getClientBookingContext } from "@/lib/client-booking-context";
 
 // ════════════════════════════════════════════════════════════════
 // Dias com disponibilidade · GET /api/available-days?trainer&from&to&duration
@@ -29,9 +30,8 @@ export async function GET(request: NextRequest) {
   const trainerId = searchParams.get("trainer");
   const fromIso = searchParams.get("from");
   const toIso = searchParams.get("to");
-  const durationMin = Number(searchParams.get("duration"));
-
-  if (!trainerId || !fromIso || !toIso || !durationMin || Number.isNaN(durationMin)) {
+  if (!trainerId || !fromIso || !toIso
+    || !/^\d{4}-\d{2}-\d{2}$/.test(fromIso) || !/^\d{4}-\d{2}-\d{2}$/.test(toIso)) {
     return NextResponse.json({ days: [] }, { status: 400 });
   }
 
@@ -48,7 +48,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ days: [] }, { status: 400 });
   }
 
-  const days = await getAvailableDays({ trainerId, from, to, durationMin });
+  const context = await getClientBookingContext({ trainerId,
+    bookingId: searchParams.get("booking"), staffDuration: searchParams.get("duration") });
+  if (!context) return NextResponse.json({ days: [] }, { status: 403 });
+  const days = await getAvailableDays({ trainerId, from, to, durationMin: context.durationMin });
 
   return NextResponse.json(
     { days },

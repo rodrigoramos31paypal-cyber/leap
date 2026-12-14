@@ -66,16 +66,17 @@ export async function GET() {
   ]);
 
   const sB = wb.addWorksheet("Sessões");
+  const includeSessionEnd = profile?.role === "trainer" || profile?.role === "owner";
   sB.columns = [
     { header: "Início", key: "start", width: 24 },
-    { header: "Fim", key: "end", width: 24 },
+    ...(includeSessionEnd ? [{ header: "Fim", key: "end", width: 24 }] : []),
     { header: "Tipo", key: "type", width: 16 },
     { header: "Estado", key: "status", width: 16 },
   ];
   for (const b of (bookings ?? []) as any[]) {
     sB.addRow({
       start: formatDateTime(b.starts_at),
-      end: b.ends_at ? formatDateTime(b.ends_at) : "",
+      ...(includeSessionEnd ? { end: b.ends_at ? formatDateTime(b.ends_at) : "" } : {}),
       type: b.session_type,
       status: b.status,
     });

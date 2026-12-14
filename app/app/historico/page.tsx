@@ -217,7 +217,7 @@ async function SessoesTab({ userId, filter, hideCancelled }: { userId: string; f
         const actionButtons = canModify ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <a
-              href={`/api/bookings/${b.id}/ics?t=${signBookingIcs(b.id)}`}
+              href={`/api/bookings/${b.id}/ics?t=${signBookingIcs(b.id)}&view=start-only`}
               className="btn-outline inline-flex items-center justify-center gap-1.5 text-xs"
             >
               <CalendarPlus size={14} /> Adicionar ao calendário

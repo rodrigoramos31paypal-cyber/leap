@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAvailableSlots } from "@/lib/availability";
+import { getClientBookingContext } from "@/lib/client-booking-context";
 
 // ════════════════════════════════════════════════════════════════
 // Slots disponíveis para marcação · GET /api/slots?trainer&date&duration
@@ -27,23 +28,25 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const trainerId = searchParams.get("trainer");
   const dateIso = searchParams.get("date");
-  const durationMin = Number(searchParams.get("duration"));
-
-  if (!trainerId || !dateIso || !durationMin || Number.isNaN(durationMin)) {
+  if (!trainerId || !dateIso || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)
+    || !Number.isFinite(new Date(dateIso).getTime())) {
     return NextResponse.json({ slots: [] }, { status: 400 });
   }
+  const context = await getClientBookingContext({ trainerId,
+    bookingId: searchParams.get("booking"), staffDuration: searchParams.get("duration") });
+  if (!context) return NextResponse.json({ slots: [] }, { status: 403 });
 
   const slots = await getAvailableSlots({
     trainerId,
     date: new Date(dateIso),
-    durationMin,
+    durationMin: context.durationMin,
   });
 
   return NextResponse.json(
     {
       slots: slots.map((s) => ({
         startsAt: s.startsAt.toISOString(),
-        endsAt: s.endsAt.toISOString(),
+        ...(context.isStaff ? { endsAt: s.endsAt.toISOString() } : {}),
       })),
     },
     {
