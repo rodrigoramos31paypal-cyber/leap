@@ -211,6 +211,7 @@ export function BookingBlock({
   // refs de drag (não provocam re-render)
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const draggingRef = useRef(false);
+  const suppressDragClickRef = useRef(false);
   // refs do edge-scroll: posição do cursor (para re-compute do preview
   // durante scroll automático), velocidade actual e handle do rAF.
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -408,6 +409,7 @@ export function BookingBlock({
   }
 
   function onPointerDown(e: React.PointerEvent) {
+    suppressDragClickRef.current = false;
     if (!draggable) return;
     // viewer (só-consulta) não arrasta/reagenda.
     if (isViewer) return;
@@ -435,6 +437,7 @@ export function BookingBlock({
     stopEdgeScroll();
     startRef.current = null;
     draggingRef.current = false;
+    suppressDragClickRef.current = false;
     document.body.style.userSelect = "";
     setPreview(null);
   }
@@ -448,11 +451,10 @@ export function BookingBlock({
     document.body.style.userSelect = "";
     try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
 
-    if (!wasDragging) {
-      // clique simples → abre/fecha popover
-      setOpen((o) => !o);
-      return;
-    }
+    // O click abre o popover depois de terminar o toque. Montá-lo aqui pode
+    // fazer o click compatível do WebKit atingir uma ação do novo modal.
+    if (!wasDragging) return;
+    suppressDragClickRef.current = true;
 
     const p = computePreview(e.clientX, e.clientY) ?? preview;
     setPreview(null);
@@ -591,10 +593,15 @@ export function BookingBlock({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
-        onClick={() => {
-          // o clique "real" é tratado em onPointerUp; mantemos isto como
-          // fallback para teclado/acessibilidade quando não há drag.
-          if (!draggable) setOpen((o) => !o);
+        onClick={(event) => {
+          if (suppressDragClickRef.current && event.detail > 0) {
+            suppressDragClickRef.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          suppressDragClickRef.current = false;
+          setOpen((o) => !o);
         }}
         // h-full: a área de clique/arrasto cobre TODO o bloco (antes só
         // cobria o texto, e clicar na parte vazia não abria o popover).

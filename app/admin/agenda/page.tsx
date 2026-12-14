@@ -1272,7 +1272,7 @@ function WeekView({
   // sessões encolhem para uma faixa fina → cabem mais horas no ecrã.
   const layout = buildRowLayout(days, byDay, avail,expanded,privateTasks);
   const occupied:Record<string,AgendaOccupiedRect[]>={};
-  for(const d of days){const bucket=byDay.get(dayKey(d))??EMPTY_DAY;occupied[isoDate(d)]=[...bucket.bookings.map((event:any)=>({event,id:'b:'+event.id})),...bucket.reserved.map((event:any)=>({event,id:'r:'+event.series_id})),...groupGenericBlocks(bucket.blocks).filter((event:any)=>event.private_detail?.kind==='personal').map((event:any)=>({event,id:'x:'+event.id}))].flatMap(({event,id})=>{const position=clampPosition(layout,new Date(event.starts_at),new Date(event.ends_at??Date.parse(event.starts_at)+3600000));return position?[{id,...position}]:[]});}
+  for(const d of days){const bucket=byDay.get(dayKey(d))??EMPTY_DAY;occupied[isoDate(d)]=[...bucket.bookings.map((event:any)=>({event,id:'b:'+event.id})),...bucket.reserved.map((event:any)=>({event,id:'r:'+event.series_id})),...groupGenericBlocks(bucket.blocks).filter((event:any)=>event.private_detail?.kind==='personal').map((event:any)=>({event,id:'x:'+event.id}))].flatMap(({event,id})=>{const end=event.ends_at??new Date(Date.parse(event.starts_at)+3600000).toISOString();const position=clampPosition(layout,new Date(event.starts_at),new Date(end));return position?[{id,...position,starts_at:event.starts_at,ends_at:end}]:[]});}
   const taskPlans=privateTasks?agendaTaskLayout(privateTasks,days.map(isoDate),layout,occupied):[];
   const hours = Array.from({ length: TOTAL_HOURS }, (_, i) => HOUR_START + i);
 

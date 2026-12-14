@@ -5,7 +5,7 @@ function load(file,mocks={}){const exports={};new Function('exports','require',t
 function shift(day,amount){const date=new Date(day+'T12:00Z');date.setUTCDate(date.getUTCDate()+amount);return date.toISOString().slice(0,10)}
 async function setupTaskDetailsFixture(){
  const fixture=await setup();const {db,actor,call,today}=fixture;
- await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261214161538_private_task_details.sql','utf8'));await actor(owner);
+ await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261214161538_private_task_details.sql','utf8'));await db.exec(fs.readFileSync('supabase/migrations/20261214183111_task_execution_planning_metadata.sql','utf8'));await actor(owner);
  let allowed=true,rpcCalls=0;
  const boundary={'server-only':{},'@/lib/private-organization':{privateOrganizationEnabled:()=>true},'@/lib/authz':{requireOwner:async()=>{if(!allowed)throw Error('Acesso privado.');return{id:owner,role:'owner'}}},'@/lib/supabase/server':{createClient:async()=>({rpc:async(name,args)=>{rpcCalls++;try{return{data:name==='my_day_task_read'?(await db.query('select public.my_day_task_read($1) as data',[args.p_id])).rows[0].data:await call(name,args.p_action,args.p_payload),error:null}}catch(error){return{data:null,error}}}})},'next/cache':{revalidatePath(){}},'@/lib/task-details-model':load('lib/task-details-model.ts',{'./my-day-model':load('lib/my-day-model.ts')})};
  const actions=load('app/admin/o-meu-dia/actions.ts',boundary),detailData=load('lib/task-details.ts',boundary),detailActions=load('app/admin/o-meu-dia/tarefas/[id]/actions.ts',{...boundary,'@/lib/task-details':detailData});

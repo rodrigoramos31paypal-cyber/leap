@@ -1,14 +1,17 @@
 'use client';
 import {createContext,useContext,useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import Link from 'next/link';
-import type {AgendaTaskDay,AgendaTaskPlacement} from '@/lib/agenda-task-layout';
-import {agendaTaskDisplay,agendaTaskTitle,type AgendaTaskDisplay} from '@/lib/agenda-task-label';
+import {agendaTaskBadgePosition,type AgendaTaskDay,type AgendaTaskPlacement,type AgendaBadgePosition,type AgendaBadgeRect} from '@/lib/agenda-task-layout';
+import {agendaTaskLabel,type AgendaTaskLabel} from '@/lib/agenda-task-label';
 import './agenda-task-overlay.css';
-const Visibility=createContext(false);
-export function AgendaTaskVisibility({children}:{children:ReactNode}){const [visible,setVisible]=useState(true);return <Visibility.Provider value={visible}><div data-private-task-week><label className="mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs text-ink-500"><input type="checkbox" checked={visible} onChange={event=>setVisible(event.target.checked)} className="size-4 accent-gold-500"/>Tarefas privadas visíveis</label>{children}</div></Visibility.Provider>;}
-export function AgendaTaskFrame({columns,children}:{columns:number;children:ReactNode}){const visible=useContext(Visibility);if(!columns)return <>{children}</>;return <div data-private-task-session-frame style={{position:'absolute',inset:0,right:visible?`calc(var(--agenda-task-unit) * ${columns} + 3px)`:0,pointerEvents:'none'}}>{children}</div>;}
-function TaskCard({task}:{task:AgendaTaskPlacement}){
- const ref=useRef<HTMLAnchorElement>(null);const [display,setDisplay]=useState<AgendaTaskDisplay>('emoji');const [emojiSize,setEmojiSize]=useState(13);const label=agendaTaskTitle(task.title);
+const Visibility=createContext<{visible:boolean;setVisible:(visible:boolean)=>void}|null>(null);
+export function AgendaTaskVisibility({children}:{children:ReactNode}){const [visible,setVisible]=useState(true);return <Visibility.Provider value={{visible,setVisible}}><div data-private-task-week>{children}</div></Visibility.Provider>;}
+export function AgendaTaskToggle(){const state=useContext(Visibility);if(!state)return null;return <button type="button" role="switch" aria-checked={state.visible} aria-label="Tarefas privadas" onClick={()=>state.setVisible(!state.visible)} className="agenda-task-toggle"><span>Tarefas</span><span className="agenda-task-toggle-track" aria-hidden="true"><span/></span></button>;}
+/** Private task markers never resize the existing session card or hit area. */
+export function AgendaTaskFrame({children}:{columns:number;children:ReactNode}){return <>{children}</>;}
+const EMPTY_LABEL:AgendaTaskLabel={display:'emoji',lines:[],marker:'',showTime:false,showDuration:false};
+function TaskCard({task,badge}:{task:AgendaTaskPlacement;badge?:AgendaBadgePosition}){
+ const ref=useRef<HTMLAnchorElement>(null);const [label,setLabel]=useState<AgendaTaskLabel>(EMPTY_LABEL);const [emojiSize,setEmojiSize]=useState(13);
  useEffect(()=>{
   const node=ref.current;if(!node)return;let active=true;
   const canvas=document.createElement('canvas'),context=canvas.getContext('2d');
@@ -17,24 +20,54 @@ function TaskCard({task}:{task:AgendaTaskPlacement}){
    const style=getComputedStyle(node),heading=getComputedStyle(node.querySelector('.agenda-task-heading')!);
    const available=Math.max(0,node.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
    const size=Math.max(7,Math.min(13,Math.floor(available)));setEmojiSize(size);
-   context.font=`400 ${size}px ${heading.fontFamily}`;const emojiWidth=context.measureText(task.emoji).width;
-   context.font=`${heading.fontWeight} ${heading.fontSize} ${heading.fontFamily}`;
-   setDisplay(agendaTaskDisplay({rail:task.rail,available,emojiWidth,titleWidth:context.measureText(label).width,timeWidth:context.measureText(task.time).width,hasTitle:!!label,hasTime:!!task.time}));
+   context.font=`400 ${size}px ${heading.fontFamily}`;const emojiWidth=task.emoji?context.measureText(task.emoji).width:0;
+   context.font=`400 8px ${heading.fontFamily}`;const timeWidth=context.measureText(task.time).width,durationWidth=context.measureText(task.duration).width;
+   context.font=`600 9px ${heading.fontFamily}`;
+   setLabel(agendaTaskLabel({title:task.title,category:task.category,time:task.time,duration:task.duration,rail:task.rail,point:task.point,available,height:task.visualHeight-(task.introClearance??0),emojiWidth,timeWidth,durationWidth,measure:text=>context.measureText(text).width}));
   }
   measure();const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);observer?.observe(node);void document.fonts?.ready.then(measure);
   return()=>{active=false;observer?.disconnect();};
- },[label,task.emoji,task.rail,task.time]);
- const compact=task.rail||task.point||!task.time||display!=='title'||task.visualHeight<40;
- return <Link ref={ref} prefetch={false} href={task.href} data-event-block data-private-task={task.id} data-task-point={String(task.point&&!!task.time)} data-task-rail={String(task.rail)} data-task-display={display} data-task-compact={String(compact)} className={'agenda-task-card'+(task.completed?' agenda-task-completed':'')} title={`${task.emoji} ${task.title} · ${task.day} · ${task.time||'Sem horário'}${task.duration?' · '+task.duration:''}${task.category?' · '+task.category:''}`} aria-label={`${task.title} · ${task.day} · ${task.time||'Sem horário'}${task.duration?' · '+task.duration:''} · tarefa privada`} style={task.time?{top:task.top,height:compact?44:task.height,'--agenda-task-visual-height':task.visualHeight+'px',...(task.rail?{right:`calc(var(--agenda-task-unit) * ${task.lane})`,width:'var(--agenda-task-unit)'}:{left:2,right:2})} as CSSProperties & {'--agenda-task-visual-height':string}:undefined}>
+ },[task.title,task.category,task.emoji,task.rail,task.point,task.time,task.duration,task.visualHeight,task.introClearance]);
+ const compact=label.display!=='card';
+ const fullTime=task.time+(task.endTime?'–'+task.endTime:'');const conflict=task.availabilityConflict?' · Conflito de disponibilidade':'';
+ const emoji=task.emoji&&<span data-task-emoji className="agenda-task-emoji" aria-hidden="true" style={{fontSize:emojiSize}}>{task.emoji}</span>;
+ const side=badge?.edge==='left'?{left:0}:{right:0};
+ return <>
+ {task.rail&&<span data-task-time-anchor data-task-occurrence={task.key} data-task-time={task.time} className="agenda-task-time-anchor" style={{top:task.top,...side}} aria-hidden="true"/>}
+ {task.rail&&badge&&badge.top!==task.top&&<span className="agenda-task-connector" style={{top:Math.min(task.top,badge.top+8),height:Math.abs(task.top-badge.top-8),...side}} aria-hidden="true"/>}
+ <Link ref={ref} prefetch={false} href={task.href} data-event-block data-private-task={task.id} data-task-occurrence={task.key} data-task-badge={String(task.rail)} data-task-badge-fallback={String(task.rail&&!!badge&&!badge.visible)} data-task-point={String(task.point)} data-task-rail={String(task.rail)} data-task-display={label.display} data-task-compact={String(compact)} data-task-availability-conflict={String(task.availabilityConflict)} className={'agenda-task-card'+(task.completed?' agenda-task-completed':'')} title={`${task.emoji} ${task.title} · ${task.day} · ${fullTime}${task.duration?' · '+task.duration:''}${task.category?' · '+task.category:''}${conflict}`} aria-label={`${task.title} · ${task.day} · ${fullTime}${task.duration?' · '+task.duration:''} · tarefa privada${conflict}`} style={task.rail?{top:badge?.top??task.top,left:badge?.left??0,width:badge?.visible?14:1,height:badge?.visible?16:14,visibility:badge?'visible':'hidden'}:{top:task.top,height:compact?(task.hitHeight??44):task.height,left:2,right:2,paddingTop:2+(task.introClearance??0)} as CSSProperties}>
   <span className="agenda-task-face" aria-hidden="true"/>
-  <span className="agenda-task-heading"><span data-task-emoji className="agenda-task-emoji" aria-hidden="true" style={{fontSize:emojiSize}}>{task.emoji}</span>{display!=='emoji'&&<span data-task-marker className="agenda-task-title">{display==='title'?label:task.time}</span>}</span>
-  {!compact&&<><span className="agenda-task-time">{task.time}{task.duration?' · '+task.duration:''}</span>{task.category&&<span className="agenda-task-category">{task.category}</span>}</>}
- </Link>;
+  {compact?<span className="agenda-task-heading">{emoji}{label.marker&&<span data-task-marker className="agenda-task-title">{label.marker}</span>}</span>:<>
+   <span className="agenda-task-meta">{emoji}{label.showTime&&<span className="agenda-task-time">{task.time}</span>}</span>
+   <span className="agenda-task-heading"><span data-task-marker className="agenda-task-title">{label.lines.map((line,index)=><span className="agenda-task-title-line" key={index}>{line}</span>)}</span></span>
+   {label.showDuration&&<span className="agenda-task-duration">{task.duration}</span>}
+  </>}
+  {task.availabilityConflict&&<span data-task-conflict-indicator className="agenda-task-conflict-indicator" aria-hidden="true"/>}
+ </Link>
+ </>;
 }
-export function AgendaTaskDayOverlay({plan}:{plan:AgendaTaskDay}){const visible=useContext(Visibility);if(!visible)return null;return <div className="agenda-task-layer" data-private-task-day={plan.day}>{plan.timed.map(task=><TaskCard key={task.key} task={task}/>)}</div>;}
-export function AgendaTaskUntimed({plans,error=false}:{plans:AgendaTaskDay[];error?:boolean}){
- const visible=useContext(Visibility);const [expanded,setExpanded]=useState(false);const tasks=plans.flatMap(plan=>plan.untimed);
- if(!visible)return null;if(error)return <p role="alert" className="px-2 py-2 text-xs text-ink-500">Não foi possível carregar as tarefas privadas. Atualiza a agenda para tentar novamente.</p>;if(!tasks.length)return null;
- const shown=expanded?tasks:tasks.slice(0,3);
- return <div className="agenda-task-untimed" aria-label="Tarefas privadas sem horário"><div className="agenda-task-untimed-header"><span>Sem horário · {tasks.length}</span>{tasks.length>3&&<button type="button" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded?'Mostrar menos':`Ver ${tasks.length} tarefas`}</button>}</div><div className="agenda-task-untimed-items">{shown.map(task=><TaskCard key={task.key} task={task}/>)}</div></div>;
+export function AgendaTaskDayOverlay({plan}:{plan:AgendaTaskDay}){
+ const visible=useContext(Visibility)?.visible,ref=useRef<HTMLDivElement>(null);const [badges,setBadges]=useState<Record<string,AgendaBadgePosition>>({});
+ useEffect(()=>{
+  const layer=ref.current,column=layer?.closest<HTMLElement>('[data-daycol]');if(!visible||!layer||!column)return;let active=true;
+  const measure=()=>{
+   if(!active)return;const bounds=column.getBoundingClientRect(),text:AgendaBadgeRect[]=[];
+   const walker=document.createTreeWalker(column,NodeFilter.SHOW_TEXT);
+   while(walker.nextNode()){
+    const node=walker.currentNode,parent=node.parentElement,block=parent?.closest<HTMLElement>('[data-event-block]');
+    if(!node.textContent?.trim()||!block||parent?.closest('[data-task-badge="true"]'))continue;
+    const clip=block.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
+    for(const rect of Array.from(range.getClientRects())){const left=Math.max(rect.left,clip.left,bounds.left),right=Math.min(rect.right,clip.right,bounds.right),top=Math.max(rect.top,clip.top,bounds.top),bottom=Math.min(rect.bottom,clip.bottom,bounds.bottom);if(right>left&&bottom>top)text.push({left:left-bounds.left,top:top-bounds.top,width:right-left,height:bottom-top});}
+   }
+   const placed:AgendaBadgeRect[]=[],next:Record<string,AgendaBadgePosition>={};
+   for(const task of plan.timed.filter(task=>task.rail)){const position=agendaTaskBadgePosition(bounds.width,bounds.height,task.top,text,placed);next[task.key]=position;placed.push({...position,width:position.visible?14:1,height:position.visible?16:14});}
+   setBadges(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
+  };
+  measure();const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);resize?.observe(column);
+  const changes=new MutationObserver(measure);changes.observe(column,{childList:true,subtree:true,characterData:true});void document.fonts?.ready.then(measure);
+  return()=>{active=false;resize?.disconnect();changes.disconnect();};
+ },[plan,visible]);
+ if(!visible)return null;return <div ref={ref} className="agenda-task-layer" data-private-task-day={plan.day}>{plan.timed.map(task=><TaskCard key={task.key} task={task} badge={badges[task.key]}/>)}</div>;
 }
+/** Untimed tasks belong to My Day. Only a failed read needs space above this grid. */
+export function AgendaTaskUntimed({error=false}:{plans:AgendaTaskDay[];error?:boolean}){const visible=useContext(Visibility)?.visible;return visible&&error?<p role="alert" className="px-2 py-2 text-xs text-ink-500">Não foi possível carregar as tarefas privadas. Atualiza a agenda para tentar novamente.</p>:null;}
