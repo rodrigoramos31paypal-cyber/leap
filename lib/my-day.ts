@@ -6,7 +6,7 @@ import {recurringSkipped} from "./calendar-model";
 import {requireOwner} from "@/lib/authz";
 import {createClient} from "@/lib/supabase/server";
 import {getAccessibleTrainerIds,getCurrentTrainer} from "@/lib/trainer";
-import {lisbonInstant,shiftDay,weekDays,type DayEvent,type DayTask} from "./my-day-model";
+import {lisbonToday,lisbonInstant,shiftDay,weekDays,type DayEvent,type DayTask} from "./my-day-model";
 import {taskSummaryDetails} from "./task-details-model";
 // One adapter reads the existing calendar. No events, times or booking credits are copied into tasks.
 export async function loadMyDay(day:string){
@@ -37,18 +37,17 @@ export async function loadCalendarEvents(day:string,endDay:string,scope?:string[
   (db as any).from("trainer_recurring_blocks").select("id,trainer_id,day_of_week,start_time,end_time,reason").in("trainer_id",ids).eq("active",true),
   (db as any).from("trainer_recurring_block_skips").select("trainer_id,skip_date,recurring_id").in("trainer_id",ids).gte("skip_date",day).lt("skip_date",endDay),
  ]);if([bookings,blocks,rules,skips].some(r=>r.error))throw new Error("Não foi possível consultar os compromissos da agenda.");
- const href=`/admin/agenda?view=week&d=${day}`;
- events=(bookings.data??[]).map((b:any)=>({id:b.id,title:[b.profiles?.full_name,b.partner_profiles?.full_name,b.partner2_profiles?.full_name].filter(Boolean).join(" + ")||"Sessão PT",starts_at:b.starts_at,ends_at:b.ends_at,kind:"session",href:href+`&booking=${b.id}`}));
- events.push(...(blocks.data??[]).map((b:any)=>({id:b.id,title:b.reason||"Ocupado",starts_at:b.starts_at,ends_at:b.ends_at,kind:"block" as const,href})));
+ const hrefFor=(startsAt:string)=>`/admin/agenda?view=week&d=${lisbonToday(new Date(startsAt))}`;
+ events=(bookings.data??[]).map((b:any)=>({id:b.id,title:[b.profiles?.full_name,b.partner_profiles?.full_name,b.partner2_profiles?.full_name].filter(Boolean).join(" + ")||"Sessão PT",starts_at:b.starts_at,ends_at:b.ends_at,kind:"session",href:hrefFor(b.starts_at)+`&booking=${b.id}`}));
  const privateData=privateOrganizationEnabled()?await loadPrivateCalendar():{categories:[],details:[]};
  const decorated=decorateCalendarBlocks(blocks.data??[],privateData);
  events=events.filter(e=>e.kind==='session');
- events.push(...decorated.filter((b:any)=>b.private_detail?.kind==='personal').map((b:any)=>({id:b.id,title:b.private_detail?.title||b.reason||'Ocupado',starts_at:b.starts_at,ends_at:b.ends_at,kind:'block' as const,href})));
+ events.push(...decorated.filter((b:any)=>b.private_detail?.kind==='personal').map((b:any)=>({id:b.id,title:b.private_detail?.title||b.reason||'Ocupado',starts_at:b.starts_at,ends_at:b.ends_at,kind:'block' as const,href:hrefFor(b.starts_at)})));
  for(let date=day;date<endDay;date=shiftDay(date,1))for(const r of rules.data??[]){
  if(Number(r.day_of_week)!==new Date(date+'T12:00Z').getUTCDay()||recurringSkipped(skips.data??[],r,date))continue;
  const b=decorateCalendarBlocks([{...r,recurring_id:r.id}],privateData)[0];
  if(b.private_detail?.kind!=='personal')continue;
- events.push({id:'rb:'+r.id+':'+date,title:b.private_detail?.title||r.reason||'Ocupado',starts_at:lisbonInstant(date,r.start_time),ends_at:lisbonInstant(date,r.end_time),kind:'block',href});
+ events.push({id:'rb:'+r.id+':'+date,title:b.private_detail?.title||r.reason||'Ocupado',starts_at:lisbonInstant(date,r.start_time),ends_at:lisbonInstant(date,r.end_time),kind:'block',href:`/admin/agenda?view=week&d=${date}`});
  }
  events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id));
  }

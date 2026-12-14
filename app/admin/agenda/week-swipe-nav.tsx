@@ -36,7 +36,7 @@ export function WeekSwipeNav({
       return;
     }
     const target = e.target as HTMLElement;
-    if (target.closest("[data-event-block]")) {
+    if (target.closest("[data-event-block], a, button, input, select, textarea, [role=dialog]")) {
       // Deixa o BookingBlock tratar do drag — não queremos engatar swipe.
       ignoredRef.current = true;
       startRef.current = null;
@@ -56,7 +56,8 @@ export function WeekSwipeNav({
     const dy = t.clientY - start.y;
     const dt = Date.now() - start.t;
     if (Math.abs(dx) > 60 && Math.abs(dy) < 50 && dt < 700) {
-      router.push(dx < 0 ? nextHref : prevHref);
+      if (e.cancelable) e.preventDefault();
+      router.push(dx < 0 ? nextHref : prevHref, { scroll: false });
     }
   }
 
@@ -66,6 +67,7 @@ export function WeekSwipeNav({
       <div className="mb-2 hidden items-center justify-between md:flex">
         <Link
           href={prevHref}
+            scroll={false}
           aria-label="Anterior"
           className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-900/10 text-ink-600 hover:bg-ink-900/5 dark:border-white/15 dark:text-bone-50 dark:hover:bg-white/5"
         >
@@ -73,6 +75,7 @@ export function WeekSwipeNav({
         </Link>
         <Link
           href={nextHref}
+            scroll={false}
           aria-label="Seguinte"
           className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-900/10 text-ink-600 hover:bg-ink-900/5 dark:border-white/15 dark:text-bone-50 dark:hover:bg-white/5"
         >

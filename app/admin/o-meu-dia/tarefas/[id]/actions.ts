@@ -7,7 +7,7 @@ import {normalizeTaskDetails,validateTaskDetails,type TaskDetails} from '@/lib/t
 import type {DayTask} from '@/lib/my-day-model';
 import {revalidatePath} from 'next/cache';
 
-export type SaveTaskDetailsInput={id:string;version:string;details:unknown};
+export type SaveTaskDetailsInput={id:string;version:string;details:unknown;deferAgendaRefresh?:boolean};
 export async function saveTaskDetails(input:SaveTaskDetailsInput):Promise<{error?:string;task?:DayTask & {details:TaskDetails}}>{
  await requireOwner();
  if(!privateOrganizationEnabled())return {error:'Área temporariamente desativada.'};
@@ -20,7 +20,7 @@ export async function saveTaskDetails(input:SaveTaskDetailsInput):Promise<{error
  const {error}=await (db as any).rpc('my_day_project_mutate',{p_action:'update',p_payload:{id:task.id,version:input.version,title:task.title,planned_on:task.planned_on,is_priority:task.is_priority,details:normalizeTaskDetails(input.details)}});
  if(error)return {error:error.code==='40001'?'A tarefa foi alterada. Atualiza a página e tenta novamente.':error.message==='Categoria inválida.'?'Categoria inválida.':'Não foi possível guardar os detalhes da tarefa.'};
  const saved=await loadTaskDetails(input.id);
- revalidatePath('/admin/o-meu-dia','layout');revalidatePath('/admin/agenda');
+ revalidatePath('/admin/o-meu-dia','layout');if(!input.deferAgendaRefresh)revalidatePath('/admin/agenda');
  revalidatePath(`/admin/o-meu-dia/tarefas/${input.id}`);
  return saved?{task:saved.task}:{error:'Atualiza a página para consultar a tarefa.'};
 }

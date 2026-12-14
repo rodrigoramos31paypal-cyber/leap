@@ -20,10 +20,12 @@
 .agenda-task-card[data-task-compact=true] .agenda-task-title{white-space:nowrap}
 .agenda-task-completed{opacity:.55}
 .agenda-task-conflict-indicator{position:absolute;z-index:2;top:1px;right:1px;width:4px;height:4px;border-radius:50%;background:#c3482d;box-shadow:0 0 0 1px rgb(255 235 195 / .8);pointer-events:none}
-.agenda-task-card[data-task-rail=true]{z-index:3;padding:1px;align-items:center}
+.agenda-task-card[data-task-rail=true]{z-index:3;padding:2px;align-items:center;justify-content:center}
 .agenda-task-card[data-task-badge=true] .agenda-task-face{height:100%}
 .agenda-task-card[data-task-badge-fallback=true]{padding:0}
 .agenda-task-card[data-task-badge-fallback=true] .agenda-task-heading{visibility:hidden}
 .agenda-task-card:focus-visible{outline:2px solid #ba9141;outline-offset:1px}
 .agenda-task-time-anchor{position:absolute;z-index:2;width:3px;height:3px;border-radius:50%;background:#b28a38;pointer-events:none}
 .agenda-task-connector{position:absolute;z-index:2;width:1px;background:rgb(178 138 56 / .7);pointer-events:none}
+
+.agenda-task-card[data-task-rail=true] .agenda-task-emoji{line-height:18px}

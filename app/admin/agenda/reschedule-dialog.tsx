@@ -7,7 +7,10 @@
 // ════════════════════════════════════════════════════════════════
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, X } from "lucide-react";
+import { CalendarClock } from "lucide-react";
+import { RecordSubmissionModal } from "@/components/record-submission-modal";
+import { agendaMinute } from "@/lib/agenda-form-model";
+import { lisbonInstant, validDay } from "@/lib/my-day-model";
 import { rescheduleBookingAdminAction } from "./actions";
 
 type Detail = {
@@ -44,6 +47,7 @@ export function RescheduleDialog() {
   useEffect(() => {
     function onReschedule(e: Event) {
       const d = (e as CustomEvent).detail as Detail;
+      if (!d || !validDay(d.newDateIso) || agendaMinute(d.newTime) === null || !Number.isInteger(d.durationMin) || d.durationMin <= 0) return;
       setDetail(d);
       setNotify(true);
       setMessage("");
@@ -69,13 +73,9 @@ export function RescheduleDialog() {
     if (!detail) return;
     setError(null);
     startTransition(async () => {
-      // O wall-clock que o trainer escolheu (ex: "10:15") é hora local
-      // do browser (PT). Convertemos AQUI para ISO UTC antes de enviar —
-      // se mandássemos a string naive, o server action a correr em UTC
-      // gravaria 10:15 UTC = 11:15 PT (offset de +1h em horário de Verão).
-      const startsAtIso = new Date(
-        `${detail.newDateIso}T${detail.newTime}:00`,
-      ).toISOString();
+      try {
+      // Interpret the selected wall-clock in Lisbon, independent of the iPhone timezone.
+      const startsAtIso = lisbonInstant(detail.newDateIso, detail.newTime);
       const res = await rescheduleBookingAdminAction({
         bookingId: detail.bookingId,
         startsAtIso,
@@ -101,31 +101,12 @@ export function RescheduleDialog() {
       setConfirmKind(null);
       setDetail(null);
       router.refresh();
+      } catch { setError("Não foi possível reagendar. Tenta novamente."); }
     });
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4"
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget) setDetail(null);
-      }}
-    >
-      <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl dark:bg-ink-800 sm:max-w-sm sm:rounded-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold">
-            <CalendarClock size={18} /> Reagendar sessão
-          </h2>
-          <button
-            type="button"
-            onClick={() => setDetail(null)}
-            className="rounded p-1 text-ink-500 hover:bg-ink-900/5"
-            aria-label="Fechar"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
+    <RecordSubmissionModal heading="Reagendar sessão" closeLabel="Fechar reagendamento" variant="task" onClose={() => setDetail(null)}>
         <div className="mb-4 rounded-lg border border-ink-900/10 bg-bone-50 p-3 text-sm dark:border-white/10 dark:bg-ink-900">
           {detail.clientName && (
             <div className="font-semibold">{detail.clientName}</div>
@@ -167,7 +148,7 @@ export function RescheduleDialog() {
         )}
 
         {error && (
-          <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200">
             {error}
           </div>
         )}
@@ -223,7 +204,6 @@ export function RescheduleDialog() {
             </button>
           </div>
         )}
-      </div>
-    </div>
+    </RecordSubmissionModal>
   );
 }

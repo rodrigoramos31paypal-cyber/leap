@@ -35,7 +35,7 @@ test('wide compact markers may show a complete short title without word breaking
 test('untimed tasks have no agenda bar, while a failed private read stays visible',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');const module={exports:{}};
  const code=ts.transpileModule(fs.readFileSync('app/admin/agenda/agenda-task-overlay.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
- new Function('module','exports','require',code)(module,module.exports,name=>name==='./agenda-task-overlay.css'?{}:name==='@/lib/agenda-task-label'?exportsObject:name==='@/lib/agenda-task-layout'?{}:name==='next/link'?{default:()=>null}:require(name));
+ new Function('module','exports','require',code)(module,module.exports,name=>name==='./agenda-task-sheet'?{AgendaTaskSheetProvider:({children})=>children,useAgendaTaskUpdates:tasks=>tasks,AgendaTaskLink:({taskId,prefetch,...props})=>React.createElement('a',props)}:name==='./agenda-task-overlay.css'?{}:name==='@/lib/agenda-task-label'?exportsObject:name==='@/lib/agenda-task-layout'?{}:name==='next/link'?{default:()=>null}:require(name));
  const {AgendaTaskVisibility,AgendaTaskUntimed}=module.exports;
  const render=error=>renderToStaticMarkup(React.createElement(AgendaTaskVisibility,null,React.createElement(AgendaTaskUntimed,{plans:[{untimed:[{title:'[TESTE] Sem horário'}]}],error})));
  assert(!render(false).includes('Sem horário'));assert(!render(false).includes('agenda-task-untimed'));
@@ -45,7 +45,7 @@ test('manual availability conflicts have a discrete visible indicator and access
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');const module={exports:{}};
  const code=ts.transpileModule(fs.readFileSync('app/admin/agenda/agenda-task-overlay.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
  const Link=({prefetch,...props})=>React.createElement('a',props);
- new Function('module','exports','require',code)(module,module.exports,name=>name==='./agenda-task-overlay.css'?{}:name==='@/lib/agenda-task-label'?exportsObject:name==='@/lib/agenda-task-layout'?{}:name==='next/link'?Link:require(name));
+ new Function('module','exports','require',code)(module,module.exports,name=>name==='./agenda-task-sheet'?{AgendaTaskSheetProvider:({children})=>children,useAgendaTaskUpdates:tasks=>tasks,AgendaTaskLink:({taskId,prefetch,...props})=>React.createElement('a',props)}:name==='./agenda-task-overlay.css'?{}:name==='@/lib/agenda-task-label'?exportsObject:name==='@/lib/agenda-task-layout'?{}:name==='next/link'?Link:require(name));
  const {AgendaTaskVisibility,AgendaTaskDayOverlay}=module.exports;
  const base={id:'[TESTE]-manual',key:'manual',day:'2026-12-14',title:'[TESTE] Preparar Reel',emoji:'🎬',category:'Conteúdo',time:'09:15',endTime:'10:00',duration:'45 min',href:'/admin/o-meu-dia/tarefas/test-manual',point:false,rail:true,completed:false,top:720,height:58,visualHeight:58,hitHeight:44,lane:0,availabilityConflict:true};
  const scheduled={...base,id:'[TESTE]-scheduled',key:'scheduled',point:true,time:'18:00',endTime:'',duration:'',href:'/admin/o-meu-dia/tarefas/test-scheduled',availabilityConflict:false};
@@ -57,7 +57,7 @@ test('manual availability conflicts have a discrete visible indicator and access
 test('task visibility never wraps or compresses session geometry and its toggle is inline only',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');const module={exports:{}};
  const code=ts.transpileModule(fs.readFileSync('app/admin/agenda/agenda-task-overlay.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
- new Function('module','exports','require',code)(module,module.exports,name=>name==='./agenda-task-overlay.css'?{}:name==='@/lib/agenda-task-label'?exportsObject:name==='@/lib/agenda-task-layout'?{}:name==='next/link'?()=>null:require(name));
+ new Function('module','exports','require',code)(module,module.exports,name=>name==='./agenda-task-sheet'?{AgendaTaskSheetProvider:({children})=>children,useAgendaTaskUpdates:tasks=>tasks,AgendaTaskLink:({taskId,prefetch,...props})=>React.createElement('a',props)}:name==='./agenda-task-overlay.css'?{}:name==='@/lib/agenda-task-label'?exportsObject:name==='@/lib/agenda-task-layout'?{}:name==='next/link'?()=>null:require(name));
  const {AgendaTaskFrame,AgendaTaskVisibility,AgendaTaskToggle}=module.exports,session=React.createElement('div',{'data-event-block':true,style:{position:'absolute',left:2,right:2,top:100,height:58}},'[TESTE] Session');
  assert.equal(renderToStaticMarkup(React.createElement(AgendaTaskFrame,{columns:3},session)),renderToStaticMarkup(session));
  assert.equal(renderToStaticMarkup(React.createElement(AgendaTaskToggle)), '');

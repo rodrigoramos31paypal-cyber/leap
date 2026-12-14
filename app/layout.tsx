@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
   manifest: "/manifest.json",
   applicationName: "LEAP",
-  other: { "leap-release": "leap-tarefas-agenda-real-20261214-02" },
+  other: { "leap-release": "leap-agenda-assistente-20261214-03" },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

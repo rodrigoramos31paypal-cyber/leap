@@ -9,10 +9,11 @@
 //     semanas;
 //   • remover o bloqueio (este dia / a recorrência inteira).
 // ════════════════════════════════════════════════════════════════
+import {RecordSubmissionModal} from "@/components/record-submission-modal";
+import {validateAgendaInterval} from "@/lib/agenda-form-model";
 import {PrivateBusyBlock} from "./private-block";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, X } from "lucide-react";
 import { useIsViewer } from "@/components/viewer-mode";
 import {
   updateBlockAction,
@@ -21,7 +22,7 @@ import {
   recurringBlockWeekdaysAction,
   deleteBlockAction,
   deleteRecurringBlockAction,
-  skipRecurringDateAction,
+  skipRecurringOccurrenceAction,
   createBusyAction,
   splitBlockAction,
   splitRecurringBlockAction,
@@ -30,27 +31,16 @@ import {
 // 0=Dom … 6=Sáb (convenção day_of_week / Postgres dow).
 const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-// Passos de 15 min (00:00 → 23:45), para permitir horas como 14:45.
-const TIMES = Array.from({ length: 96 }, (_, i) => {
-  const total = i * 15;
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-});
-
 function hhmmLocal(iso: string): string {
   return new Intl.DateTimeFormat("pt-PT", {
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    timeZone: "Europe/Lisbon",
+    hourCycle: "h23",
   }).format(new Date(iso));
 }
 function isoLocal(iso: string): string {
-  const d = new Date(iso);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const da = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${da}`;
+  return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Lisbon",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
 }
 
 export function BusyBlock({
@@ -86,7 +76,7 @@ export function BusyBlock({
   const [freeTo, setFreeTo] = useState("14:00");
   const [reason, setReason] = useState<string>(b.reason ?? "");
   // Para recorrentes: só este dia · dias-da-semana específicos · todos os dias.
-  const [scope, setScope] = useState<"single" | "all" | "weekdays">("all");
+  const [scope, setScope] = useState<"single" | "all" | "weekdays">("single");
   // Dias-da-semana escolhidos no scope "weekdays" (0=Dom … 6=Sáb).
   const [weekdaySel, setWeekdaySel] = useState<Set<number>>(new Set());
 
@@ -126,29 +116,10 @@ export function BusyBlock({
 
   function handleSave() {
     setError(null);
-    if (to <= from) {
-      setError("A hora de fim tem de ser depois do início.");
-      return;
-    }
-    if (hasFree) {
-      if (freeTo <= freeFrom) {
-        setError("A pausa livre: o fim tem de ser depois do início.");
-        return;
-      }
-      if (freeFrom < from || freeTo > to) {
-        setError("A pausa livre tem de estar dentro do intervalo ocupado.");
-        return;
-      }
-      if (freeFrom === from && freeTo === to) {
-        setError("A pausa livre não pode cobrir todo o intervalo.");
-        return;
-      }
-    }
-    if (scope === "weekdays" && weekdaySel.size === 0) {
-      setError("Escolhe pelo menos um dia da semana.");
-      return;
-    }
+    const validation=validateAgendaInterval({date,from,to,freeFrom:hasFree?freeFrom:null,freeTo:hasFree?freeTo:null,weekdays:[...weekdaySel],needsWeekdays:scope==="weekdays"});
+    if(validation){setError(validation);return;}
     startTransition(async () => {
+      try {
       let res: { ok?: true; error?: string } | void;
       if (!isRecurring) {
         const fd = new FormData();
@@ -204,7 +175,9 @@ export function BusyBlock({
         const sk = new FormData();
         sk.set("trainerId", b.trainer_id);
         sk.set("date", date);
-        await skipRecurringDateAction(sk);
+        sk.set("recurringId", b.recurring_id ?? b.id);
+        const skipped = await skipRecurringOccurrenceAction(sk);
+        if(skipped?.error){setError(skipped.error);return;}
         const fd = new FormData();
         fd.set("trainerId", b.trainer_id);
         fd.set("mode", "single");
@@ -224,12 +197,14 @@ export function BusyBlock({
       }
       close();
       router.refresh();
+      } catch { setError("Não foi possível guardar o horário. Tenta novamente."); }
     });
   }
 
   function handleRemove() {
     setError(null);
     startTransition(async () => {
+      try {
       if (!isRecurring) {
         const fd = new FormData();
         fd.set("id", b.id);
@@ -252,10 +227,13 @@ export function BusyBlock({
         const fd = new FormData();
         fd.set("trainerId", b.trainer_id);
         fd.set("date", date);
-        await skipRecurringDateAction(fd);
+        fd.set("recurringId", b.recurring_id ?? b.id);
+        const skipped = await skipRecurringOccurrenceAction(fd);
+        if(skipped?.error){setError(skipped.error);return;}
       }
       close();
       router.refresh();
+      } catch { setError("Não foi possível remover o horário. Tenta novamente."); }
     });
   }
 
@@ -282,35 +260,7 @@ export function BusyBlock({
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) close();
-          }}
-        >
-          <div
-            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-4 text-sm text-ink-900 shadow-xl dark:bg-ink-800"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-1.5 font-display text-base font-bold">
-                <Ban size={15} className="text-red-600" /> Ocupado
-                {isRecurring && (
-                  <span className="rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-red-700">
-                    recorrente
-                  </span>
-                )}
-              </h2>
-              <button
-                type="button"
-                onClick={close}
-                className="rounded p-1 text-ink-500 hover:bg-ink-900/5"
-                aria-label="Fechar"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
+        <RecordSubmissionModal heading={isRecurring?"Editar indisponibilidade recorrente":"Editar indisponibilidade"} closeLabel="Fechar indisponibilidade" variant="task" onClose={close}>
             {isRecurring && (
               <div className="mb-3 inline-flex w-full items-center gap-1 rounded-lg border border-ink-900/10 bg-bone-50 p-1 text-xs dark:border-white/10 dark:bg-ink-900">
                 <button
@@ -399,31 +349,11 @@ export function BusyBlock({
             <div className="mb-3 grid grid-cols-2 gap-3">
               <div className="min-w-0">
                 <label className="label" htmlFor="busy_edit_from">Das</label>
-                <select
-                  id="busy_edit_from"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="input"
-                >
-                  {!TIMES.includes(from) && <option value={from}>{from}</option>}
-                  {TIMES.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                <input id="busy_edit_from" type="time" step="60" value={from} onChange={(e)=>setFrom(e.target.value)} className="input text-base"/>
               </div>
               <div className="min-w-0">
                 <label className="label" htmlFor="busy_edit_to">Até</label>
-                <select
-                  id="busy_edit_to"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="input"
-                >
-                  {!TIMES.includes(to) && <option value={to}>{to}</option>}
-                  {TIMES.slice(1).map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                <input id="busy_edit_to" type="time" step="60" value={to} onChange={(e)=>setTo(e.target.value)} className="input text-base"/>
               </div>
             </div>
 
@@ -447,31 +377,11 @@ export function BusyBlock({
                 <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ink-900/10 pt-3">
                   <div className="min-w-0">
                     <label className="label" htmlFor="busy_free_from">Livre das</label>
-                    <select
-                      id="busy_free_from"
-                      value={freeFrom}
-                      onChange={(e) => setFreeFrom(e.target.value)}
-                      className="input"
-                    >
-                      {!TIMES.includes(freeFrom) && <option value={freeFrom}>{freeFrom}</option>}
-                      {TIMES.map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
+                    <input id="busy_free_from" type="time" step="60" value={freeFrom} onChange={(e)=>setFreeFrom(e.target.value)} className="input text-base"/>
                   </div>
                   <div className="min-w-0">
                     <label className="label" htmlFor="busy_free_to">Até</label>
-                    <select
-                      id="busy_free_to"
-                      value={freeTo}
-                      onChange={(e) => setFreeTo(e.target.value)}
-                      className="input"
-                    >
-                      {!TIMES.includes(freeTo) && <option value={freeTo}>{freeTo}</option>}
-                      {TIMES.slice(1).map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
+                    <input id="busy_free_to" type="time" step="60" value={freeTo} onChange={(e)=>setFreeTo(e.target.value)} className="input text-base"/>
                   </div>
                 </div>
               )}
@@ -489,7 +399,7 @@ export function BusyBlock({
             </div>
 
             {error && (
-              <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200">
                 {error}
               </div>
             )}
@@ -516,8 +426,7 @@ export function BusyBlock({
                 {pending ? "A guardar…" : "Guardar"}
               </button>
             </div>
-          </div>
-        </div>
+        </RecordSubmissionModal>
       )}
     </div>
   );

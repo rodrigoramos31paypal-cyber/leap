@@ -1,3 +1,6 @@
+import {AgendaMonthTasks,AgendaMonthUnavailable} from './agenda-month-content';
+import {agendaHref,shiftAgendaPeriod,validAgendaDay} from '@/lib/agenda-navigation';
+import {lisbonToday} from '@/lib/my-day-model';
 import {loadAgendaTasks,type AgendaTaskRead} from '@/lib/agenda-tasks';
 import {agendaTaskLayout,agendaTaskVisualIntervals,type AgendaOccupiedRect} from '@/lib/agenda-task-layout';
 import type {DayTask} from '@/lib/my-day-model';
@@ -47,7 +50,7 @@ export default async function AdminAgendaPage(props: {
   const searchParams = await props.searchParams;
   const view: View = (["day", "week", "month"].includes(searchParams.view ?? "") ? searchParams.view : "week") as View;
   const dayParam = searchParams.d;
-  const day = dayParam ? new Date(dayParam + "T00:00:00") : new Date();
+  const day = new Date((dayParam&&validAgendaDay(dayParam)?dayParam:lisbonToday()) + "T00:00:00");
   day.setHours(0, 0, 0, 0);
   // Deep-link de notificação: abrir o popover da sessão alvo. Validado
   // como UUID antes de descer aos BookingBlocks para evitar attribute
@@ -159,7 +162,7 @@ export default async function AdminAgendaPage(props: {
     rangeEnd = addDays(rangeStart, 42);
   }
 
-  const ownerTaskOverlay=privateOrganizationEnabled()&&currentProfile?.role==='owner'&&view==='week';
+  const ownerTaskOverlay=privateOrganizationEnabled()&&currentProfile?.role==='owner';
   const taskRead=ownerTaskOverlay?loadAgendaTasks(isoDate(rangeStart),isoDate(addDays(rangeEnd,-1))):null;
   const content = (
     <div className="space-y-3">
@@ -280,7 +283,7 @@ async function CalendarView({
       .in("trainer_id", scope)
       .gte("skip_date", isoDate(rangeStart))
       .lt("skip_date", isoDate(rangeEnd)),
-    view === "week"
+    view !== "month"
       ? (supabase as any)
           .from("trainer_availability")
           .select("day_of_week, start_time, end_time, active")
@@ -482,7 +485,7 @@ async function CalendarView({
   // Horário de trabalho do(s) trainer(s) — determina que horas podem
   // encolher na vista de semana. Só carregado nessa vista.
   const availMap: AvailMap = new Map();
-  if (view === "week") {
+  if (view !== "month") {
     for (const row of (availRows ?? []) as any[]) {
       const dow = Number(row.day_of_week);
       const arr = availMap.get(dow) ?? [];
@@ -491,36 +494,21 @@ async function CalendarView({
     }
   }
 
-  const weekProps={expanded,start:rangeStart,bookings:bookings??[],blocks:allBlocks,reserved:reserved??[],notesMap,clientNotesMap,teamNotesMap,sessionsLeftMap,lastCreditIds,canBook,avail:availMap,focusBookingId,prevHref:`/admin/agenda?view=week&d=${isoDate(stepBack("week",day))}`,nextHref:`/admin/agenda?view=week&d=${isoDate(stepForward("week",day))}`};
+  const weekProps={expanded,selectedDay:isoDate(day),start:rangeStart,bookings:bookings??[],blocks:allBlocks,reserved:reserved??[],notesMap,clientNotesMap,teamNotesMap,sessionsLeftMap,lastCreditIds,canBook,avail:availMap,focusBookingId,prevHref:agendaHref("week",shiftAgendaPeriod(isoDate(day),"week",-1),expanded),nextHref:agendaHref("week",shiftAgendaPeriod(isoDate(day),"week",1),expanded)};
+  const dayProps={day,bookings:bookings??[],blocks:allBlocks,reserved:reserved??[],notesMap,clientNotesMap,teamNotesMap,sessionsLeftMap,lastCreditIds,canBook,avail:availMap,focusBookingId,expanded,prevHref:agendaHref("day",shiftAgendaPeriod(isoDate(day),"day",-1),expanded),nextHref:agendaHref("day",shiftAgendaPeriod(isoDate(day),"day",1),expanded)};
+  const monthProps={gridStart:rangeStart,anchor:day,bookings:bookings??[],blocks:allBlocks,reserved:reserved??[],lastCreditIds,expanded,canBook};
   return (
     <>
       {privateData&&<OverlapInspector bookings={bookings.filter(b=>['booked','confirmed','no_show'].includes(b.status))} blocks={allBlocks} day={isoDate(day)}/>}
-      {view === "day" && (
-        <DayView
-          day={day}
-          bookings={bookings ?? []}
-          blocks={allBlocks}
-          reserved={reserved ?? []}
-          notesMap={notesMap}
-          clientNotesMap={clientNotesMap}
-          teamNotesMap={teamNotesMap}
-          sessionsLeftMap={sessionsLeftMap}
-          lastCreditIds={lastCreditIds}
-          canBook={canBook}
-          avail={availMap}
-          focusBookingId={focusBookingId}
-          prevHref={`/admin/agenda?view=day&d=${isoDate(stepBack("day", day))}`}
-          nextHref={`/admin/agenda?view=day&d=${isoDate(stepForward("day", day))}`}
-        />
-      )}
+      {view === "day" && (taskRead?<Suspense fallback={<DayView {...dayProps}/>}><DayViewWithTasks read={taskRead} viewProps={dayProps}/></Suspense>:<DayView {...dayProps}/>)}
       {view === "week" && (taskRead?<Suspense fallback={<WeekView {...weekProps}/>}><WeekViewWithTasks read={taskRead} viewProps={weekProps}/></Suspense>:<WeekView {...weekProps}/>)}
-      {view === "month" && (
-        <MonthView gridStart={rangeStart} anchor={day} bookings={bookings ?? []} blocks={allBlocks} reserved={reserved ?? []} lastCreditIds={lastCreditIds} />
-      )}
+      {view === "month" && (taskRead?<Suspense fallback={<MonthView {...monthProps}/>}><MonthViewWithTasks read={taskRead} viewProps={monthProps}/></Suspense>:<MonthView {...monthProps}/>)}
     </>
   );
 }
 
+async function DayViewWithTasks({read,viewProps}:{read:Promise<AgendaTaskRead>;viewProps:React.ComponentProps<typeof DayView>}){const tasks=await read;return <DayView {...viewProps} privateTasks={tasks.tasks} taskError={tasks.error}/>;}
+async function MonthViewWithTasks({read,viewProps}:{read:Promise<AgendaTaskRead>;viewProps:React.ComponentProps<typeof MonthView>}){const tasks=await read;return <MonthView {...viewProps} privateTasks={tasks.tasks} taskError={tasks.error}/>;}
 async function WeekViewWithTasks({read,viewProps}:{read:Promise<AgendaTaskRead>;viewProps:React.ComponentProps<typeof WeekView>}){const tasks=await read;return <WeekView {...viewProps} privateTasks={tasks.tasks} taskError={tasks.error}/>;}
 
 function BookingItem({ b, note, isLastCredit = false }: { b: any; note?: { body: string } | null; isLastCredit?: boolean }) {
@@ -611,6 +599,9 @@ function BookingItem({ b, note, isLastCredit = false }: { b: any; note?: { body:
 // SlotClickLayer (abre o BookingDialog para nova marcação). Tudo igual
 // ao que a vista semanal já oferece — pedido explícito do cliente.
 function DayView({
+  privateTasks,
+  taskError = false,
+  expanded = false,
   day,
   bookings,
   blocks,
@@ -626,6 +617,9 @@ function DayView({
   prevHref,
   nextHref,
 }: {
+  privateTasks?: DayTask[];
+  taskError?: boolean;
+  expanded?: boolean;
   day: Date;
   bookings: any[];
   blocks: any[];
@@ -650,7 +644,19 @@ function DayView({
 
   // Mesmo layout de horas com altura variável usado na semana — horas
   // não-marcáveis encolhem, dia de trabalho cabe sem scroll.
-  const layout = buildRowLayout(days, byDay, avail);
+  const layout = buildRowLayout(days, byDay, avail, expanded, privateTasks);
+  const occupied: Record<string, AgendaOccupiedRect[]> = {
+    [isoDate(day)]: [
+      ...dayBookings.map((event: any) => ({ event, id: 'b:' + event.id })),
+      ...dayReserved.map((event: any) => ({ event, id: 'r:' + event.series_id })),
+      ...dayBlocks.filter((event: any) => event.private_detail?.kind === 'personal').map((event: any) => ({ event, id: 'x:' + event.id })),
+    ].flatMap(({ event, id }) => {
+      const end = event.ends_at ?? new Date(Date.parse(event.starts_at) + 3600000).toISOString();
+      const position = clampPosition(layout, new Date(event.starts_at), new Date(end));
+      return position ? [{ id, ...position, starts_at: event.starts_at, ends_at: end, availability: !event.status || ['booked','confirmed'].includes(event.status) }] : [];
+    }),
+  };
+  const taskPlans = privateTasks ? agendaTaskLayout(privateTasks, [isoDate(day)], layout, occupied) : [];
   const hours = Array.from({ length: TOTAL_HOURS }, (_, i) => HOUR_START + i);
 
   const todayHM = localHM(today);
@@ -676,6 +682,7 @@ function DayView({
                 label={monthRangeLabel(day, day)}
                 anchorIso={isoDate(day)}
                 view="day"
+                expanded={expanded}
                 prevHref={prevHref}
                 nextHref={nextHref}
               />
@@ -695,6 +702,7 @@ function DayView({
               </div>
             </div>
 
+            {privateTasks && <AgendaTaskUntimed plans={taskPlans} error={taskError}/>}
             {/* Time grid */}
             <div
               className="grid"
@@ -916,12 +924,13 @@ function DayView({
                     );
                   });
                 })()}
+                {taskPlans[0] && <AgendaTaskDayOverlay plan={taskPlans[0]} sourceTasks={privateTasks} axis={layout} occupied={occupied}/>}
               </div>
             </div>
           </div>
         </div>
       </div>
-      <AgendaScrollTo7am anchor={days.map(isoDate).join()} top={agendaInitialTop(layout,days,byDay,avail)} />
+      <AgendaScrollTo7am view="day" axis={layout} anchor={days.map(isoDate).join()} top={agendaInitialTop(layout,days,byDay,avail)} />
     </WeekSwipeNav>
   );
 }
@@ -1225,6 +1234,7 @@ function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: Avai
 
 function WeekView({
   expanded=false,
+  selectedDay,
   privateTasks,
   taskError=false,
   start,
@@ -1242,6 +1252,7 @@ function WeekView({
   prevHref,
   nextHref,
 }: {
+  selectedDay?:string;
   start: Date;
   bookings: any[];
   blocks: any[];
@@ -1272,7 +1283,7 @@ function WeekView({
   // sessões encolhem para uma faixa fina → cabem mais horas no ecrã.
   const layout = buildRowLayout(days, byDay, avail,expanded,privateTasks);
   const occupied:Record<string,AgendaOccupiedRect[]>={};
-  for(const d of days){const bucket=byDay.get(dayKey(d))??EMPTY_DAY;occupied[isoDate(d)]=[...bucket.bookings.map((event:any)=>({event,id:'b:'+event.id})),...bucket.reserved.map((event:any)=>({event,id:'r:'+event.series_id})),...groupGenericBlocks(bucket.blocks).filter((event:any)=>event.private_detail?.kind==='personal').map((event:any)=>({event,id:'x:'+event.id}))].flatMap(({event,id})=>{const end=event.ends_at??new Date(Date.parse(event.starts_at)+3600000).toISOString();const position=clampPosition(layout,new Date(event.starts_at),new Date(end));return position?[{id,...position,starts_at:event.starts_at,ends_at:end}]:[]});}
+  for(const d of days){const bucket=byDay.get(dayKey(d))??EMPTY_DAY;occupied[isoDate(d)]=[...bucket.bookings.map((event:any)=>({event,id:'b:'+event.id})),...bucket.reserved.map((event:any)=>({event,id:'r:'+event.series_id})),...groupGenericBlocks(bucket.blocks).filter((event:any)=>event.private_detail?.kind==='personal').map((event:any)=>({event,id:'x:'+event.id}))].flatMap(({event,id})=>{const end=event.ends_at??new Date(Date.parse(event.starts_at)+3600000).toISOString();const position=clampPosition(layout,new Date(event.starts_at),new Date(end));return position?[{id,...position,starts_at:event.starts_at,ends_at:end,availability:!event.status||['booked','confirmed'].includes(event.status)}]:[]});}
   const taskPlans=privateTasks?agendaTaskLayout(privateTasks,days.map(isoDate),layout,occupied):[];
   const hours = Array.from({ length: TOTAL_HOURS }, (_, i) => HOUR_START + i);
 
@@ -1313,8 +1324,8 @@ function WeekView({
           <div className="sticky top-0 z-30 bg-bone-50">
             <MonthPicker
               label={monthLabel}
-              anchorIso={isoDate(days[3])}
-              view="week"
+              anchorIso={selectedDay??isoDate(start)}
+              view="week" expanded={expanded}
               prevHref={prevHref}
               nextHref={nextHref}
             />
@@ -1597,7 +1608,7 @@ function WeekView({
                     );
                   });
                 })()}
-                {taskPlan&&<AgendaTaskDayOverlay plan={taskPlan}/>}
+                {taskPlan&&<AgendaTaskDayOverlay plan={taskPlan} sourceTasks={privateTasks} axis={layout} occupied={occupied}/>}
               </div>
             );
           })}
@@ -1606,105 +1617,63 @@ function WeekView({
       </div>
     </div>
     {/* Posiciona o scroll interno na 1ª hora útil ao montar a vista. */}
-    <AgendaScrollTo7am top={agendaInitialTop(layout,days,byDay,avail)} />
+    <AgendaScrollTo7am view="week" axis={layout} anchor={days.map(isoDate).join()} top={agendaInitialTop(layout,days,byDay,avail)} />
     </WeekSwipeNav>
   );
 }
 
 
-function MonthView({ gridStart, anchor, bookings, blocks, reserved, lastCreditIds }: { gridStart: Date; anchor: Date; bookings: any[]; blocks: any[]; reserved: any[]; lastCreditIds: Set<string> }) {
+function MonthView({ gridStart, anchor, bookings, blocks, reserved, lastCreditIds, privateTasks, taskError = false, expanded = false, canBook = false }: { gridStart: Date; anchor: Date; bookings: any[]; blocks: any[]; reserved: any[]; lastCreditIds: Set<string>; privateTasks?: DayTask[]; taskError?: boolean; expanded?: boolean; canBook?: boolean }) {
   const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
-  const byDay = bucketByDay(bookings, blocks, reserved); // PERF (#5): 1 passagem
+  const byDay = bucketByDay(bookings, blocks, reserved);
   const currentMonth = anchor.getMonth();
   return (
-    <div className="card overflow-hidden p-2">
-      <div className="mb-2 text-center font-display text-sm font-semibold capitalize text-ink-700">
-        {monthRangeLabel(anchor, anchor)}
+    <div data-agenda-month className="card overflow-hidden p-2">
+      <MonthPicker label={monthRangeLabel(anchor, anchor)} anchorIso={isoDate(anchor)} view="month" expanded={expanded}
+        prevHref={agendaHref('month', shiftAgendaPeriod(isoDate(anchor), 'month', -1), expanded)}
+        nextHref={agendaHref('month', shiftAgendaPeriod(isoDate(anchor), 'month', 1), expanded)}/>
+      {privateTasks && <AgendaTaskUntimed plans={[]} error={taskError}/>}
+      <div className="my-2 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-ink-500">
+        {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(label => <div key={label}>{label}</div>)}
       </div>
-      <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-ink-500">
-        {["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map((d) => <div key={d}>{d}</div>)}
-      </div>
-      <div className="grid grid-cols-7 gap-1">
-        {days.map((d) => {
-          const isCurrent = d.getMonth() === currentMonth;
-          const { bookings: dayBookings, blocks: dayBlocks, reserved: dayReserved } =
-            isCurrent ? (byDay.get(dayKey(d)) ?? EMPTY_DAY) : EMPTY_DAY;
-          const isToday = sameDay(d, new Date());
-
-          // Out-of-month days: heavily muted, non-interactive, no events.
-          if (!isCurrent) {
-            return (
-              <div
-                key={d.toISOString()}
-                aria-hidden
-                className="min-h-[78px] rounded-md border border-transparent bg-bone-50/40 p-1.5 text-left text-xs opacity-40 dark:bg-white/[0.02]"
-              >
-                <div className="text-[10px] font-semibold text-ink-400">{d.getDate()}</div>
-              </div>
-            );
-          }
-
+      <div data-month-grid className="grid grid-cols-7 gap-1">
+        {days.map(date => {
+          const dayIso = isoDate(date);
+          const inMonth = date.getMonth() === currentMonth;
+          const { bookings: dayBookings, blocks: dayBlocks, reserved: dayReserved } = byDay.get(dayKey(date)) ?? EMPTY_DAY;
+          const personal = dayBlocks.filter(block => block.private_detail?.kind === 'personal');
+          const generic = dayBlocks.filter(block => block.private_detail?.kind !== 'personal');
+          const today = sameDay(date, new Date());
+          const selected = sameDay(date, anchor);
+          const dayHref = agendaHref('day', dayIso, expanded);
           return (
-            <Link
-              key={d.toISOString()}
-              href={`/admin/agenda?view=day&d=${isoDate(d)}`}
-              className={`min-h-[78px] overflow-hidden rounded-md border bg-white border-ink-900/10 p-1.5 text-left text-xs hover:bg-ink-900/5 ${
-                isToday ? "ring-2 ring-gold-400" : ""
-              }`}
-            >
-              <div className="text-[10px] font-semibold">{d.getDate()}</div>
-              <div className="mt-1 space-y-0.5">
-                {dayBookings.slice(0, 3).map((b) => (
-                  <div
-                    key={b.id}
-                    className={`truncate whitespace-nowrap rounded bg-gold-50 px-0.5 py-0.5 text-[9px] leading-tight text-ink-900 tabular-nums sm:px-1 sm:text-[10px] ${
-                      lastCreditIds.has(b.id) ? "ring-1 ring-inset ring-red-500" : ""
-                    }`}
-                  >
-                    {lastCreditIds.has(b.id) && (
-                      <span className="mr-0.5 inline-block h-1.5 w-1.5 rounded-full bg-red-500 align-middle" />
-                    )}
-                    <span>{formatTime(b.starts_at)}</span>
-                    <span className="hidden sm:inline">
-                      {" "}
-                      {b.partner_profiles?.full_name ? (
-                        <>
-                          <strong>{(b as any).partner2_profiles?.full_name || b.session_type === "tripla" ? "Trio" : "Duo"}</strong>
-                          {" "}
-                          {shortName(b.profiles?.full_name)}
-                          {" "}
-                          {shortName(b.partner_profiles.full_name)}
-                          {(b as any).partner2_profiles?.full_name
-                            ? ` ${shortName((b as any).partner2_profiles.full_name)}`
-                            : ""}
-                        </>
-                      ) : (
-                        shortName(b.profiles?.full_name)
-                      )}
-                    </span>
-                  </div>
-                ))}
-                {dayBookings.length > 3 && (
-                  <div className="text-[9px] leading-tight text-ink-500 sm:text-[10px]">+{dayBookings.length - 3}</div>
-                )}
-                {dayBlocks.length > 0 && (
-                  <div className="truncate whitespace-nowrap rounded bg-red-50 px-0.5 py-0.5 text-[9px] leading-tight text-red-700 sm:px-1 sm:text-[10px]">
-                    <span className="sm:hidden">{dayBlocks.length}× ind.</span>
-                    <span className="hidden sm:inline">
-                      {dayBlocks.length} bloqueio{dayBlocks.length > 1 ? "s" : ""}
-                    </span>
-                  </div>
-                )}
-                {dayReserved.length > 0 && (
-                  <div className="truncate whitespace-nowrap rounded border border-dashed border-ink-900/20 bg-bone-100 px-0.5 py-0.5 text-[9px] leading-tight text-ink-600 sm:px-1 sm:text-[10px]">
-                    <span className="sm:hidden">{dayReserved.length}× res.</span>
-                    <span className="hidden sm:inline">
-                      {dayReserved.length} reservado{dayReserved.length > 1 ? "s" : ""}
-                    </span>
-                  </div>
-                )}
+            <div key={dayIso} data-month-day={dayIso}
+              className={'relative min-h-[112px] min-w-0 overflow-hidden rounded-md border border-ink-900/10 bg-white p-1 text-left text-xs dark:border-white/10 dark:bg-ink-800 ' + (today ? 'ring-2 ring-gold-400 ' : '') + (!inMonth ? 'opacity-50' : '')}>
+              <Link href={dayHref} scroll={false} aria-label={`Abrir dia ${dayIso}`} aria-current={selected ? 'date' : undefined}
+                className={'relative z-10 flex min-h-7 items-center rounded-sm px-0.5 text-[10px] font-semibold ' + (today ? 'text-gold-700 dark:text-gold-300' : '')}>{date.getDate()}</Link>
+              <div className="relative z-10 space-y-0.5">
+                {dayBookings.slice(0, 3).map(booking => {
+                  const group = booking.partner_profiles?.full_name || booking.session_type === 'dupla' || booking.session_type === 'tripla';
+                  const color = booking.status === 'cancelled' || booking.status === 'no_show' ? 'bg-[#e98585] text-[#3a0d0d]' : booking.status === 'booked' ? 'bg-gold-50 text-ink-900' : group ? 'bg-[#69abe6] text-[#0a2b48]' : 'bg-[#57c093] text-[#06301e]';
+                  return <Link key={booking.id} href={dayHref + '&booking=' + encodeURIComponent(booking.id)} scroll={false}
+                    aria-label={`${formatTime(booking.starts_at)} · ${booking.profiles?.full_name ?? 'Sessão PT'} · ${dayIso}`}
+                    className={'block min-h-5 truncate whitespace-nowrap rounded px-0.5 py-0.5 text-[9px] leading-tight tabular-nums sm:px-1 sm:text-[10px] ' + color + (lastCreditIds.has(booking.id) ? ' ring-1 ring-inset ring-red-500' : '')}>
+                    {lastCreditIds.has(booking.id) && <span className="mr-0.5 inline-block h-1.5 w-1.5 rounded-full bg-red-500 align-middle"/>}
+                    <time>{formatTime(booking.starts_at)}</time>
+                    <span className="hidden sm:inline"> {group ? (booking.session_type === 'tripla' || booking.partner2_profiles?.full_name ? 'Trio ' : 'Duo ') : ''}{shortName(booking.profiles?.full_name)}</span>
+                  </Link>;
+                })}
+                {dayBookings.length > 3 && <Link href={dayHref} scroll={false} className="block min-h-5 text-[9px] text-ink-500" aria-label={`Ver as ${dayBookings.length} sessões de ${dayIso}`}>+{dayBookings.length - 3} sessões</Link>}
+                {personal.slice(0, 2).map(block => <Link key={block.id} href={dayHref} scroll={false}
+                  className="block min-h-5 truncate rounded border-l-2 px-0.5 py-0.5 text-[9px] leading-tight"
+                  style={{ borderColor: block.private_category?.color ?? '#b393ce', backgroundColor: (block.private_category?.color ?? '#b393ce') + '26' }}
+                  title={block.private_detail.title}>{block.private_detail.title}</Link>)}
+                {personal.length > 2 && <Link href={dayHref} scroll={false} className="block min-h-5 text-[9px] text-ink-500">+{personal.length - 2} compromissos</Link>}
+                {privateTasks && <AgendaMonthTasks tasks={privateTasks} day={dayIso}/>}
+                {dayReserved.length > 0 && <Link href={dayHref} scroll={false} className="block min-h-5 truncate rounded border border-dashed border-ink-900/20 px-0.5 text-[9px] text-ink-500 dark:border-white/20">Reservado</Link>}
               </div>
-            </Link>
+              <AgendaMonthUnavailable blocks={generic} day={dayIso} canEdit={canBook} expanded={expanded}/>
+            </div>
           );
         })}
       </div>

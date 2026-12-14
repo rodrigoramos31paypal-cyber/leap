@@ -4,8 +4,9 @@ export type TaskChecklistItem={id:string;text:string;checked:boolean};
 export type TaskResource={id:string;label:string;url?:string;kind:'link'|'material'|'reference';description?:string};
 export type TaskProvenance={kind:'manual'|'assistant'|'import';source?:string;reference?:string};
 export type TaskExecutionMode='manual'|'scheduled';
-export type TaskDetails={planned_start:string|null;planned_end:string|null;duration_min:number|null;execution_mode:TaskExecutionMode;scheduled_times:string[];deadline_time:string|null;emoji:string;category:string;category_id:string|null;objective:string;instructions:string;location:string;assistant_notes:string;checklist:TaskChecklistItem[];resources:TaskResource[];provenance?:TaskProvenance|null};
+export type TaskDetails={planned_start:string|null;planned_end:string|null;duration_min:number|null;execution_mode:TaskExecutionMode;scheduled_times:string[];deadline_time:string|null;emoji:string;category:string;category_id:string|null;objective:string;instructions:string;location:string;assistant_notes:string;checklist:TaskChecklistItem[];resources:TaskResource[];depends_on:string[];provenance?:TaskProvenance|null};
 export const MAX_TASK_SCHEDULED_TIMES=12;
+export const MAX_TASK_DEPENDENCIES=20;
 export const TASK_DETAILS_LIMITS={objective:2000,instructions:12000,location:240,assistant_notes:12000,category:80,emoji:16,checklist:50,checklist_text:500,resources:30,resource_label:160,resource_url:2048,resource_description:2000,json_bytes:65536} as const;
 const TIME=/^([01]\d|2[0-3]):[0-5]\d$/,ID=/^[A-Za-z0-9_-]{1,80}$/,UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const isObject=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -27,6 +28,7 @@ export function normalizeTaskDetails(value:unknown):TaskDetails{
  return {planned_start,planned_end:deriveTaskPlannedEnd(planned_start,duration_min),duration_min,execution_mode,scheduled_times,deadline_time:validTime(d.deadline_time)?d.deadline_time:null,
   emoji:text(d.emoji,16),category:text(d.category,80),category_id:typeof d.category_id==='string'&&UUID.test(d.category_id)?d.category_id:null,
   objective:text(d.objective,2000),instructions:text(d.instructions,12000),location:text(d.location,240),assistant_notes:text(d.assistant_notes,12000),
+  depends_on:Array.isArray(d.depends_on)?Array.from(new Set(d.depends_on.filter((id):id is string=>typeof id==='string'&&UUID.test(id)).map(id=>id.toLowerCase()))).slice(0,MAX_TASK_DEPENDENCIES):[],
   checklist:(Array.isArray(d.checklist)?d.checklist:[]).filter(isObject).slice(0,50).map(i=>({id:text(i.id,80),text:text(i.text,500),checked:i.checked===true})),
   resources:(Array.isArray(d.resources)?d.resources:[]).filter(isObject).slice(0,30).map(r=>({id:text(r.id,80),label:text(r.label,160),kind:['link','material','reference'].includes(String(r.kind))?r.kind as TaskResource['kind']:'reference',...(validTaskResourceUrl(r.url)?{url:r.url}:{}),...(typeof r.description==='string'?{description:text(r.description,2000)}:{})})),
   provenance:isObject(d.provenance)&&['manual','assistant','import'].includes(String(d.provenance.kind))?{kind:d.provenance.kind as TaskProvenance['kind'],...(typeof d.provenance.source==='string'?{source:text(d.provenance.source,160)}:{}),...(typeof d.provenance.reference==='string'?{reference:text(d.provenance.reference,2000)}:{})}:null};
@@ -37,7 +39,7 @@ export const normaliseTaskDetails=normalizeTaskDetails;
 export function taskSummaryDetails(value:unknown){
  const raw=isObject(value)?value:{};
  const d=normalizeTaskDetails({planned_start:raw.planned_start,duration_min:raw.duration_min,execution_mode:raw.execution_mode,scheduled_times:raw.scheduled_times,deadline_time:raw.deadline_time,emoji:raw.emoji,category:raw.category,category_id:raw.category_id,provenance:raw.provenance});
- return {planned_start:d.planned_start,planned_end:d.planned_end,duration_min:d.duration_min,execution_mode:d.execution_mode,scheduled_times:d.scheduled_times,deadline_time:d.deadline_time,emoji:d.emoji,category:d.category,category_id:d.category_id,provenance:d.provenance?{kind:d.provenance.kind,...(d.provenance.source?{source:d.provenance.source}:{})}:null};
+ return {planned_start:d.planned_start,planned_end:d.planned_end,duration_min:d.duration_min,execution_mode:d.execution_mode,scheduled_times:d.scheduled_times,deadline_time:d.deadline_time,emoji:d.emoji,category:d.category,category_id:d.category_id,...(raw.depends_on!==undefined?{depends_on:normalizeTaskDetails({depends_on:raw.depends_on}).depends_on}:{}),provenance:d.provenance?{kind:d.provenance.kind,...(d.provenance.source?{source:d.provenance.source}:{})}:null};
 }
 
 /** Invalid input is rejected before normalization, never silently saved after truncation. */
@@ -45,7 +47,7 @@ export function validateTaskDetails(value:unknown):string|null{
  const invalid='Confirma os detalhes da tarefa.';
  if(!isObject(value))return invalid;
  try{if(new TextEncoder().encode(JSON.stringify(value)).length>65536)return invalid;}catch{return invalid;}
- const allowed=['planned_start','planned_end','duration_min','execution_mode','scheduled_times','deadline_time','emoji','category','category_id','objective','instructions','location','assistant_notes','checklist','resources','provenance'];
+ const allowed=['planned_start','planned_end','duration_min','execution_mode','scheduled_times','deadline_time','emoji','category','category_id','objective','instructions','location','assistant_notes','checklist','resources','depends_on','provenance'];
  if(Object.keys(value).some(k=>!allowed.includes(k)))return invalid;
  for(const [key,max] of Object.entries({emoji:16,category:80,objective:2000,instructions:12000,location:240,assistant_notes:12000}))if(key in value&&(typeof value[key]!=='string'||Array.from(value[key] as string).length>max))return invalid;
  if(value.planned_start!=null&&(typeof value.planned_start!=='string'||!TIME.test(value.planned_start)))return invalid;
@@ -58,6 +60,7 @@ export function validateTaskDetails(value:unknown):string|null{
  if((value.execution_mode==='scheduled'||times.length>1)&&(value.duration_min!=null||value.planned_end!=null))return invalid;
  if(value.planned_end!=null&&value.planned_end!==deriveTaskPlannedEnd(start,value.duration_min))return invalid;
  if(value.category_id!=null&&(typeof value.category_id!=='string'||!UUID.test(value.category_id)))return invalid;
+ if(value.depends_on!==undefined&&(!Array.isArray(value.depends_on)||value.depends_on.length>MAX_TASK_DEPENDENCIES||value.depends_on.some(id=>typeof id!=='string'||!UUID.test(id))||new Set((value.depends_on as string[]).map(id=>id.toLowerCase())).size!==value.depends_on.length))return 'Confirma as tarefas relacionadas.';
  for(const key of ['checklist','resources'])if(key in value&&!Array.isArray(value[key]))return invalid;
  if(Array.isArray(value.checklist)){
   if(value.checklist.length>50)return invalid;const ids=new Set<string>();

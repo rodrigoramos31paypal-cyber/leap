@@ -1337,22 +1337,41 @@ export async function updateRecurringWeekdaysAction(
 }
 
 // Limpa a recorrência só num dia concreto (cria um "skip" para a data).
-export async function skipRecurringDateAction(formData: FormData) {
-  await requireStaff(); // S-10
+async function applyRecurringDateSkip(formData: FormData, requiresRecurringId=false): Promise<{ok?:true;error?:string}> {
+  await requireStaff();
   const trainerId = String(formData.get("trainerId") ?? "");
   const date = String(formData.get("date") ?? "");
-  if (!trainerId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const recurringId = String(formData.get("recurringId") ?? "");
+  if(requiresRecurringId&&!recurringId)return {error:"Indica a regra desta ocorrência."};
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T12:00:00Z") : null;
+  if (!trainerId || !parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) return {error:"Indica um dia válido."};
+  if (recurringId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(recurringId)) return {error:"Regra inválida."};
   const accessible = await getAccessibleTrainerIds();
   if (!accessible.includes(trainerId)) {
     await setFlash("Sem permissão", "error");
-    return;
+    return {error:"Sem permissão para este trainer."};
   }
   const supabase = await createClient();
-  await (supabase as any)
-    .from("trainer_recurring_block_skips")
-    .insert({ trainer_id: trainerId, skip_date: date });
-  await setFlash("Recorrência limpa neste dia");
+  if (recurringId) {
+    const {data:rule,error:ruleError}=await (supabase as any).from("trainer_recurring_blocks").select("id,day_of_week").eq("id",recurringId).eq("trainer_id",trainerId).maybeSingle();
+    if(ruleError||!rule||Number(rule.day_of_week)!==parsedDate.getUTCDay())return {error:"A ocorrência não pertence a esta regra e dia."};
+  }
+  const {error}=await (supabase as any).from("trainer_recurring_block_skips").insert({trainer_id:trainerId,skip_date:date,...(recurringId?{recurring_id:recurringId}:{})});
+  if(error&&error.code!=="23505")return {error:"Não foi possível suspender a ocorrência. Tenta novamente."};
+  await setFlash(recurringId?"Ocorrência suspensa neste dia":"Recorrência limpa neste dia");
   revalidateAvailabilityViews();
+  return {ok:true};
+}
+
+// Keep the existing <form action> contract (Promise<void>) for explicit day-wide skips.
+export async function skipRecurringDateAction(formData: FormData): Promise<void> {
+  const result=await applyRecurringDateSkip(formData);
+  if(result.error)await setFlash(result.error,"error");
+}
+
+// Checked result for the individual-occurrence editor; it may never broaden to the full day.
+export async function skipRecurringOccurrenceAction(formData: FormData): Promise<{ok?:true;error?:string}> {
+  return applyRecurringDateSkip(formData,true);
 }
 
 

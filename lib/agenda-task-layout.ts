@@ -2,7 +2,7 @@ import {taskPresentation,taskDetailHref} from './task-presentation';
 import {lisbonInstant,shiftDay,type DayTask} from './my-day-model';
 import {taskPlannedOccurrences,type TaskExecutionMode} from './task-details-model';
 export type AgendaTaskAxis={stopsMin:number[];stopsY:number[]};
-export type AgendaOccupiedRect={id:string;top:number;height:number;starts_at?:string;ends_at?:string};
+export type AgendaOccupiedRect={id:string;top:number;height:number;starts_at?:string;ends_at?:string;availability?:boolean};
 export type AgendaTaskPlacement={id:string;key:string;day:string;title:string;emoji:string;category:string;time:string;endTime:string;duration:string;href:string;point:boolean;completed:boolean;top:number;height:number;visualHeight:number;hitHeight:number;rail:boolean;lane:number;reservedColumns:number;introClearance:number;availabilityConflict:boolean;executionMode:TaskExecutionMode;starts_at:string;ends_at:string};
 export type AgendaTaskDay={day:string;timed:AgendaTaskPlacement[];untimed:AgendaTaskPlacement[];eventColumns:Record<string,number>;lanes:number};
 export function agendaTaskY(axis:AgendaTaskAxis,minute:number){const xs=axis.stopsMin,ys=axis.stopsY;if(!xs.length)return 0;let i=0;while(i<xs.length-2&&xs[i+1]<minute)i++;const span=xs[i+1]-xs[i];return ys[i]+(span?(Math.max(xs[0],Math.min(xs.at(-1)!,minute))-xs[i])/span*(ys[i+1]-ys[i]):0);}
@@ -34,7 +34,7 @@ export function agendaTaskLayout(tasks:DayTask[],days:string[],axis:AgendaTaskAx
   timed.sort((a,b)=>a.top-b.top||a.key.localeCompare(b.key));
   const events=occupied[day]??[];
   for(const task of timed){
-   task.availabilityConflict=task.executionMode==='manual'&&events.some(event=>eventOverlap(task,event));
+   task.availabilityConflict=!task.completed&&task.executionMode==='manual'&&events.some(event=>event.availability!==false&&eventOverlap(task,event));
    // The visible 18px point face may need a rail; its larger touch target never creates one.
    task.rail=events.some(event=>eventOverlap(task,event)||(task.point&&visualEventOverlap(task,event)))||timed.some(other=>other!==task&&(overlaps(taskRange(task),taskRange(other))||(task.point&&overlaps(pixels(task),pixels(other)))));
   }
@@ -58,9 +58,9 @@ export type AgendaBadgeRect={left:number;top:number;width:number;height:number};
 export type AgendaBadgePosition={left:number;top:number;edge:'left'|'right';visible:boolean};
 /** Small edge tabs avoid the actual glyphs, without changing any booking rectangle. */
 export function agendaTaskBadgePosition(width:number,height:number,anchor:number,text:AgendaBadgeRect[],placed:AgendaBadgeRect[]=[]):AgendaBadgePosition{
- const badgeWidth=14,badgeHeight=16;
+ const badgeWidth=22,badgeHeight=24;
  const blocked=(candidate:AgendaBadgeRect)=>[...text,...placed].some(rect=>candidate.left<rect.left+rect.width+1&&candidate.left+candidate.width>rect.left-1&&candidate.top<rect.top+rect.height+1&&candidate.top+candidate.height>rect.top-1);
- for(let delta=0;delta<=28;delta+=2)for(const offset of delta?[delta,-delta]:[0])for(const edge of ['right','left'] as const){
+ for(let delta=0;delta<=44;delta+=2)for(const offset of delta?[delta,-delta]:[0])for(const edge of ['right','left'] as const){
   const candidate={left:edge==='right'?Math.max(0,width-badgeWidth):0,top:anchor+offset,width:badgeWidth,height:badgeHeight};
   if(candidate.top>=0&&candidate.top+badgeHeight<=height&&!blocked(candidate))return {left:candidate.left,top:candidate.top,edge,visible:true};
  }

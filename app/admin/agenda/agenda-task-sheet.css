@@ -1,0 +1,5 @@
+@keyframes leap-task-sheet-enter{from{transform:translateY(45%);opacity:.2}to{transform:translateY(0);opacity:1}}
+.leap-task-bottom-sheet{animation:leap-task-sheet-enter .22s ease-out;isolation:isolate}
+.leap-task-bottom-sheet [data-modal-scroll]{-webkit-overflow-scrolling:touch;scroll-padding-bottom:28px;scroll-padding-top:12px;overflow-anchor:none}
+.leap-task-bottom-sheet input,.leap-task-bottom-sheet textarea{scroll-margin-block:14px}
+@media(prefers-reduced-motion:reduce){.leap-task-bottom-sheet{animation:none}}

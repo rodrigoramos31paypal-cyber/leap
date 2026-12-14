@@ -5,8 +5,9 @@ import {privateOrganizationEnabled} from '@/lib/private-organization';
 import {normalizeTaskDetails,type TaskDetails} from '@/lib/task-details-model';
 import type {DayTask} from '@/lib/my-day-model';
 import type {WorkspaceItem} from '@/lib/workspace-model';
+import type {TaskDependencyTask} from '@/lib/task-dependencies';
 
-export type TaskDetailsRecord={task:DayTask & {details:TaskDetails};details:TaskDetails;categories:{id:string;name:string;color:string}[];areas:WorkspaceItem[];projects:WorkspaceItem[];goals:WorkspaceItem[];project_id:string|null;goal_id:string|null};
+export type TaskDetailsRecord={task:DayTask & {details:TaskDetails};details:TaskDetails;categories:{id:string;name:string;color:string}[];areas:WorkspaceItem[];projects:WorkspaceItem[];goals:WorkspaceItem[];project_id:string|null;goal_id:string|null;related_tasks?:TaskDependencyTask[]};
 export async function loadTaskDetails(id:string):Promise<TaskDetailsRecord|null>{
  await requireOwner();
  if(!privateOrganizationEnabled())throw new Error('Área temporariamente desativada.');
@@ -15,5 +16,5 @@ export async function loadTaskDetails(id:string):Promise<TaskDetailsRecord|null>
  if(error)throw new Error('Não foi possível carregar a tarefa privada.');
  if(!data?.task)return null;
  const details=normalizeTaskDetails(data.task.details);
- return {task:{...data.task,details},details,categories:data.categories??[],areas:data.areas??[],projects:data.projects??[],goals:data.goals??[],project_id:data.project_id??null,goal_id:data.goal_id??null};
+ return {task:{...data.task,details},details,categories:data.categories??[],areas:data.areas??[],projects:data.projects??[],goals:data.goals??[],project_id:data.project_id??null,goal_id:data.goal_id??null,related_tasks:data.related_tasks??[]};
 }

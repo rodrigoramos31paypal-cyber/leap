@@ -11,9 +11,13 @@
 // - O trainer escolhe se desconta 1 sessão do saldo do cliente ou se a
 //   marca como sessão grátis.
 // ════════════════════════════════════════════════════════════════
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, CalendarPlus, Megaphone, Package, Repeat, Search, UserPlus, X } from "lucide-react";
+import { Ban, CalendarPlus, Megaphone, Package, Repeat, Search, UserPlus } from "lucide-react";
+import { AgendaFormSelect } from "@/components/agenda-form-select";
+import { RecordSubmissionModal } from "@/components/record-submission-modal";
+import { agendaMinute, selectedAgendaInterval, validateAgendaInterval } from "@/lib/agenda-form-model";
+import { lisbonInstant, validDay } from "@/lib/my-day-model";
 import { eur } from "@/lib/utils";
 import { searchClientsAction, type ClientHit } from "@/app/admin/clientes/search-action";
 import { createAgendaBookingAction, createBusyAction, getBookingClientHintsAction } from "./actions";
@@ -24,24 +28,7 @@ type PackLite = { id: string; name: string; sessions: number; price_cents: numbe
 // Máximo de semanas para uma marcação recorrente do admin.
 const MAX_RECURRING_WEEKS = 12;
 
-// Horas do seletor de sessão: DIA INTEIRO (00:00 → 23:45), passos de 15 min.
-// O admin pode marcar a qualquer hora, incluindo fora do horário de abertura
-// definido nas Regras (esse horário limita só os clientes). Reutiliza a mesma
-// grelha do separador "Ocupado" (BUSY_TIMES).
-const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
-  const total = i * 15;
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}); // 00:00 → 23:45
-
-// Horas 00:00 → 23:45 (separador "Ocupado", que cobre o dia todo), passos de 15 min.
-const BUSY_TIMES = Array.from({ length: 96 }, (_, i) => {
-  const total = i * 15;
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-});
+// Time inputs preserve the exact selected minute without a native option menu.
 
 // 0 = domingo … 6 = sábado (convenção de trainer_availability / Postgres dow).
 const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -175,22 +162,18 @@ export function BookingDialog({
   // Abrir a partir de clique num horário da grelha (SlotClickLayer)
   useEffect(() => {
     function onNewBooking(e: Event) {
-      const detail = (e as CustomEvent).detail as { date?: string; time?: string };
+      const detail = (e as CustomEvent).detail as { date?: string; time?: string; endTime?: string };
       reset();
-      if (detail?.date) {
+      if (validDay(detail?.date)) {
         setDate(detail.date);
         setBusyDateFrom(detail.date);
         setBusyDateTo(detail.date);
         setBusyWeekdays(new Set([weekdayOf(detail.date)]));
       }
-      if (detail?.time) {
+      if (detail?.time && agendaMinute(detail.time) !== null) {
         setTime(detail.time);
-        const slot = BUSY_TIMES.indexOf(detail.time);
-        if (slot >= 0 && slot < BUSY_TIMES.length - 1) {
-          setBusyFrom(detail.time);
-          const durationSlots = Math.max(1, Math.round(defaultDuration / 15));
-          setBusyTo(BUSY_TIMES[Math.min(slot + durationSlots, BUSY_TIMES.length - 1)]);
-        }
+        const interval = selectedAgendaInterval(detail.time, defaultDuration, detail.endTime);
+        if (interval) { setBusyFrom(interval.from); setBusyTo(interval.to); }
       }
       setOpen(true);
     }
@@ -282,6 +265,11 @@ export function BookingDialog({
   function submit() {
     setError(null);
 
+    const startMinute = agendaMinute(time), minutes = Number(duration);
+    if (!validDay(date) || startMinute === null || !Number.isInteger(minutes) || minutes <= 0 || startMinute + minutes > 1440) {
+      setError("Confirma o dia, a hora e a duração da sessão.");
+      return;
+    }
     if (mode === "existing" && !picked) {
       setError("Escolhe um cliente.");
       return;
@@ -328,51 +316,21 @@ export function BookingDialog({
     }
 
     startTransition(async () => {
-      const res = await createAgendaBookingAction(fd);
-      if (res?.error) {
-        setError(res.error);
-        return;
-      }
-      setOpen(false);
-      reset();
-      router.refresh();
+      try {
+        const res = await createAgendaBookingAction(fd);
+        if (res?.error) { setError(res.error); return; }
+        setOpen(false); reset(); router.refresh();
+      } catch { setError("Não foi possível marcar a sessão. Tenta novamente."); }
     });
   }
 
   function submitBusy() {
     setError(null);
-    if (busyTo <= busyFrom) {
-      setError("A hora de fim tem de ser depois do início.");
-      return;
-    }
-    if (busyHasFree) {
-      if (busyFreeTo <= busyFreeFrom) {
-        setError("A pausa livre: o fim tem de ser depois do início.");
-        return;
-      }
-      if (busyFreeFrom < busyFrom || busyFreeTo > busyTo) {
-        setError("A pausa livre tem de estar dentro do intervalo ocupado.");
-        return;
-      }
-      if (busyFreeFrom === busyFrom && busyFreeTo === busyTo) {
-        setError("A pausa livre não pode cobrir todo o intervalo.");
-        return;
-      }
-    }
-    if (busyScope === "recurring" && busyWeekdays.size === 0) {
-      setError("Escolhe pelo menos um dia da semana.");
-      return;
-    }
-    if (busyScope === "range") {
-      if (!busyDateFrom || !busyDateTo) {
-        setError("Indica as datas de início e fim.");
-        return;
-      }
-      if (busyDateTo < busyDateFrom) {
-        setError("A data de fim tem de ser igual ou depois da de início.");
-        return;
-      }
-    }
+    const validation=validateAgendaInterval({date:busyScope==='range'?busyDateFrom:date,from:busyFrom,to:busyTo,
+      dateTo:busyScope==='range'?busyDateTo:null,freeFrom:busyHasFree?busyFreeFrom:null,freeTo:busyHasFree?busyFreeTo:null,
+      weekdays:[...busyWeekdays],needsWeekdays:busyScope==='recurring'});
+    if(validation){setError(validation);return;}
+    if(privateKind==='personal'&&!busyReason.trim()){setError('Indica o título do compromisso privado.');return;}
     const fd = new FormData();
     fd.set("trainerId", trainerId);
     fd.set("mode", busyScope);
@@ -394,14 +352,11 @@ export function BookingDialog({
       fd.set("replaceRecurring", "true");
     }
     startTransition(async () => {
-      const res = await createBusyAction(fd);
-      if (res?.error) {
-        setError(res.error);
-        return;
-      }
-      setOpen(false);
-      reset();
-      router.refresh();
+      try {
+        const res = await createBusyAction(fd);
+        if (res?.error) { setError(res.error); return; }
+        setOpen(false); reset(); router.refresh();
+      } catch { setError("Não foi possível guardar o horário. Tenta novamente."); }
     });
   }
 
@@ -416,7 +371,7 @@ export function BookingDialog({
 
   // "Anunciar vaga" a partir deste slot: só permitido se o horário respeitar
   // a antecedência mínima de marcação (mesma regra do cliente/aba Anunciar).
-  const slotMs = new Date(`${date}T${time}`).getTime();
+  const slotMs = validDay(date) && agendaMinute(time) !== null ? Date.parse(lisbonInstant(date, time)) : NaN;
   const canAnnounce =
     Number.isFinite(slotMs) && slotMs >= Date.now() + minNoticeHours * 3_600_000;
 
@@ -464,27 +419,7 @@ export function BookingDialog({
       )}
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-ink-800">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">
-                {tab === "busy" ? "Marcar indisponível" : "Marcar sessão"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded p-1 text-ink-500 hover:bg-ink-900/5"
-                aria-label="Fechar"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
+        <RecordSubmissionModal heading={tab === "busy" ? "Marcar indisponível" : "Marcar sessão"} closeLabel="Fechar marcação" variant="task" onClose={() => setOpen(false)}>
             {/* Separador principal: Sessão vs Ocupado */}
             <div className="mb-4 inline-flex w-full items-center gap-1 rounded-lg border border-ink-900/10 bg-bone-50 p-1 text-sm dark:border-white/10 dark:bg-ink-900">
               <button
@@ -644,42 +579,17 @@ export function BookingDialog({
               </div>
               <div className="min-w-0">
                 <label className="label" htmlFor="bk_time">Hora</label>
-                <select id="bk_time" value={time} onChange={(e) => setTime(e.target.value)} className="input">
-                  {/* garante que uma hora vinda do clique (mesmo fora da lista) aparece */}
-                  {!TIME_OPTIONS.includes(time) && <option value={time}>{time}</option>}
-                  {TIME_OPTIONS.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                <input id="bk_time" type="time" step="60" value={time} onChange={(e) => setTime(e.target.value)} className="input text-base" />
               </div>
             </div>
 
             {/* Duração + tipo */}
             <div className="mb-3 grid grid-cols-2 gap-3">
               <div>
-                <label className="label" htmlFor="bk_dur">Duração</label>
-                <select id="bk_dur" value={duration} onChange={(e) => setDuration(e.target.value)} className="input">
-                  {durations.map((d) => (
-                    <option key={d} value={d}>{d} min</option>
-                  ))}
-                </select>
+                <AgendaFormSelect label="Duração" id="bk_dur" value={duration} onChange={setDuration} options={durations.map(value=>({value:String(value),label:`${value} min`}))}/>
               </div>
               <div>
-                <label className="label" htmlFor="bk_type">Tipo</label>
-                <select
-                  id="bk_type"
-                  value={sessionType}
-                  onChange={(e) => {
-                    const v = e.target.value as "individual" | "dupla" | "tripla";
-                    setSessionType(v);
-                    if (v !== "individual") setRecurring(false); // recorrente só individual
-                  }}
-                  className="input"
-                >
-                  <option value="individual">Individual</option>
-                  <option value="dupla">Dupla</option>
-                  <option value="tripla">Trio</option>
-                </select>
+                <AgendaFormSelect label="Tipo" id="bk_type" value={sessionType} onChange={value=>{const next=value as typeof sessionType;setSessionType(next);if(next!=="individual")setRecurring(false);}} options={[{value:"individual",label:"Individual"},{value:"dupla",label:"Dupla"},{value:"tripla",label:"Trio"}]}/>
               </div>
             </div>
 
@@ -743,19 +653,7 @@ export function BookingDialog({
                   {grantMode === "pack" ? (
                     hasPacks ? (
                       <div>
-                        <label className="label" htmlFor="grant_pack">Pack</label>
-                        <select
-                          id="grant_pack"
-                          value={grantPackId}
-                          onChange={(e) => setGrantPackId(e.target.value)}
-                          className="input"
-                        >
-                          {packs.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} — {p.sessions} {p.sessions === 1 ? "sessão" : "sessões"} · {eur(p.price_cents)}
-                            </option>
-                          ))}
-                        </select>
+                        <AgendaFormSelect label="Pack" id="grant_pack" value={grantPackId} onChange={setGrantPackId} options={packs.map(pack=>({value:pack.id,label:`${pack.name} — ${pack.sessions} ${pack.sessions===1?'sessão':'sessões'} · ${eur(pack.price_cents)}`}))}/>
                       </div>
                     ) : (
                       <p className="text-[11px] text-ink-500">
@@ -792,18 +690,7 @@ export function BookingDialog({
                   )}
 
                   <div>
-                    <label className="label" htmlFor="grant_method">Pagamento</label>
-                    <select
-                      id="grant_method"
-                      value={grantMethod}
-                      onChange={(e) => setGrantMethod(e.target.value)}
-                      className="input"
-                    >
-                      <option value="manual_mbway">MB Way</option>
-                      <option value="manual_revolut">Revolut</option>
-                      <option value="manual_cash">Dinheiro</option>
-                      <option value="complimentary">Cortesia (oferta — sem pagamento)</option>
-                    </select>
+                    <AgendaFormSelect label="Pagamento" id="grant_method" value={grantMethod} onChange={setGrantMethod} options={[{value:"manual_mbway",label:"MB Way"},{value:"manual_revolut",label:"Revolut"},{value:"manual_cash",label:"Dinheiro"},{value:"complimentary",label:"Cortesia (oferta — sem pagamento)"}]}/>
                   </div>
                 </div>
               )}
@@ -936,29 +823,11 @@ export function BookingDialog({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="min-w-0">
                     <label className="label" htmlFor="busy_from">Das</label>
-                    <select
-                      id="busy_from"
-                      value={busyFrom}
-                      onChange={(e) => setBusyFrom(e.target.value)}
-                      className="input"
-                    >
-                      {BUSY_TIMES.map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
+                    <input id="busy_from" type="time" step="60" value={busyFrom} onChange={(e) => setBusyFrom(e.target.value)} className="input text-base" />
                   </div>
                   <div className="min-w-0">
                     <label className="label" htmlFor="busy_to">Até</label>
-                    <select
-                      id="busy_to"
-                      value={busyTo}
-                      onChange={(e) => setBusyTo(e.target.value)}
-                      className="input"
-                    >
-                      {BUSY_TIMES.slice(1).map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
+                    <input id="busy_to" type="time" step="60" value={busyTo} onChange={(e) => setBusyTo(e.target.value)} className="input text-base" />
                   </div>
                 </div>
 
@@ -983,29 +852,11 @@ export function BookingDialog({
                     <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ink-900/10 pt-3">
                       <div className="min-w-0">
                         <label className="label" htmlFor="busy_free_from">Livre das</label>
-                        <select
-                          id="busy_free_from"
-                          value={busyFreeFrom}
-                          onChange={(e) => setBusyFreeFrom(e.target.value)}
-                          className="input"
-                        >
-                          {BUSY_TIMES.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
+                        <input id="busy_free_from" type="time" step="60" value={busyFreeFrom} onChange={(e) => setBusyFreeFrom(e.target.value)} className="input text-base" />
                       </div>
                       <div className="min-w-0">
                         <label className="label" htmlFor="busy_free_to">Até</label>
-                        <select
-                          id="busy_free_to"
-                          value={busyFreeTo}
-                          onChange={(e) => setBusyFreeTo(e.target.value)}
-                          className="input"
-                        >
-                          {BUSY_TIMES.slice(1).map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
+                        <input id="busy_free_to" type="time" step="60" value={busyFreeTo} onChange={(e) => setBusyFreeTo(e.target.value)} className="input text-base" />
                       </div>
                     </div>
                   )}
@@ -1151,7 +1002,7 @@ export function BookingDialog({
                   </div>
                 )}
 
-                {privateCategories&&<><label className="block text-xs">Tipo<select value={privateKind} onChange={e=>setPrivateKind(e.target.value)} className="input mt-1"><option value="busy">Indisponibilidade</option><option value="personal">Compromisso privado</option></select></label><label className="block text-xs">Categoria<select value={privateCategory} onChange={e=>setPrivateCategory(e.target.value)} className="input mt-1"><option value="">Sem categoria</option>{privateCategories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="block text-xs">Notas privadas<textarea value={privateNotes} maxLength={4000} onChange={e=>setPrivateNotes(e.target.value)} className="input mt-1"/></label></>}
+                {privateCategories&&<><AgendaFormSelect label="Tipo de horário" value={privateKind} onChange={setPrivateKind} options={[{value:"busy",label:"Indisponibilidade"},{value:"personal",label:"Compromisso privado"}]}/><AgendaFormSelect label="Categoria" value={privateCategory} onChange={setPrivateCategory} options={[{value:"",label:"Sem categoria"},...privateCategories.map(category=>({value:category.id,label:category.name}))]}/><label className="block text-xs">Notas privadas<textarea value={privateNotes} maxLength={4000} onChange={e=>setPrivateNotes(e.target.value)} className="input mt-1 text-base"/></label></>}
                 {/* Motivo */}
                 <div>
                   <label className="label" htmlFor="busy_reason">{privateCategories?"Título privado":"Motivo (opcional)"}</label>
@@ -1167,7 +1018,7 @@ export function BookingDialog({
             )}
 
             {error && (
-              <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200">
                 {error}
               </div>
             )}
@@ -1207,8 +1058,7 @@ export function BookingDialog({
                 </button>
               )}
             </div>
-          </div>
-        </div>
+        </RecordSubmissionModal>
       )}
     </>
   );
