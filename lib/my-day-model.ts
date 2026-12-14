@@ -1,6 +1,7 @@
 // Calendar dates always refer to Europe/Lisbon, not the device/server timezone.
+import type {TaskDetails} from './task-details-model';
 export const MY_DAY_TZ = "Europe/Lisbon";
-export type DayTask = {id:string;title:string;planned_on:string;is_priority:boolean;completed_at:string|null;series_id:string|null;occurrence_on:string|null;cancelled_at:string|null;updated_at:string};
+export type DayTask = {id:string;title:string;planned_on:string;is_priority:boolean;completed_at:string|null;series_id:string|null;occurrence_on:string|null;cancelled_at:string|null;updated_at:string;details?:Partial<TaskDetails>};
 export type DayEvent = {id:string;title:string;starts_at:string;ends_at:string;kind:"session"|"block";href:string};
 export function lisbonToday(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:MY_DAY_TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(now);}
 export function validDay(value:unknown):value is string {if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+"T12:00:00Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value&&value>="2000-01-01"&&value<="2100-12-31";}

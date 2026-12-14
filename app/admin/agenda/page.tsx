@@ -1,3 +1,7 @@
+import {loadAgendaTasks,type AgendaTaskRead} from '@/lib/agenda-tasks';
+import {agendaTaskLayout,agendaTaskVisualIntervals,type AgendaOccupiedRect} from '@/lib/agenda-task-layout';
+import type {DayTask} from '@/lib/my-day-model';
+import {AgendaTaskVisibility,AgendaTaskDayOverlay,AgendaTaskUntimed,AgendaTaskFrame} from './agenda-task-overlay';
 import {privateOrganizationEnabled} from "@/lib/private-organization";
 import {loadPrivateCalendar,decorateCalendarBlocks} from "@/lib/private-calendar";
 import {groupGenericBlocks,recurringSkipped,unavailableWindows} from "@/lib/calendar-model";
@@ -155,7 +159,9 @@ export default async function AdminAgendaPage(props: {
     rangeEnd = addDays(rangeStart, 42);
   }
 
-  return (
+  const ownerTaskOverlay=privateOrganizationEnabled()&&currentProfile?.role==='owner'&&view==='week';
+  const taskRead=ownerTaskOverlay?loadAgendaTasks(isoDate(rangeStart),isoDate(addDays(rangeEnd,-1))):null;
+  const content = (
     <div className="space-y-3">
       {privateData&&<PrivateAgendaTools day={isoDate(day)} view={view} trainerId={trainerId} categories={privateData.categories} expanded={expanded}/>}
       {/* O calendário é o único conteúdo. Controlos foram movidos:
@@ -177,6 +183,7 @@ export default async function AdminAgendaPage(props: {
           canBook={canBook}
           focusBookingId={focusBookingId}
           privateData={privateData}
+          taskRead={taskRead}
           expanded={expanded}
         />
       </Suspense>
@@ -197,12 +204,14 @@ export default async function AdminAgendaPage(props: {
       )}
     </div>
   );
+  return ownerTaskOverlay?<AgendaTaskVisibility>{content}</AgendaTaskVisibility>:content;
 }
 
 async function CalendarView({
-  view, day, rangeStart, rangeEnd, canBook, focusBookingId, privateData,expanded=false,
+  view, day, rangeStart, rangeEnd, canBook, focusBookingId, privateData,taskRead,expanded=false,
 }: {
   view: View; day: Date; rangeStart: Date; rangeEnd: Date; canBook: boolean; privateData:Awaited<ReturnType<typeof loadPrivateCalendar>>|null;expanded?:boolean;
+  taskRead?:Promise<AgendaTaskRead>|null;
   /** Quando definido, o BookingBlock com este id auto-abre o popover. */
   focusBookingId?: string;
 }) {
@@ -482,6 +491,7 @@ async function CalendarView({
     }
   }
 
+  const weekProps={expanded,start:rangeStart,bookings:bookings??[],blocks:allBlocks,reserved:reserved??[],notesMap,clientNotesMap,teamNotesMap,sessionsLeftMap,lastCreditIds,canBook,avail:availMap,focusBookingId,prevHref:`/admin/agenda?view=week&d=${isoDate(stepBack("week",day))}`,nextHref:`/admin/agenda?view=week&d=${isoDate(stepForward("week",day))}`};
   return (
     <>
       {privateData&&<OverlapInspector bookings={bookings.filter(b=>['booked','confirmed','no_show'].includes(b.status))} blocks={allBlocks} day={isoDate(day)}/>}
@@ -503,31 +513,15 @@ async function CalendarView({
           nextHref={`/admin/agenda?view=day&d=${isoDate(stepForward("day", day))}`}
         />
       )}
-      {view === "week" && (
-        <WeekView
-          expanded={expanded}
-          start={rangeStart}
-          bookings={bookings ?? []}
-          blocks={allBlocks}
-          reserved={reserved ?? []}
-          notesMap={notesMap}
-          clientNotesMap={clientNotesMap}
-          teamNotesMap={teamNotesMap}
-          sessionsLeftMap={sessionsLeftMap}
-          lastCreditIds={lastCreditIds}
-          canBook={canBook}
-          avail={availMap}
-          focusBookingId={focusBookingId}
-          prevHref={`/admin/agenda?view=week&d=${isoDate(stepBack("week", day))}`}
-          nextHref={`/admin/agenda?view=week&d=${isoDate(stepForward("week", day))}`}
-        />
-      )}
+      {view === "week" && (taskRead?<Suspense fallback={<WeekView {...weekProps}/>}><WeekViewWithTasks read={taskRead} viewProps={weekProps}/></Suspense>:<WeekView {...weekProps}/>)}
       {view === "month" && (
         <MonthView gridStart={rangeStart} anchor={day} bookings={bookings ?? []} blocks={allBlocks} reserved={reserved ?? []} lastCreditIds={lastCreditIds} />
       )}
     </>
   );
 }
+
+async function WeekViewWithTasks({read,viewProps}:{read:Promise<AgendaTaskRead>;viewProps:React.ComponentProps<typeof WeekView>}){const tasks=await read;return <WeekView {...viewProps} privateTasks={tasks.tasks} taskError={tasks.error}/>;}
 
 function BookingItem({ b, note, isLastCredit = false }: { b: any; note?: { body: string } | null; isLastCredit?: boolean }) {
   return (
@@ -1208,13 +1202,14 @@ function hourIsFullOnDay(h: number, dow: number, bucket: DayBucket, avail: Avail
   return !hourFullyBlocked(bucket.blocks, hs, he); // bloqueada toda → encolhível
 }
 
-function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: AvailMap,expanded=false): RowLayout {
+function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: AvailMap,expanded=false,privateTasks?:DayTask[]): RowLayout {
+  const taskSpans=privateTasks?agendaTaskVisualIntervals(privateTasks,days.map(isoDate)):[];
   const collapsed: boolean[] = [];
   for (let h = 0; h < 24; h++) {
     let anyFull = false;
     for (const d of days) {
       const bucket = byDay.get(dayKey(d)) ?? EMPTY_DAY;
-      if (hourIsFullOnDay(h, d.getDay(), bucket, avail)) {
+      if (hourIsFullOnDay(h, d.getDay(), bucket, avail)||taskSpans.some(task=>task.day===isoDate(d)&&(task.point?Math.floor(task.startMin/60)===h:task.startMin<(h+1)*60&&task.endMin>h*60))) {
         anyFull = true;
         break;
       }
@@ -1230,6 +1225,8 @@ function buildRowLayout(days: Date[], byDay: Map<string, DayBucket>, avail: Avai
 
 function WeekView({
   expanded=false,
+  privateTasks,
+  taskError=false,
   start,
   bookings,
   blocks,
@@ -1257,6 +1254,8 @@ function WeekView({
   canBook: boolean;
   avail: AvailMap;
   expanded?:boolean;
+  privateTasks?:DayTask[];
+  taskError?:boolean;
   focusBookingId?: string;
   prevHref: string;
   nextHref: string;
@@ -1271,7 +1270,10 @@ function WeekView({
 
   // Layout das linhas-hora (altura variável). Horas não-marcáveis e sem
   // sessões encolhem para uma faixa fina → cabem mais horas no ecrã.
-  const layout = buildRowLayout(days, byDay, avail,expanded);
+  const layout = buildRowLayout(days, byDay, avail,expanded,privateTasks);
+  const occupied:Record<string,AgendaOccupiedRect[]>={};
+  for(const d of days){const bucket=byDay.get(dayKey(d))??EMPTY_DAY;occupied[isoDate(d)]=[...bucket.bookings.map((event:any)=>({event,id:'b:'+event.id})),...bucket.reserved.map((event:any)=>({event,id:'r:'+event.series_id})),...groupGenericBlocks(bucket.blocks).filter((event:any)=>event.private_detail?.kind==='personal').map((event:any)=>({event,id:'x:'+event.id}))].flatMap(({event,id})=>{const position=clampPosition(layout,new Date(event.starts_at),new Date(event.ends_at??Date.parse(event.starts_at)+3600000));return position?[{id,...position}]:[]});}
+  const taskPlans=privateTasks?agendaTaskLayout(privateTasks,days.map(isoDate),layout,occupied):[];
   const hours = Array.from({ length: TOTAL_HOURS }, (_, i) => HOUR_START + i);
 
   // Mesma razão que `localHM`: o servidor pode estar em UTC, queremos
@@ -1340,6 +1342,7 @@ function WeekView({
                 );
               })}
             </div>
+            {privateTasks&&<AgendaTaskUntimed plans={taskPlans} error={taskError}/>}
           </div>
 
           {/* Time grid */}
@@ -1370,11 +1373,13 @@ function WeekView({
             const { bookings: dayBookings, blocks: dayBlocks, reserved: dayReserved } =
               byDay.get(dayKey(d)) ?? EMPTY_DAY;
             const isToday = sameDay(d, today);
+            const taskPlan=taskPlans.find(plan=>plan.day===isoDate(d));
 
             return (
               <div
                 key={d.toISOString()}
                 data-daycol={isoDate(d)}
+                style={{'--agenda-task-lanes':taskPlan?.lanes??1} as React.CSSProperties}
                 className="relative border-r border-ink-900/10 last:border-r-0"
               >
                 {/* Sombreado das linhas encolhidas (horas não-marcáveis) +
@@ -1455,7 +1460,7 @@ function WeekView({
                   const pos = clampPosition(layout, s, e);
                   if (!pos) return null;
                   return (
-                    <div
+                    <AgendaTaskFrame key={`r-${r.series_id}`} columns={taskPlan?.eventColumns['r:'+r.series_id]??0}><div
                       key={`r-${r.series_id}`}
                       className="absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-ink-900/30 bg-bone-100/80 p-1 text-[10px] text-ink-700"
                       style={{ top: pos.top, height: pos.height }}
@@ -1463,7 +1468,7 @@ function WeekView({
                     >
                       <div className="truncate font-semibold uppercase tracking-wide">Reservado</div>
                       <div className="truncate">{r.client_name ?? "(cliente)"}</div>
-                    </div>
+                    </div></AgendaTaskFrame>
                   );
                 })}
 
@@ -1472,12 +1477,12 @@ function WeekView({
                   const pos = clampPosition(layout, new Date(blk.starts_at), new Date(blk.ends_at));
                   if (!pos) return null;
                   return (
-                    <BusyBlock
+                    <AgendaTaskFrame key={`x-${blk.id}`} columns={taskPlan?.eventColumns['x:'+blk.id]??0}><BusyBlock
                       key={`x-${blk.id}`}
                       b={blk}
                       canEdit={canBook}
                       style={{ top: pos.top, height: pos.height }}
-                    />
+                    /></AgendaTaskFrame>
                   );
                 })}
 
@@ -1569,7 +1574,7 @@ function WeekView({
                         } as any)
                       : {};
                     return (
-                      <BookingBlock
+                      <AgendaTaskFrame key={`b-${b.id}`} columns={taskPlan?.eventColumns['b:'+b.id]??0}><BookingBlock
                         key={`b-${b.id}`}
                         b={b}
                         note={notesMap.get(b.id)}
@@ -1588,10 +1593,11 @@ function WeekView({
                         overlapCol={col}
                         sameStart={sameStart}
                         autoOpen={focusBookingId === b.id}
-                      />
+                      /></AgendaTaskFrame>
                     );
                   });
                 })()}
+                {taskPlan&&<AgendaTaskDayOverlay plan={taskPlan}/>}
               </div>
             );
           })}

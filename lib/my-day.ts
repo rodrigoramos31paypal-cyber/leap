@@ -7,6 +7,7 @@ import {requireOwner} from "@/lib/authz";
 import {createClient} from "@/lib/supabase/server";
 import {getAccessibleTrainerIds,getCurrentTrainer} from "@/lib/trainer";
 import {lisbonInstant,shiftDay,weekDays,type DayEvent,type DayTask} from "./my-day-model";
+import {taskSummaryDetails} from "./task-details-model";
 // One adapter reads the existing calendar. No events, times or booking credits are copied into tasks.
 export async function loadMyDay(day:string){
  const organizationEnabled=privateOrganizationEnabled();
@@ -23,7 +24,8 @@ export async function loadMyDay(day:string){
  const accountName=profile.full_name?.trim();
  const name=!accountName||/^(admin|administrador|owner)$/i.test(accountName)?trainer?.full_name||accountName:accountName;
  const workspace=taskData;const taskRows=organizationEnabled?workspace?.tasks:taskData;const habits=(workspace?.items??[]).filter((i:any)=>i.kind==='habit').map((i:any)=>habitStatus(i,workspace.schedules??[],workspace.logs??[],day)).filter((h:any)=>h.scheduled);
- return {organizationEnabled,name,day,tasks:(taskRows?.tasks??[]) as DayTask[],pending:(taskRows?.pending??[]) as DayTask[],pendingCount:Number(taskRows?.pending_count??0),events,projects:(workspace?.items??[]).filter((i:any)=>i.kind==='project'&&!i.archived_at).map((i:any)=>({id:i.id,title:i.title})),goals:(workspace?.items??[]).filter((i:any)=>i.kind==='goal'&&!i.archived_at).map((i:any)=>({id:i.id,title:i.title})),goalLinks:workspace?.goalLinks??[],links:workspace?.links??[],habitsSummary:{done:habits.filter((h:any)=>h.done).length,total:habits.length}};
+ const compact=(task:DayTask)=>({...task,details:taskSummaryDetails(task.details)});
+ return {organizationEnabled,name,day,tasks:(taskRows?.tasks??[]).map(compact) as DayTask[],pending:(taskRows?.pending??[]).map(compact) as DayTask[],pendingCount:Number(taskRows?.pending_count??0),events,projects:(workspace?.items??[]).filter((i:any)=>i.kind==='project'&&!i.archived_at).map((i:any)=>({id:i.id,title:i.title})),goals:(workspace?.items??[]).filter((i:any)=>i.kind==='goal'&&!i.archived_at).map((i:any)=>({id:i.id,title:i.title})),goalLinks:workspace?.goalLinks??[],links:workspace?.links??[],habitsSummary:{done:habits.filter((h:any)=>h.done).length,total:habits.length}};
 }
 
 export async function loadCalendarEvents(day:string,endDay:string,scope?:string[]){

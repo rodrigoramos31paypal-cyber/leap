@@ -8,6 +8,7 @@ test('admin agenda starts configuration and private commitments together without
   const noop=()=>null;let resolvePrivate;
   const modules={
    '@/lib/private-organization':{privateOrganizationEnabled:()=>true},
+   '@/lib/agenda-tasks':{loadAgendaTasks:async()=>{started.push('tasks');return{tasks:[],error:false}}},
    '@/lib/private-calendar':{loadPrivateCalendar:()=>{started.push('private');return new Promise(r=>resolvePrivate=()=>r({categories:[],details:[]}))}},
    '@/lib/supabase/server':{createClient:async()=>db,getCurrentProfile:async()=>({role})},
    '@/lib/trainer':{getCurrentTrainerId:async()=> 'trainer-test'},
@@ -20,6 +21,6 @@ test('admin agenda starts configuration and private commitments together without
   await new Promise(setImmediate);
   assert.ok(started.includes('trainer_settings'));assert.ok(started.includes('packs'));
   assert.equal(started.includes('private'),role==='owner','Only the owner can load private commitments');
-  pending.forEach(resolve=>resolve());resolvePrivate?.();await page;
+  pending.forEach(resolve=>resolve());resolvePrivate?.();await page;assert.equal(started.includes('tasks'),role==='owner','Only the owner starts private task reads');
  }
 });

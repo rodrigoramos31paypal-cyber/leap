@@ -1,0 +1,20 @@
+[data-private-task-week]{--agenda-task-base:20px}
+[data-daycol]{--agenda-task-unit:min(var(--agenda-task-base,20px),calc(45% / var(--agenda-task-lanes,1)))}
+[data-private-task-session-frame]>*{pointer-events:auto}
+.agenda-task-layer{position:absolute;inset:0;pointer-events:none;z-index:25}
+.agenda-task-card{position:absolute;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;overflow:hidden;border:0;border-radius:4px;background:transparent;padding:2px;pointer-events:auto;color:#67521a;line-height:1;text-decoration:none;min-height:44px;touch-action:manipulation;white-space:nowrap;word-break:normal;overflow-wrap:normal;writing-mode:horizontal-tb}
+.agenda-task-face{position:absolute;top:0;left:0;right:0;height:var(--agenda-task-visual-height,100%);box-sizing:border-box;border:1px solid rgb(199 170 69 / .5);border-radius:4px;background:rgb(224 192 88 / .23);pointer-events:none}
+.agenda-task-card[data-task-compact=true] .agenda-task-face{height:18px}
+.dark .agenda-task-card{color:#f5dfa4}
+.dark .agenda-task-face{background:rgb(224 192 88 / .23)}
+.agenda-task-heading{position:relative;z-index:1;display:flex;align-items:center;gap:3px;min-width:0;height:14px;flex-shrink:0;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;word-break:normal;overflow-wrap:normal;writing-mode:horizontal-tb}
+.agenda-task-emoji{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1;font-weight:400}
+.agenda-task-title{display:inline-block;flex-shrink:0;white-space:nowrap;word-break:normal;overflow-wrap:normal;writing-mode:horizontal-tb;line-height:14px}
+.agenda-task-time,.agenda-task-category{position:relative;z-index:1;font-size:8px;line-height:10px;overflow:hidden;white-space:nowrap;word-break:normal;overflow-wrap:normal;writing-mode:horizontal-tb;color:inherit;opacity:.8}
+.agenda-task-completed{opacity:.5}
+.agenda-task-card[data-task-rail=true]{padding:2px 1px;align-items:center}
+.agenda-task-untimed{display:flex;flex-direction:column;gap:2px;border-bottom:1px solid rgb(199 170 69 / .18);padding:3px 4px;background:rgb(224 192 88 / .04)}
+.agenda-task-untimed-header{display:flex;align-items:center;justify-content:space-between;gap:8px;height:20px;font-size:9px;color:inherit;opacity:.8}
+.agenda-task-untimed-header button{min-height:20px;font-size:9px;white-space:nowrap;color:inherit}
+.agenda-task-untimed-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px}
+.agenda-task-untimed .agenda-task-card{position:relative;height:44px;min-height:44px;--agenda-task-visual-height:18px}
