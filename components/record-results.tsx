@@ -8,12 +8,29 @@ import { BadgeCheck, Medal } from "lucide-react";
 import {visibleRecords,ownApprovedRecords} from "@/lib/records";
 import {recordDefinitions} from "@/lib/record-definitions";
 import {formatRecord,bestRecordRows} from "@/lib/record-categories";
+import {profileRecordResults,type ProfileRecord} from "@/lib/record-profile";
+import {periodLabel} from "@/lib/ranking-periods";
 
-export async function RecordResults({clientId,compact=false,divisionFilter,filterBase="/app/recordes",categoryId,includeOwn=false}:{clientId?:string;compact?:boolean;divisionFilter?:string;filterBase?:string;categoryId?:string;includeOwn?:boolean}) {
- const [visible,definitions,personal]=await Promise.all([visibleRecords(),recordDefinitions(),includeOwn&&clientId?ownApprovedRecords(clientId):Promise.resolve([])]);
+export async function RecordResults({clientId,compact=false,divisionFilter,filterBase="/app/recordes",categoryId,includeOwn=false,profileSection="current"}:{clientId?:string;compact?:boolean;divisionFilter?:string;filterBase?:string;categoryId?:string;includeOwn?:boolean;profileSection?:"current"|"personal"}) {
+ let data;
+ try{
+  data=await Promise.all([visibleRecords(),recordDefinitions(),includeOwn&&clientId&&(!compact||profileSection==="personal")?ownApprovedRecords(clientId):Promise.resolve([])]);
+ }catch{
+  return <p role="alert" className="text-sm text-ink-500">Não foi possível carregar os resultados. Atualiza a página para tentar novamente.</p>;
+ }
+ const [visible,definitions,personal]=data;
+ const month=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Lisbon"}).format(new Date()).slice(0,7)+"-01";
+ if(compact&&clientId){
+  const profile=profileRecordResults(visible,personal,definitions,month,clientId);
+  if(profileSection==="current")return profile.current.length?<div className="space-y-3">{profile.current.map(result=><CurrentProfileRecord key={`${result.definition.id}-${result.division}`} result={result}/>)}</div>:null;
+  if(!profile.personal.length)return null;
+  const proofCount=new Set(profile.personal.map(result=>result.definition.id)).size;
+  return <details className="card p-4"><summary className="min-h-8 cursor-pointer text-sm font-semibold">Melhores resultados pessoais<span className="float-right ml-2 text-xs font-normal text-ink-500">{proofCount} {proofCount===1?"prova":"provas"}</span></summary>
+   <ul className="mt-2 divide-y divide-ink-900/10 dark:divide-white/10">{profile.personal.map(result=><PersonalProfileRecord key={`${result.definition.id}-${result.division}-${result.period??"all"}`} result={result}/>)}</ul>
+  </details>;
+ }
  const eligible=new Set(visible.map((row:any)=>row.id));
  const all=[...visible,...personal.filter((row:any)=>!eligible.has(row.id))];
- const month=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Lisbon"}).format(new Date()).slice(0,7)+"-01";
  const results=definitions.filter(d=>d.active&&(!categoryId||d.id===categoryId)).flatMap(definition=>{
   return (definition.division_mode==="gendered"?["male","female"]:["general"]).flatMap(division=>{
   if(!clientId&&["male","female"].includes(divisionFilter??"")&&division!==divisionFilter)return [];
@@ -29,7 +46,6 @@ export async function RecordResults({clientId,compact=false,divisionFilter,filte
   {!clientId&&!categoryId&&<div className="flex items-center justify-between gap-3 text-xs text-ink-500"><h2 className="font-medium uppercase tracking-wide">Recordes do estúdio</h2><span>{results.length} {results.length===1?"recorde atual":"recordes atuais"}</span></div>}
   {results.map(({category,definition,division,own,best,shared,participants})=>{
    const name=own.name.trim().split(/\s+/);const label=name[0]+(name.length>1?` ${name.at(-1)?.[0]}.`:"");const record=own.value===best&&eligible.has(own.id);
-   if(compact)return <section key={`${category}-${division}`} className="flex items-start gap-3 border-b border-ink-900/5 pb-4 last:border-0 last:pb-0 dark:border-white/5"><span className="grid size-10 shrink-0 place-items-center rounded-xl border border-gold-400/20 bg-gold-400/10 text-gold-600 dark:text-gold-300"><Medal size={22} aria-hidden="true"/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold leading-snug">{definition.title}</h4><span className="rounded-full bg-gold-400/10 px-2 py-1 text-[10px] text-gold-700 dark:text-gold-300">{divisionLabels[division as keyof typeof divisionLabels]??"Geral"}</span></div><p className="mt-1 text-xs text-ink-500">{definition.monthly?"Melhor resultado do mês":"Melhor resultado de sempre"}</p><p className="mt-2 text-xl font-semibold text-gold-700 dark:text-gold-300">{formatRecord(own.value,definition)}</p><p className="mt-1 text-xs text-ink-500">{recordDateLabel(own.performed_on)}</p><details className="mt-2"><summary className="min-h-8 cursor-pointer text-xs text-gold-700 dark:text-gold-300">Sobre esta prova</summary><p className="mt-1 text-xs leading-relaxed text-ink-500">{definition.description}</p></details><p className={`mt-3 flex items-center gap-1 text-[10px] ${record?"text-gold-700 dark:text-gold-300":"text-ink-500"}`}><BadgeCheck size={12} aria-hidden="true"/>{record?(shared?`Recorde ${division==="male"?"masculino ":division==="female"?"feminino ":""}atual partilhado`:`Recorde ${division==="male"?"masculino ":division==="female"?"feminino ":""}atual`):"Melhor resultado pessoal"}</p></div></section>;
    return <section className="card p-4" key={`${category}-${division}`}>
     <div className="flex items-start justify-between gap-3">{categoryId?<h3 className="text-xs font-semibold text-ink-500">Recorde atual</h3>:<div className="min-w-0"><h3 className="text-lg font-semibold leading-snug">{definition.title}</h3>{definition.description.length<=180?<p className="mt-1 text-xs leading-relaxed text-ink-500">{definition.description}</p>:<details className="mt-1"><summary className="min-h-8 cursor-pointer text-xs text-gold-700 dark:text-gold-300">Como funciona esta prova?</summary><p className="mt-1 text-xs leading-relaxed text-ink-500">{definition.description}</p></details>}<p className="mt-1 text-xs text-ink-500">{definition.monthly?"Mês atual":"Recorde de sempre"} · {definition.direction==="lower"?"Vence o menor resultado":"Vence o maior resultado"}</p></div>}<span className="shrink-0 rounded-full bg-gold-400/10 px-2 py-1 text-[10px] text-gold-700 dark:text-gold-300">{divisionLabels[division as keyof typeof divisionLabels]??"Geral"}</span></div>
     <p className="my-3 text-xl font-semibold tracking-tight text-gold-700 dark:text-gold-300">{formatRecord(own.value,definition)}</p>
@@ -39,4 +55,34 @@ export async function RecordResults({clientId,compact=false,divisionFilter,filte
    </section>;
   })}
  </div>;
+}
+
+function CurrentProfileRecord({result}:{result:ProfileRecord}){
+ const {definition,division,row,shared}=result;
+ return <section className="flex items-start gap-3 border-b border-ink-900/5 pb-4 last:border-0 last:pb-0 dark:border-white/5">
+  <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-gold-400/20 bg-gold-400/10 text-gold-600 dark:text-gold-300"><Medal size={22} aria-hidden="true"/></span>
+  <div className="min-w-0 flex-1">
+   <h4 className="text-sm font-semibold leading-snug">{definition.title}</h4>
+   <p className="mt-1 text-xs text-ink-500">{divisionLabels[division as keyof typeof divisionLabels]??"Geral"}{definition.monthly?` · ${periodLabel(row.period.slice(0,7))}`:""}</p>
+   <p className="mt-2 text-xl font-semibold text-gold-700 dark:text-gold-300">{formatRecord(row.value,definition)}</p>
+   <p className="mt-1 text-xs text-ink-500">{recordDateLabel(row.performed_on)}</p>
+   <p className="mt-2 flex items-center gap-1 text-[10px] text-gold-700 dark:text-gold-300"><BadgeCheck size={12} aria-hidden="true"/>{shared?"Recorde atual partilhado":"Recorde atual"}</p>
+  </div>
+ </section>;
+}
+
+function PersonalProfileRecord({result}:{result:ProfileRecord}){
+ const {definition,row,period}=result;
+ return <li className="py-3">
+  <div className="flex items-start justify-between gap-3">
+   <div className="min-w-0">
+    <h3 className="text-sm font-medium leading-snug">{definition.title}</h3>
+    {period?<p className="mt-1 text-xs text-ink-500">{periodLabel(period.slice(0,7))}</p>:null}
+   </div>
+   <div className="shrink-0 text-right">
+    <p className="text-sm font-semibold tabular-nums text-ink-900 dark:text-bone-50">{formatRecord(row.value,definition)}</p>
+    <p className="mt-1 text-xs text-ink-500">{recordDateLabel(row.performed_on)}</p>
+   </div>
+  </div>
+ </li>;
 }

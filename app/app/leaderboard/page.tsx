@@ -88,6 +88,7 @@ export default async function LeaderboardPage(props: {
   return (
     <div className="space-y-4">
       <RankingRecordsNav active="ranking" />
+      {recordHolders===null?<p role="status" className="text-xs text-ink-500">Não foi possível carregar os distintivos de recordista. Atualiza a página para tentar novamente.</p>:null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="sr-only">Ranking LEAP</h1>
@@ -167,7 +168,7 @@ export default async function LeaderboardPage(props: {
                     {displayName(r.full_name)}
                   </span>
                   {medals && <MedalBadges variant="ranking" gold={medals.gold} silver={medals.silver} bronze={medals.bronze} />}
-                  {recordHolders.has(r.client_id)&&<RecordHolderBadge href={`/app/leaderboard/atleta/${r.client_id}?${profileQuery}#recordes`} name={displayName(r.full_name)}/>}
+                  {recordHolders?.has(r.client_id)&&<RecordHolderBadge href={`/app/leaderboard/atleta/${r.client_id}?${profileQuery}#recordes`} name={displayName(r.full_name)}/>}
                 </div>
 
                 <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">

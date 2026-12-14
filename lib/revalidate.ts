@@ -62,6 +62,7 @@ export function revalidatePackViews() {
   revalidateTag("packs", "max");
   revalidatePath("/admin/packs");
   revalidatePath("/app/comprar");
+  revalidatePath("/app/oferecer");
 }
 
 /** Vistas que mostram dados de perfil (nome, contactos). */

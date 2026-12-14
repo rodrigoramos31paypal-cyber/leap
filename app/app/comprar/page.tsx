@@ -80,6 +80,7 @@ export default async function BuyPackPage(props: { searchParams: Promise<{ train
     .select("id, name, sessions, price_cents, session_type, validity_days, is_single_session, sort_order")
     .eq("trainer_id", trainerId)
     .eq("active", true)
+    .eq("gift_only", false)
     .order("session_type")
     .order("sort_order");
 

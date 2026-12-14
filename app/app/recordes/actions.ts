@@ -19,6 +19,7 @@ export async function submitRecord(form:FormData) {
  let jpeg:Buffer;
  try { const image=sharp(await file.arrayBuffer(),{limitInputPixels:40000000});if(!["jpeg","png","webp","heif"].includes((await image.metadata()).format??""))throw Error();jpeg=await image.rotate().resize(1400,1400,{fit:"inside",withoutEnlargement:true}).flatten({background:"white"}).jpeg({quality:72}).toBuffer();if(jpeg.length>500000)throw Error(); }catch{return {error:"Não foi possível abrir a foto. Usa JPEG, PNG ou WebP."};}
  const db=createAdminClient() as any;const {error}=await db.rpc("leap_record_submit",{p_client:p.id,p_category:category,p_value:value,p_period:definition.monthly?day.slice(0,7)+"-01":day,p_submission:submission,p_jpeg:jpeg.toString("base64"),p_performed_on:day});
+ if(error?.code==="23505")return {error:"Este envio já foi recebido com outros dados. Confere o resultado e envia novamente para criar um novo envio.",code:"submission_conflict"};
  if(error)return {error:"Não foi possível enviar. Verifica o resultado ou tenta mais tarde (máximo 10 envios por dia)."};
  revalidatePath("/app/recordes");revalidatePath("/admin/dashboard");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");return {ok:true};
 }

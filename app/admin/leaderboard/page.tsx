@@ -98,6 +98,7 @@ export default async function AdminLeaderboardPage(props: {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      {tab==="ranking"&&recordHolders===null?<p role="status" className="text-xs text-ink-500">Não foi possível carregar os distintivos de recordista. Atualiza a página para tentar novamente.</p>:null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-[1.75rem] font-bold leading-tight tracking-tight">Ranking LEAP</h1>
@@ -204,7 +205,7 @@ export default async function AdminLeaderboardPage(props: {
                     const md = medalsByClient.get(r.client_id);
                     return md ? <MedalBadges gold={md.gold} silver={md.silver} bronze={md.bronze} /> : null;
                   })()}
-                  {recordHolders.has(r.client_id)&&<RecordHolderBadge href={`/admin/clientes/${r.client_id}?tab=perfil-publico#recordes`} name={r.full_name||"cliente"}/>}
+                  {recordHolders?.has(r.client_id)&&<RecordHolderBadge href={`/admin/clientes/${r.client_id}?tab=perfil-publico#recordes`} name={r.full_name||"cliente"}/>}
                 </div>
 
                 <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">

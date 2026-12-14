@@ -423,6 +423,7 @@ export type Database = {
       packs: {
         Row: {
           active: boolean
+          gift_only: boolean
           created_at: string
           description: string | null
           id: string
@@ -437,6 +438,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          gift_only?: boolean
           created_at?: string
           description?: string | null
           id?: string
@@ -451,6 +453,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          gift_only?: boolean
           created_at?: string
           description?: string | null
           id?: string

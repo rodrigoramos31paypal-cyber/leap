@@ -61,6 +61,10 @@ export default async function AdminPacksPage() {
               </span>
             </span>
           </label>
+          <label className="sm:col-span-2 flex items-start gap-2 text-sm">
+            <input type="checkbox" name="gift_only" className="mt-1" />
+            <span>Apenas para oferecer<span className="block text-xs text-ink-500">Disponível em «Oferece saúde», com o desconto de oferta habitual.</span></span>
+          </label>
           <button className="btn-primary sm:col-span-2">Criar pack</button>
         </form>
       </details>

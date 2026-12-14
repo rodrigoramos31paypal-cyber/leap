@@ -14,6 +14,7 @@ export type PackRow = {
   validity_days: number | null;
   active: boolean;
   is_single_session?: boolean | null;
+  gift_only?: boolean;
 };
 
 export function PacksDisplay({ packs }: { packs: PackRow[] }) {
@@ -89,7 +90,7 @@ function PackCard({
           placeholder="Vazio = sem validade"
         />
       </div>
-      <label className="flex items-start gap-2 rounded-md border border-ink-900/10 bg-bone-50 px-3 py-2 text-xs">
+      {!p.gift_only && <label className="flex items-start gap-2 rounded-md border border-ink-900/10 bg-bone-50 px-3 py-2 text-xs">
         <input
           type="checkbox"
           name="is_single_session"
@@ -102,7 +103,8 @@ function PackCard({
             Aparece em destaque no topo de /comprar. Só 1 pack activo por trainer pode estar marcado.
           </span>
         </span>
-      </label>
+      </label>}
+      {p.gift_only && <p className="text-xs text-ink-500">Exclusivo de «Oferece saúde». O preço indicado é anterior ao desconto de oferta de 10%.</p>}
       <button className="btn-primary">Guardar alterações</button>
     </form>
   ) : null;
@@ -124,6 +126,7 @@ function PackCard({
                 Avulsa
               </span>
             )}
+            {p.gift_only && <span className="shrink-0 rounded-full bg-gold-400/15 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-gold-700 dark:text-gold-300">Oferta</span>}
           </div>
           <div className="mt-1 text-xs text-[#9a9a92] dark:text-bone-100/45">
             {p.sessions} {p.sessions === 1 ? "sessão" : "sessões"}

@@ -31,7 +31,7 @@ export async function renderAthleteProfile(id: string, trainerId: string|null, a
   const monthStart = period + "-01";
   const [year, month] = period.split("-").map(Number);
   const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-  const [ranking, extras, streak, trophies, portrait, recordRows, definitions, selfTotals] = await Promise.all([
+  const [ranking, extras, streak, trophies, portrait, recordData, selfTotals] = await Promise.all([
     trainerId?db.rpc("get_leaderboard_month", { p_trainer: trainerId, p_period: period }):Promise.resolve({data:[],error:null}),
     db.from("activities").select("type,duration_minutes")
       .eq("client_id", id).eq("status", "validated")
@@ -39,7 +39,7 @@ export async function renderAthleteProfile(id: string, trainerId: string|null, a
     db.rpc("get_client_streak", { p_client: id }),
     trainerId?db.from("ranking_monthly_winners").select("rank,period,pack_pct_snapshot,activities_total_snapshot,streak_snapshot").eq("trainer_id",trainerId).eq("client_id",id).order("period",{ascending:false}):Promise.resolve({data:[],error:null}),
     own?loadOwnAvatar(id):loadVisibleAvatar(id),
-    visibleRecords(),recordDefinitions(),
+    Promise.all([visibleRecords(),recordDefinitions()]).then(([rows,definitions])=>({rows,definitions})).catch(()=>null),
     own?(async()=> (await createClient() as any).rpc("get_my_athlete_month_totals"))():Promise.resolve({data:[],error:null}),
   ]);
   if ([ranking, extras, streak, trophies,selfTotals].some(result => result.error)) {
@@ -61,7 +61,7 @@ export async function renderAthleteProfile(id: string, trainerId: string|null, a
     streak_snapshot: number | null;
   }[];
   const total = awards.length;
-  const recordCount=clientRecordCount(recordRows,definitions,monthStart,id);
+  const recordCount=recordData?clientRecordCount(recordData.rows,recordData.definitions,monthStart,id):null;
   const awardDetails = await Promise.all(awards.map(async award => {
     if (award.activities_total_snapshot != null) {
       return {
@@ -116,7 +116,7 @@ export async function renderAthleteProfile(id: string, trainerId: string|null, a
       <div className="grid grid-cols-3 gap-2">
         <Stat icon={<Flame size={16} />} value={best} label="Sequência" detail={best === 1 ? "semana · melhor" : "semanas · melhor"} />
         <Stat icon={<Trophy size={16} />} value={total} label="Troféus" detail="do ranking"/>
-        <Stat icon={<Medal size={16} />} value={recordCount} label="Recordes" detail={recordCount===1?"atual":"atuais"}/>
+        <Stat icon={<Medal size={16} />} value={recordCount??"—"} label="Recordes" detail={recordCount===1?"atual":"atuais"}/>
       </div>
       <section className="card overflow-hidden">
         <h2 className="px-4 pb-4 pt-4 font-display text-lg font-bold">Vitrine de troféus</h2>
@@ -166,13 +166,17 @@ export async function renderAthleteProfile(id: string, trainerId: string|null, a
             })}
           </ul>
         ) : <p className="text-sm text-ink-500">Ainda sem troféus neste ranking.</p>}
-        </div><div id="recordes" className="scroll-mt-24 border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP</h3><RecordResults clientId={id} compact includeOwn={own}/></div>
+        </div>
+        {recordCount!=null&&recordCount>0?<div id="recordes" className="scroll-mt-24 border-t border-ink-900/10 px-4 pb-4 pt-4 dark:border-white/10"><h3 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Recordes LEAP atuais</h3><RecordResults clientId={id} compact includeOwn={own} profileSection="current"/></div>:null}
       </section>
+      <div id={recordCount?undefined:"recordes"} className="scroll-mt-24">
+        {recordData?<RecordResults clientId={id} compact includeOwn={own} profileSection="personal"/>:<p role="alert" className="card p-4 text-sm text-ink-500">Não foi possível carregar os resultados. Atualiza a página para tentar novamente.</p>}
+      </div>
     </div>
   );
 }
 
-function Stat({ icon, value, label, detail }: { icon: React.ReactNode; value: number; label: string; detail?: string }) {
+function Stat({ icon, value, label, detail }: { icon: React.ReactNode; value: number|string; label: string; detail?: string }) {
   return (
     <div className="card min-w-0 p-3">
       <p className="flex flex-wrap items-center gap-1 text-[11px] font-semibold">

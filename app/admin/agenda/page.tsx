@@ -112,6 +112,7 @@ export default async function AdminAgendaPage(props: {
         .select("id, name, sessions, price_cents")
         .eq("trainer_id", trainerId)
         .eq("active", true)
+        .eq("gift_only", false)
         .order("sort_order"),
     ]);
     if (st) {

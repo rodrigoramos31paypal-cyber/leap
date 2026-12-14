@@ -9,7 +9,8 @@ export const visibleRecords=cache(async function visibleRecords() {
  let query=db.from("profiles").select("id,full_name").eq("role","client").eq("approval_status","approved").eq("access_blocked",false).eq("leaderboard_opt_out",false);
  if(viewer.role==="trainer")query=query.in("trainer_id",await getAccessibleTrainerIds());
  const {data:profiles,error}=await query;
- if(error || !profiles?.length)return [];
+ if(error)throw new Error("Não foi possível carregar os recordes.");
+ if(!profiles?.length)return [];
  const names=new Map<string,string>(profiles.map((p:any)=>[p.id,p.full_name??"Atleta"]));
  const {data,error:recordsError}=await db.from("leap_records").select("id,client_id,category,value,period,performed_on,decided_at,division").eq("status","validated").in("client_id",profiles.map((p:any)=>p.id)).order("value",{ascending:false}).limit(10000);
  if(recordsError)throw new Error("Não foi possível carregar os recordes.");

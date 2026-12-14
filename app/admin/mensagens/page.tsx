@@ -40,7 +40,7 @@ export default async function StaffMessages({ searchParams }: {
   const prospect = context && novo === "1" ? await getProspect(context.clientId) : null;
   const { data: offeredPacks } = prospect?.trainer_id && prospect.completed_sessions > 0
     ? await createAdminClient().from("packs").select("id,name,price_cents,sessions")
-      .eq("trainer_id", prospect.trainer_id).eq("active", true).gt("sessions", 1).gt("price_cents", 0)
+      .eq("trainer_id", prospect.trainer_id).eq("active", true).eq("gift_only", false).gt("sessions", 1).gt("price_cents", 0)
       .order("sessions")
     : { data: null };
   const chosenPack = offeredPacks?.find(row => row.id === pack);

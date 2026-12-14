@@ -6,7 +6,13 @@ import {recordBoardGroups} from "@/lib/record-board";
 import {formatRecord} from "@/lib/record-categories";
 import {displayName} from "@/lib/streak";
 export async function RecordBoard({divisionFilter,base="/app/recordes"}:{divisionFilter?:string;base?:string}){
- const [rows,definitions]=await Promise.all([visibleRecords(),recordDefinitions()]);
+ let data;
+ try{
+  data=await Promise.all([visibleRecords(),recordDefinitions()]);
+ }catch{
+  return <p role="alert" className="card p-4 text-sm text-ink-500">Não foi possível carregar os recordes. Atualiza a página para tentar novamente.</p>;
+ }
+ const [rows,definitions]=data;
  const month=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Lisbon"}).format(new Date()).slice(0,7)+"-01";
  const groups=recordBoardGroups(rows,definitions,month,divisionFilter);
  return <div className="space-y-3">

@@ -41,6 +41,11 @@ export async function savePackAction(formData: FormData) {
   const price_euros = Number(formData.get("price_euros") ?? 0);
   const validity_days = formData.get("validity_days") ? Number(formData.get("validity_days")) : null;
   const is_single_session = formData.get("is_single_session") === "on";
+  const gift_only = formData.get("gift_only") === "on";
+  if (gift_only && is_single_session) {
+    await setFlash("Um pack de oferta não pode ser a sessão avulsa da loja.", "error");
+    return;
+  }
 
   const { error } = await (supabase as any).from("packs").insert({
     trainer_id: trainerId,
@@ -52,6 +57,7 @@ export async function savePackAction(formData: FormData) {
     active: true,
     sort_order: is_single_session ? 0 : sessions * 10,
     is_single_session,
+    gift_only,
   });
   if (error) {
     logError("savePackAction", error);

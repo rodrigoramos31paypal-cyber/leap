@@ -20,6 +20,9 @@ const ids={buyer:'10000000-0000-4000-8000-000000000001',owner:'10000000-0000-400
  `);
  const migration=fs.readdirSync('supabase/migrations').find(f=>f.endsWith('_gift_training_packs.sql'));
  await db.exec(fs.readFileSync(path.join('supabase/migrations',migration),'utf8'));
+ await db.exec('alter table public.packs add column is_single_session boolean not null default false;');
+ const giftOnlyMigration=fs.readdirSync('supabase/migrations').find(f=>f.endsWith('_gift_only_pack_catalogue.sql'));
+ await db.exec(fs.readFileSync(path.join('supabase/migrations',giftOnlyMigration),'utf8'));
  await db.exec('grant usage on schema public,auth to service_role;grant all on all tables in schema public to service_role;');
  const originalQuery=db.query.bind(db);
  db.query=async(sql,params)=>{
@@ -31,13 +34,13 @@ const ids={buyer:'10000000-0000-4000-8000-000000000001',owner:'10000000-0000-400
  insert into profiles(id,full_name,phone,role)values('${ids.buyer}','Buyer','910000001','client'),('${ids.owner}','Owner','910000002','owner'),('${ids.outsider}','Other trainer','910000004','trainer');
  insert into trainers values('${ids.trainer}','${ids.owner}',true,'fixture');
  insert into trainer_settings values('${ids.trainer}',30);
- insert into packs values('${ids.pack}','${ids.trainer}','8 sessões','individual',8,14500,null,true);`);
+ insert into packs(id,trainer_id,name,session_type,sessions,price_cents,validity_days,active) values('${ids.pack}','${ids.trainer}','8 sessões','individual',8,14500,null,true);`);
  async function one(sql,params=[]){return(await db.query(sql,params)).rows[0];}
  assert.equal((await one("select has_table_privilege('service_role','auth.users','select') allowed")).allowed,false,'service tests must not have broad auth-table access');
  let number=0;
- async function create(email='recipient@example.test',phone='912345678'){
+ async function create(email='recipient@example.test',phone='912345678',packId=ids.pack){
   const request=`40000000-0000-4000-8000-${String(++number).padStart(12,'0')}`;
-  const args=[ids.buyer,ids.pack,'manual_mbway','Recipient',email,phone,'Uma oferta para ti',request];
+  const args=[ids.buyer,packId,'manual_mbway','Recipient',email,phone,'Uma oferta para ti',request];
   const row=await one('select leap_create_pack_gift($1,$2,$3,$4,$5,$6,$7,$8) id',args);
   assert.equal((await one('select leap_create_pack_gift($1,$2,$3,$4,$5,$6,$7,$8) id',args)).id,row.id,'retry must not create another purchase');return row.id;
  }
@@ -81,6 +84,19 @@ const ids={buyer:'10000000-0000-4000-8000-000000000001',owner:'10000000-0000-400
  assert.equal((await one("select has_function_privilege('authenticated','public.leap_create_pack_gift(uuid,uuid,public.payment_method,text,text,text,text,uuid)','execute') allowed")).allowed,false);
  assert.equal((await one("select has_function_privilege('anon','public.claim_my_pack_gifts()','execute') allowed")).allowed,false);
  assert.equal((await one("select has_table_privilege('authenticated','public.leap_pack_gifts','select') allowed")).allowed,false);
- console.log('PASS: unpaid/paid gifts, idempotency, exact revenue, no buyer credits, verified email + phone, approval, existing/new accounts, claim, validity, rejection, refund, contact correction, scope and private grants');
+ const twoPack='30000000-0000-4000-8000-000000000002';
+ // Synthetic catalogue price, not a proposed commercial price.
+ await db.query('insert into packs(id,trainer_id,name,session_type,sessions,price_cents,active,gift_only) values($1,$2,$3,$4,2,10000,true,true)',[twoPack,ids.trainer,'[TESTE] 2 sessões para oferecer','dupla']);
+ await assert.rejects(db.query("insert into purchases(client_id,trainer_id,pack_id,pack_snapshot,sessions_total,sessions_remaining,amount_cents,status) values($1,$2,$3,'{}',2,2,10000,'awaiting_confirmation')",[ids.buyer,ids.trainer,twoPack]),/apenas em Oferece saúde/);
+ await assert.rejects(db.query('update packs set is_single_session=true where id=$1',[twoPack]),/gift_pack_not_single_session/);
+ const two=await create('recipient@example.test','912345678',twoPack);
+ assert.deepEqual(await one('select sessions_total,sessions_remaining,amount_cents,client_id from purchases where id=$1',[two]),{sessions_total:2,sessions_remaining:2,amount_cents:9000,client_id:null});
+ await db.query('select leap_decide_pack_gift($1,$2,$3)',[two,ids.owner,'confirm']);
+ assert.deepEqual(await one('select sessions_total,sessions_remaining,client_id from purchases where id=$1',[two]),{sessions_total:2,sessions_remaining:2,client_id:ids.recipient});
+ assert.equal((await one('select count(*)::integer n from credit_transactions where purchase_id=$1',[two])).n,1);
+ assert.equal((await one('select sum(delta)::integer n from credit_transactions where purchase_id=$1',[two])).n,2);
+ assert.equal((await one('select pack_snapshot from purchases where id=$1',[two])).pack_snapshot.gift_discount_percent,10);
+ assert.equal((await one('select count(*)::integer n from packs where active and not gift_only')).n,1,'two-session gift not in regular catalogue');
+ console.log('PASS: gifts, exact credits/revenue, two-session gift-only flow, 10% discount, regular-purchase rejection, recipient matching, idempotency and private grants');
  await db.close();
 })().catch(error=>{console.error(error);process.exit(1)});

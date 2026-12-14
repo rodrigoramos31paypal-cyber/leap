@@ -213,6 +213,7 @@ export default async function ClientDetail(props: {
           .select("id, name, session_type, sessions, price_cents, validity_days, trainer_id")
           .in("trainer_id", trainerIds.length > 0 ? trainerIds : [""])
           .eq("active", true)
+          .eq("gift_only", false)
           .order("session_type")
           .order("sort_order")
       : Promise.resolve({ data: null }),

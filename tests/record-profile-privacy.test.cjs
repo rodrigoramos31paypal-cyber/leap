@@ -4,3 +4,7 @@ function recordsFixture(viewer){let reads=0;const api=load('lib/records.ts',{'se
 const approved={id:'self',role:'client',approval_status:'approved',access_blocked:false,full_name:'Self'};
 test('private approved results are own-only and hidden clients retain access',async()=>{const f=recordsFixture({...approved,leaderboard_opt_out:true});assert.equal((await f.api.ownApprovedRecords('self')).length,1);assert.deepEqual(await f.api.ownApprovedRecords('other'),[]);assert.equal(f.reads(),1)});
 test('private approved results reject missing, blocked, unapproved and staff accounts before querying',async()=>{for(const v of [null,{...approved,access_blocked:true},{...approved,approval_status:'pending'},{...approved,role:'trainer'}]){const f=recordsFixture(v);assert.deepEqual(await f.api.ownApprovedRecords('self'),[]);assert.equal(f.reads(),0)}});
+test('public profile-query failures are explicit while a genuinely empty board stays empty',async()=>{
+ function fixture(error){return load('lib/records.ts',{'server-only':{},react:{cache:fn=>fn},'@/lib/trainer':{getAccessibleTrainerIds:async()=>[]},'@/lib/supabase/server':{getCurrentProfile:async()=>approved,createAdminClient:()=>({from(){const query={select(){return query},eq(){return query},then(resolve,reject){return Promise.resolve({data:null,error}).then(resolve,reject)}};return query}})}})}
+ await assert.rejects(fixture({message:'profiles unavailable'}).visibleRecords(),/Não foi possível carregar os recordes/);assert.deepEqual(await fixture(null).visibleRecords(),[]);
+});

@@ -66,4 +66,34 @@ export async function saveRecordCategory(form:FormData){
 }
 
 export async function confirmRecordDivision(id:string,division:string){if(!["male","female"].includes(division))return {error:"Escolhe uma categoria."};const staff=await requireStaff();const db=createAdminClient() as any;const {data:record}=await db.from("leap_records").select("client_id,division").eq("id",id).maybeSingle();if(!record||record.division)return {error:"O resultado já foi classificado ou não está disponível."};if(staff.role!=="owner"){const {data:p}=await db.from("profiles").select("trainer_id").eq("id",record.client_id).maybeSingle();if(!p?.trainer_id||!(await getAccessibleTrainerIds()).includes(p.trainer_id))return {error:"Acesso restrito."};}const {data,error}=await db.from("leap_records").update({division}).eq("id",id).is("division",null).select("id");if(error||!data?.length)return {error:"Não foi possível confirmar a categoria."};revalidatePath("/app/perfil");revalidatePath("/app/recordes");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");return {ok:true};}
-export async function correctClientRecordDivision(clientId:string,division:string){if(!["male","female"].includes(division))return {error:"Escolhe uma categoria."};const staff=await requireStaff();const db=createAdminClient() as any;const {data:p}=await db.from("profiles").select("trainer_id").eq("id",clientId).eq("role","client").maybeSingle();if(!p||staff.role!=="owner"&&!(await getAccessibleTrainerIds()).includes(p.trainer_id))return {error:"Acesso restrito."};const {error}=await db.from("profiles").update({record_division:division}).eq("id",clientId);if(error)return {error:"Não foi possível guardar."};revalidatePath("/app/perfil");revalidatePath("/app/recordes");revalidatePath("/app/perfil/definicoes");revalidatePath(`/admin/clientes/${clientId}`);return {ok:true};}
+export async function correctClientRecordDivision(clientId:string,division:string,originalDivision?:string|null){
+ if(!["male","female"].includes(division))return {error:"Escolhe uma categoria."};
+ const staff=await requireStaff();const db=createAdminClient() as any;
+ const {data:client,error:readError}=await db.from("profiles").select("trainer_id,record_division").eq("id",clientId).eq("role","client").maybeSingle();
+ if(readError||!client||staff.role!=="owner"&&!(await getAccessibleTrainerIds()).includes(client.trainer_id))return {error:"Acesso restrito."};
+ if(originalDivision!==undefined&&originalDivision!==(client.record_division??null))return {error:"A categoria foi alterada entretanto. Atualiza a página."};
+ let update=db.from("profiles").update({record_division:division}).eq("id",clientId);
+ update=client.record_division?update.eq("record_division",client.record_division):update.is("record_division",null);
+ const {data,error}=await update.select("id");
+ if(error||!data?.length)return {error:"Não foi possível guardar. Atualiza a página e tenta novamente."};
+ await logAudit("client_record_division_corrected",{targetTable:"profiles",targetId:clientId,payload:{before:client.record_division??null,after:division}});
+ revalidatePath("/app/perfil");revalidatePath("/app/recordes");revalidatePath("/app/perfil/definicoes");revalidatePath("/admin/recordes");revalidatePath("/admin/clientes/"+clientId);return {ok:true};
+}
+
+export async function correctRecordDivision(form:FormData){
+ const staff=await requireStaff();const db=createAdminClient() as any;
+ const id=String(form.get("id")??"");const division=String(form.get("division")??"");
+ if(!["male","female"].includes(division))return {error:"Escolhe uma categoria."};
+ const {data:record,error:readError}=await db.from("leap_records").select("id,client_id,category,division,status").eq("id",id).in("status",["pending","validated"]).maybeSingle();
+ if(readError||!record)return {error:"Resultado indisponível."};
+ if(staff.role!=="owner"){const {data:client}=await db.from("profiles").select("trainer_id").eq("id",record.client_id).maybeSingle();if(!client?.trainer_id||!(await getAccessibleTrainerIds()).includes(client.trainer_id))return {error:"Acesso restrito."};}
+ const {data:definition}=await db.from("leap_record_categories").select("division_mode").eq("id",record.category).maybeSingle();
+ if(definition?.division_mode!=="gendered")return {error:"Esta prova tem classificação geral."};
+ if(String(form.get("original_division")??"")!==(record.division??""))return {error:"A categoria foi alterada entretanto. Atualiza a página."};
+ let update=db.from("leap_records").update({division}).eq("id",id).eq("status",record.status);
+ update=record.division?update.eq("division",record.division):update.is("division",null);
+ const {data,error}=await update.select("id");
+ if(error||!data?.length)return {error:"Não foi possível guardar. Atualiza a página e tenta novamente."};
+ await logAudit("record_division_corrected",{targetTable:"leap_records",targetId:id,payload:{client_id:record.client_id,before:record.division??null,after:division}});
+ revalidatePath("/app/perfil");revalidatePath("/app/recordes");revalidatePath("/app/leaderboard/atleta/[id]","page");revalidatePath("/admin/recordes");revalidatePath("/admin/leaderboard");revalidatePath("/admin/clientes/"+record.client_id);return {ok:true};
+}
