@@ -1,0 +1,20 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto'),ts=require('typescript');
+const {PDFDocument,PDFArray,PDFRawStream,decodePDFRawStream}=require('pdf-lib');
+function generator(){const exports={};new Function('exports','require',ts.transpileModule(fs.readFileSync('lib/pack-gift-voucher.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText)(exports,name=>name==='server-only'?{}:require(name));return exports;}
+const {generateGiftVoucher,giftVoucherReference,GIFT_VOUCHER_REGISTRATION_URL}=generator();
+const input={giftId:'00000000-0000-4000-8000-000000000001',recipientName:'Fátima e Manuel',buyerName:'Marta',message:'Um presente para cuidarem de vocês e partilharem bons momentos.',sessions:2,sessionType:'dupla',packName:'PT Dupla 2 sessões',issuedAt:'2026-12-14T12:00:00.000Z',preview:true};
+async function contents(bytes){const doc=await PDFDocument.load(bytes);const page=doc.getPages()[0],value=page.node.Contents(),streams=value instanceof PDFArray?value.asArray().map(ref=>doc.context.lookup(ref)): [value];const strings=[];for(const stream of streams){if(!(stream instanceof PDFRawStream))continue;const code=Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1');for(const match of code.matchAll(/<([\da-f]+)>\s*Tj/gi))strings.push(Buffer.from(match[1],'hex').toString('latin1'))}return {doc,strings,text:strings.join('\n')};}
+test('voucher is deterministic A5 landscape with explicit preview watermark and fixed registration URL',async()=>{
+ const first=await generateGiftVoucher(input),second=await generateGiftVoucher(input);assert.equal(crypto.createHash('sha256').update(first).digest('hex'),crypto.createHash('sha256').update(second).digest('hex'));
+ const {doc,text}=await contents(first);assert.equal(doc.getPageCount(),1);assert.equal(doc.getPages()[0].getWidth(),595.276);assert.equal(doc.getPages()[0].getHeight(),419.528);assert.match(text,/Fátima e Manuel/);assert.match(text,/Com carinho, Marta/);assert.match(text,/2 sess/);assert.match(text,/em dupla/);assert.doesNotMatch(text,/PT Dupla/);assert.match(text,/PRÉ-VISUALIZAÇÃO/);assert.match(text,/SEM VALIDADE/);assert.match(text,/Jardim da Amoreira, Ramada/);assert.match(text,/2620-520/);assert.match(text,/leapfitnesstudio.com\/registar/);assert.match(text,/LEAP-00000000-000000000001/);assert.equal(doc.getCreationDate().toISOString(),input.issuedAt);assert.match(Buffer.from(first).toString('latin1'),new RegExp(GIFT_VOUCHER_REGISTRATION_URL));
+});
+test('all gift modalities and optional sender fields render without preview or payment claims',async()=>{
+ for(const [sessionType,sessions,label] of [['individual',1,'individual'],['dupla',3,'em dupla'],['tripla',4,'em trio']]){const {text}=await contents(await generateGiftVoucher({...input,sessionType,sessions,buyerName:null,message:null,preview:false}));assert.match(text,new RegExp(label));assert.doesNotMatch(text,/PRÉ-VISUALIZAÇÃO|SEM VALIDADE|Com carinho|pago|pagamento|€/i)}
+});
+test('long Portuguese names and messages are bounded, wrapped and safely remove contacts and prices',async()=>{
+ const {text,strings}=await contents(await generateGiftVoucher({...input,recipientName:'Áurea Conceição Gonçalves '.repeat(20)+'😀',buyerName:'B'.repeat(1000),packName:'Oferece Saúde '.repeat(30),message:'Parabéns! email@example.test +351 999 999 999 99,90 EUR https://example.test/claim?token=secret 😀\u202e '+ 'Saúde e alegria. '.repeat(100)}));
+ assert.match(text,/Áurea/);assert.doesNotMatch(text,/example|999 999|99,90|secret|EUR/);assert(strings.every(value=>value.length<150));
+});
+test('invalid gift identifiers, dates and session quantities are rejected',async()=>{
+ assert.throws(()=>giftVoucherReference('not-a-uuid'),/inválido/);for(const patch of [{sessions:0},{sessions:1.5},{sessions:1000},{sessionType:'unknown'},{issuedAt:'not-a-date'},{recipientName:'😀'}])await assert.rejects(generateGiftVoucher({...input,...patch}));
+});

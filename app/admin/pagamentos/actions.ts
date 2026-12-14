@@ -9,6 +9,8 @@ import { logAudit } from "@/lib/audit";
 import { captureAlert, isAccessDenied } from "@/lib/alerts";
 import { requireStaff, requireOwner } from "@/lib/authz";
 import {decideGiftPurchase} from "@/lib/pack-gifts";
+import {after} from "next/server";
+import {dispatchGiftVoucherEmails} from "@/lib/pack-gift-voucher-email";
 
 export async function confirmPurchaseAction(formData: FormData) {
   await requireStaff();
@@ -17,6 +19,7 @@ export async function confirmPurchaseAction(formData: FormData) {
   try {
     const gift=await decideGiftPurchase(id,"confirm");
     if(!gift)await confirmPurchase(id);
+    if(gift)after(async()=>{ await dispatchGiftVoucherEmails(id,1).catch(()=>{}); });
     await logAudit("purchase_confirm", { targetTable: "purchases", targetId: id });
     if(!gift)await dispatchPurchaseConfirmed(id).catch(() => {});
     await setFlash("Pagamento confirmado");

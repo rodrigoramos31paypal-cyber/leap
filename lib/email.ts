@@ -20,6 +20,7 @@ type SendArgs = {
   replyTo?: string;
   idempotencyKey?: string;
   timeoutMs?: number;
+  attachments?: Attachment[];
 };
 
 export function emailEnabled(): boolean {
@@ -29,7 +30,7 @@ export function emailEnabled(): boolean {
   );
 }
 
-export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; error?: string }> {
+export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; error?: string; id?: string }> {
   if (!emailEnabled()) {
     if (process.env.NODE_ENV !== "production") {
       // eslint-disable-next-line no-console
@@ -51,6 +52,7 @@ export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; error?: 
       content_id: EMAIL_LOGO_CID,
       content_type: "image/png",
     },
+    ...(args.attachments ?? []),
   ];
 
   try {
@@ -77,7 +79,9 @@ export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; error?: 
       const body = await res.text();
       return { ok: false, error: `${res.status} ${body}` };
     }
-    return { ok: true };
+    let result: { id?: unknown } | null = null;
+    try { result = await res.json(); } catch { /* Older consumers do not require a receipt ID. */ }
+    return { ok: true, ...(typeof result?.id === "string" ? { id: result.id } : {}) };
   } catch (err: any) {
     return { ok: false, error: err?.message ?? "fetch_failed" };
   }
@@ -137,6 +141,18 @@ function escapeHtml(s: string) {
 }
 
 export const emailTemplates = {
+  giftVoucher(args: { buyerName: string; recipientName: string; href: string; manualDelivery?: boolean }) {
+    const delivery = args.manualDelivery === false
+      ? "Podes imprimir ou partilhar o vale. A oferta mantém a associação à conta do destinatário segundo os contactos indicados e a aprovação da conta."
+      : "As sessões ficam reservadas. Quando entregares o presente, abre a oferta na LEAP e toca em <strong>Já entreguei a oferta</strong>. Só então poderão aparecer na conta do destinatário e ser enviado o aviso da oferta.";
+    return {
+      subject: "O teu vale de oferta LEAP está pronto",
+      html: shell("Uma oferta para cuidar de quem gostas",
+        `<p style="margin:0 0 14px">Olá ${escapeHtml(args.buyerName)},</p><p style="margin:0 0 14px">O pagamento da tua oferta para <strong>${escapeHtml(args.recipientName)}</strong> foi confirmado. O teu vale vai em PDF, em anexo, pronto para imprimir ou partilhar.</p><p style="margin:0 0 14px">${delivery}</p><p style="margin:0">Este e-mail foi enviado apenas para ti.</p>`,
+        { label: "Ver a minha oferta", href: args.href }),
+      text: `Olá ${args.buyerName},\nO pagamento da tua oferta para ${args.recipientName} foi confirmado. O vale segue em PDF, em anexo.\n${args.manualDelivery === false ? "Podes imprimir ou partilhar o vale. A oferta mantém o modo de associação à conta do destinatário." : "Quando entregares o presente, toca em «Já entreguei a oferta». As sessões ficam reservadas até esse momento."}\n${args.href}\nEste e-mail foi enviado apenas para ti.`,
+    };
+  },
   prospectInvitation(args: { body: string; href: string; continuation: boolean }) {
     const title = args.continuation ? "Vamos continuar o teu treino?" : "O teu primeiro passo na LEAP 💪";
     const content = args.body.split(/\n\s*\n/).map(paragraph =>

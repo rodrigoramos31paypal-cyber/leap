@@ -5,6 +5,7 @@ import { emailAllowed } from "@/lib/notifications-config";
 import { formatDateTime } from "@/lib/utils";
 import { verifyBearer } from "@/lib/secrets";
 import { dispatchProspectEmails } from "@/lib/prospect-email";
+import { dispatchGiftVoucherEmails } from "@/lib/pack-gift-voucher-email";
 import { logError } from "@/lib/errors";
 
 // ════════════════════════════════════════════════════════════════
@@ -38,7 +39,10 @@ export async function GET(request: NextRequest) {
 
   const supabase = createAdminClient();
   // Retry only emails explicitly requested by staff, even when there are no sessions due.
-  await dispatchProspectEmails().catch(() => {});
+  await Promise.all([
+    dispatchProspectEmails().catch(() => {}),
+    dispatchGiftVoucherEmails().catch(() => {}),
+  ]);
   const now = new Date();
   const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
