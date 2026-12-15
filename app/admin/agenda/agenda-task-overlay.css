@@ -3,7 +3,9 @@
 .agenda-task-toggle-track>span{width:10px;height:10px;border-radius:50%;background:#a9a394;transition:transform .15s}
 .agenda-task-toggle[aria-checked=true] .agenda-task-toggle-track{background:rgb(170 134 47 / .3)}
 .agenda-task-toggle[aria-checked=true] .agenda-task-toggle-track>span{background:#b18a35;transform:translateX(10px)}
-.agenda-task-layer{position:absolute;inset:0;pointer-events:none;z-index:25}
+/* Overlapping bookings use 20 + their zero-based rank within the whole day.
+   The time grid is isolated so even a busy day stays below the sticky header. */
+.agenda-task-layer{position:absolute;inset:0;pointer-events:none;z-index:max(25,calc(20 + var(--agenda-booking-count,0)))}
 .agenda-task-card{position:absolute;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;overflow:hidden;border:0;border-radius:4px;background:transparent;padding:2px;pointer-events:auto;color:#62460e;line-height:1;text-decoration:none;touch-action:manipulation;word-break:normal;overflow-wrap:normal;writing-mode:horizontal-tb}
 .agenda-task-face{position:absolute;inset:0;box-sizing:border-box;border:1px solid rgb(155 118 39 / .55);border-radius:4px;background:rgb(161 121 32 / .32);pointer-events:none}
 .agenda-task-card[data-task-compact=true] .agenda-task-face{bottom:auto;height:18px}

@@ -64,8 +64,12 @@ export function AgendaTaskDayOverlay({plan:initialPlan,sourceTasks=[],axis,occup
     const clip=block.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
     for(const rect of Array.from(range.getClientRects())){const left=Math.max(rect.left,clip.left,bounds.left),right=Math.min(rect.right,clip.right,bounds.right),top=Math.max(rect.top,clip.top,bounds.top),bottom=Math.min(rect.bottom,clip.bottom,bounds.bottom);if(right>left&&bottom>top)text.push({left:left-bounds.left,top:top-bounds.top,width:right-left,height:bottom-top});}
    }
+   // WebKit can capture touches on the outer edge while the scroll indicator
+   // is showing. Keep the centre of an edge badge clear of that strip.
+   const edgeInset=column.nextElementSibling?0:bounds.width>=100?16:6;
+   const badgeArea=Math.max(22,bounds.width-edgeInset);
    const placed:AgendaBadgeRect[]=[],next:Record<string,AgendaBadgePosition>={};
-   for(const task of plan.timed.filter(task=>task.rail)){const position=agendaTaskBadgePosition(bounds.width,bounds.height,task.top,text,placed);next[task.key]=position;placed.push({...position,width:position.visible?22:1,height:position.visible?24:14});}
+   for(const task of plan.timed.filter(task=>task.rail)){const position=agendaTaskBadgePosition(badgeArea,bounds.height,task.top,text,placed);next[task.key]=position;placed.push({...position,width:position.visible?22:1,height:position.visible?24:14});}
    setBadges(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
   };
   measure();const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);resize?.observe(column);

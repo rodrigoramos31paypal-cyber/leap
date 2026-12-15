@@ -706,7 +706,7 @@ function DayView({
             {/* Time grid */}
             <div
               className="grid"
-              style={{ gridTemplateColumns: GRID_COLS, height: layout.total }}
+              style={{ gridTemplateColumns: GRID_COLS, height: layout.total, isolation: "isolate" }}
             >
               {/* Eixo de horas. */}
               <div data-timeaxis className="relative border-r border-ink-900/10 bg-bone-50">
@@ -729,6 +729,7 @@ function DayView({
               {/* Day column — exactly the same internals as WeekView's column. */}
               <div
                 data-daycol={isoDate(day)}
+                style={{ "--agenda-booking-count": dayBookings.length } as React.CSSProperties}
                 className="relative border-r border-ink-900/10"
               >
                 {hours.map((h) => {
@@ -1359,7 +1360,7 @@ function WeekView({
           {/* Time grid */}
           <div
             className="grid"
-            style={{ gridTemplateColumns: GRID_COLS, height: layout.total }}
+            style={{ gridTemplateColumns: GRID_COLS, height: layout.total, isolation: "isolate" }}
           >
           {/* Hour labels column */}
           <div data-timeaxis className="relative border-r border-ink-900/10 bg-bone-50">
@@ -1390,7 +1391,7 @@ function WeekView({
               <div
                 key={d.toISOString()}
                 data-daycol={isoDate(d)}
-                style={{'--agenda-task-lanes':taskPlan?.lanes??1} as React.CSSProperties}
+                style={{'--agenda-task-lanes':taskPlan?.lanes??1,'--agenda-booking-count':dayBookings.length} as React.CSSProperties}
                 className="relative border-r border-ink-900/10 last:border-r-0"
               >
                 {/* Sombreado das linhas encolhidas (horas não-marcáveis) +
