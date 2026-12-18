@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { eur, formatDateTime, PURCHASE_STATUS, cn } from "@/lib/utils";
 import { confirmPurchaseAction, rejectPurchaseAction, cancelConfirmedPurchaseAction } from "./actions";
 import { getAccessibleTrainerIds } from "@/lib/trainer";
@@ -30,7 +30,7 @@ export default async function AdminPaymentsPage(
   const to = from + PAGE_SIZE - 1;
 
   const supabase = await createClient();
-  const trainerIds = await getAccessibleTrainerIds();
+  const [trainerIds, actor] = await Promise.all([getAccessibleTrainerIds(), getCurrentProfile()]);
   const trainerScope = trainerIds.length > 0 ? trainerIds : [""];
 
   // ──────────────────────────────────────────────────────────────
@@ -190,6 +190,10 @@ export default async function AdminPaymentsPage(
         <p className="text-sm text-ink-500">
           Confirma manualmente os pagamentos recebidos.
         </p>
+        {actor?.role === "owner" && (
+          <Link className="inline-flex min-h-11 items-center text-sm font-medium text-gold-700 dark:text-gold-300"
+            href="/admin/pagamentos/nutricao">Pagamentos de Nutrição Livre →</Link>
+        )}
       </div>
 
       <ClientSearch

@@ -1,0 +1,134 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("typescript");
+const root = path.join(__dirname, "..");
+function load(file, deps = {}) {
+  const { outputText } = ts.transpileModule(fs.readFileSync(path.join(root, "lib", file + ".ts"), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  });
+  const result = {};
+  new Function("exports", "require", outputText)(result, name => {
+    if(name === "server-only") return {};
+    assert.ok(Object.hasOwn(deps, name), "Unexpected dependency " + name);
+    return deps[name];
+  });
+  return result;
+}
+const catalog = load("nutrition/catalog", { "./recipes":load("nutrition/recipes") });
+const planner = load("nutrition/planner");
+const reference = load("nutrition/reference");
+const recipes = catalog.getNutritionCatalog(true);
+const dates = { ...load("my-day-model"), lisbonToday:() => "2026-12-18" };
+const monday = "2026-12-14";
+const inputs = {age:34,height:175,weight:73,activity:"moderate",sex:"male",goal:"manter",eligible:true};
+function client() {
+  const state = {
+    user:{id:"test-owner",role:"client",approval_status:"approved",access_blocked:false},
+    status:"active", row:null, calls:0
+  };
+  const db = { from(table) {
+    assert.equal(table, "client_nutrition_plans");
+    state.calls++;
+    const filters = {};
+    let change, inserting;
+    return {
+      insert(data){ change=data;inserting=true;return this; },
+      update(data){ change=data;return this; },
+      eq(key, value){ filters[key]=value;return this; },
+      select(){return this;},
+      async maybeSingle(){
+        if(inserting){
+          assert.equal(change.client_id,state.user.id);
+          if(state.row)return {error:{code:"23505"}};
+        }else{
+          assert.equal(filters.client_id,state.user.id);
+          if(change)assert.ok(filters.revision);
+          if(!state.row||Object.keys(filters).some(k=>state.row[k]!==filters[k]))return {data:null};
+        }
+        if(change)state.row=structuredClone({...state.row,...change});
+        return {data:structuredClone(state.row)};
+      }
+    };
+  }};
+  const layer=load("nutrition/saved-plan", {
+    zod:require("zod"), "@/lib/supabase/server":{createClient:async()=>db,getCurrentProfile:async()=>state.user},
+    "@/lib/my-day-model":dates, "./catalog":catalog, "./planner":planner,
+    "./access":{getNutritionAccess:async()=>({status:state.status})}
+  });
+  return {...layer,state};
+}
+
+test("weekly plan survives insert, reload, swap, grocery checks, favourites and concurrent device revisions",async()=>{
+  const {state,readPlan,persistPlan}=client();
+  const first=await readPlan(recipes,monday);
+  assert.equal(first.revision,null);
+  first.plan.reference={...reference.estimate(inputs),...inputs};
+  first.plan.favorites=[recipes[0].id];
+  const saved=await persistPlan(first);
+  assert.ok(saved.revision);
+  assert.deepEqual(state.row.plan.reference,reference.estimate(inputs));
+  assert.deepEqual(await persistPlan(first),{error:"conflict"});
+  const one=await readPlan(recipes,monday);
+  const two=await readPlan(recipes,monday);
+  const next=planner.alternatives(recipes,one.plan,0,1)[0].id;
+  one.plan=planner.swap(recipes,one.plan,0,1,next);
+  one.plan.checks[7]=[planner.shopping(recipes,one.plan,7)[0].key];
+  const update=await persistPlan(one);
+  assert.ok(update.revision&&update.revision!==saved.revision);
+  assert.deepEqual(await persistPlan(two),{error:"conflict"});
+  const reload=await readPlan(recipes,monday);
+  assert.deepEqual(reload.plan,one.plan);
+  const future=await readPlan(recipes,"2026-12-21");
+  assert.deepEqual(future.plan.favorites,one.plan.favorites);
+  assert.deepEqual(future.plan.reference,one.plan.reference);
+  assert.equal(future.plan.checks.flat().length,0);
+  assert.deepEqual(await persistPlan(future),{error:"conflict"});
+});
+
+test("access is checked on each write, even if an old screen still holds the plan",async()=>{
+  const {state,persistPlan}=client();
+  const request={revision:null,plan:planner.buildPlan(recipes,monday)};
+  for(const status of ["pending","none","unavailable"]){
+    state.status=status;
+    assert.deepEqual(await persistPlan(request),{error:"session"});
+  }
+  state.status="active";
+  for(const change of [{role:"owner"},{approval_status:"pending"},{access_blocked:true}]){
+    state.user={...state.user,...change};
+    assert.deepEqual(await persistPlan(request),{error:"session"});
+    state.user={...state.user,role:"client",approval_status:"approved",access_blocked:false};
+  }
+  state.user=null;
+  assert.deepEqual(await persistPlan(request),{error:"session"});
+  assert.equal(state.calls,0);
+});
+
+test("unknown dishes, incompatible days and invalid preference values never reach the plan table",async()=>{
+  const {state,persistPlan}=client();
+  const plan=planner.buildPlan(recipes,monday);
+  for(const mutate of [p=>p.days[4][1]="unknown",p=>p.days.pop(),p=>p.prefs.omit=["unknown"],p=>p.days[4][0]=p.days[4][1]]){
+    const altered=structuredClone(plan);
+    mutate(altered);
+    assert.deepEqual(await persistPlan({plan:altered,revision:null}),{error:"invalid"});
+  }
+  assert.equal(state.calls,0);
+});
+
+test("daily reference is optional, refuses unsupported profiles and only returns the calculated figures and goal",()=>{
+  assert.deepEqual(Object.keys(reference.estimate(inputs)).sort(),["carbs","fat","goal","kcal","protein"]);
+  for(const c of [{eligible:false},{age:17},{age:79},{sex:""},{weight:20},{weight:180},{height:NaN},{goal:"unknown"},{activity:""}]){
+    assert.equal(reference.estimate({...inputs,...c}),null);
+  }
+  assert.ok(reference.estimate({...inputs,goal:"ganhar"}).kcal>reference.estimate(inputs).kcal);
+});
+
+test("the shop directs nutrition to the in-app plan and keeps packs and gifts",()=>{
+  const text=fs.readFileSync(path.join(root,"app/app/loja/page.tsx"),"utf8");
+  assert.match(text,/href: "\/app\/o-meu-dia"/);
+  assert.match(text,/Nutrição Livre/);
+  assert.match(text,/href: "\/app\/comprar"/);
+  assert.match(text,/href: "\/app\/oferecer"/);
+  assert.doesNotMatch(text,/leap-extra|21 Dias/i);
+});

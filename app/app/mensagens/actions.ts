@@ -86,9 +86,8 @@ export async function markChatRead(clientId: string | undefined, messageIds: str
 
 export async function countUnreadStaffMessages() {
   const staff = await requireStaff();
-  const { count, error } = await (createAdminClient() as any).from("leap_chat_messages")
-    .select("id", { count: "exact", head: true })
-    .eq("staff_id", chatStaffId(staff.id)).is("read_at", null)
-    .neq("sender_id", chatStaffId(staff.id));
-  return error ? null : count ?? 0;
+  const { data, error } = await (createAdminClient() as any).rpc("leap_staff_chat_unread", {
+    p_staff: chatStaffId(staff.id),
+  });
+  return error || !Number.isSafeInteger(data) || data < 0 ? null : data;
 }

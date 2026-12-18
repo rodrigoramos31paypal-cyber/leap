@@ -16,12 +16,14 @@ export function PaymentSteps({
   ptPhone,
   trainerName,
   method,
+  confirmationText,
 }: {
   amountCents: number;
   reference: string;
   ptPhone: string;
   trainerName: string;
   method: ManualMethod;
+  confirmationText?: string;
 }) {
   return (
     <div className="card p-5">
@@ -46,7 +48,7 @@ export function PaymentSteps({
             <span className="font-semibold">3.</span> Coloca a referência <strong>{reference}</strong> na mensagem.
           </li>
           <li>
-            <span className="font-semibold">4.</span> Assim que o {trainerName} confirmar o pagamento, recebes uma notificação e as sessões somam automaticamente.
+            <span className="font-semibold">4.</span> {confirmationText ?? `Assim que o ${trainerName} confirmar o pagamento, recebes uma notificação e as sessões somam automaticamente.`}
           </li>
         </ol>
       ) : (
@@ -65,7 +67,7 @@ export function PaymentSteps({
             </div>
           </li>
           <li>
-            <span className="font-semibold">4.</span> Assim que o {trainerName} confirmar o pagamento, recebes uma notificação e as sessões somam automaticamente.
+            <span className="font-semibold">4.</span> {confirmationText ?? `Assim que o ${trainerName} confirmar o pagamento, recebes uma notificação e as sessões somam automaticamente.`}
           </li>
           <li className="pt-2">
             <a

@@ -151,7 +151,7 @@ async function SessoesTab({ userId, filter, hideCancelled }: { userId: string; f
   const nowIso = new Date().toISOString();
   let query = supabase
     .from("bookings")
-    .select("id, starts_at, ends_at, session_type, status, partner_client_id")
+    .select("id, starts_at, ends_at, session_type, status, partner_client_id, partner2_client_id")
     // DUO: inclui as sessões partilhadas em que sou o parceiro.
     .or(`client_id.eq.${userId},partner_client_id.eq.${userId},partner2_client_id.eq.${userId}`);
   if (hideCancelled) query = query.neq("status", "cancelled");
@@ -176,6 +176,8 @@ async function SessoesTab({ userId, filter, hideCancelled }: { userId: string; f
   return (
     <ul className="space-y-2">
       {bookings.map((b) => {
+        const sharedChat = (b.session_type === "dupla" && !!b.partner_client_id)
+          || (b.session_type === "tripla" && !!b.partner_client_id && !!b.partner2_client_id);
         const isFuture = new Date(b.starts_at).getTime() > Date.now();
         const canModify = isFuture && (b.status === "booked" || b.status === "confirmed");
 
@@ -207,7 +209,7 @@ async function SessoesTab({ userId, filter, hideCancelled }: { userId: string; f
               <span className="text-xs capitalize text-ink-500">{b.session_type}</span>
               {b.partner_client_id && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-gold-700 dark:bg-gold-400/15">
-                  <Users size={10} /> Duo
+                  <Users size={10} /> {b.session_type === "tripla" ? "Trio" : "Duo"}
                 </span>
               )}
             </div>
@@ -260,8 +262,11 @@ async function SessoesTab({ userId, filter, hideCancelled }: { userId: string; f
               <div className="space-y-3 border-t border-ink-900/[0.06] p-3 dark:border-white/[0.07]">
                 {actionButtons}
                 <Link href={`/app/mensagens?treino=${b.id}`} className="btn-outline min-h-11 gap-2">
-                  <MessageCircle size={14} aria-hidden="true" /> Enviar mensagem ao PT
+                  <MessageCircle size={14} aria-hidden="true" /> {sharedChat ? "Abrir conversa de grupo" : "Enviar mensagem ao PT"}
                 </Link>
+                {sharedChat && <Link href={`/app/mensagens?treino=${b.id}&privado=1`} className="btn-outline min-h-11 gap-2">
+                  Mensagem privada ao PT
+                </Link>}
               </div>
             </details>
           </li>

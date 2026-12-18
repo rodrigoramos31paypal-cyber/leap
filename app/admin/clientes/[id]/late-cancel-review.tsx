@@ -47,10 +47,11 @@ export function LateCancelReview({
     const url = new URL(window.location.href);
     if (url.searchParams.has("review")) {
       url.searchParams.delete("review");
+      // Keep the same session and page when Next resolves the new URL.
+      url.searchParams.set("session", bookingId);
       router.replace(url.pathname + url.search, { scroll: false });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoOpen, bookingId, router]);
 
   useEffect(() => {
     if (!open) return;

@@ -170,6 +170,7 @@ export type Database = {
           late_cancel_review: string | null
           notes: string | null
           partner_client_id: string | null
+          partner2_client_id: string | null
           partner_purchase_id: string | null
           purchase_id: string
           series_id: string | null
@@ -193,6 +194,7 @@ export type Database = {
           late_cancel_review?: string | null
           notes?: string | null
           partner_client_id?: string | null
+          partner2_client_id?: string | null
           partner_purchase_id?: string | null
           purchase_id: string
           series_id?: string | null
@@ -216,6 +218,7 @@ export type Database = {
           late_cancel_review?: string | null
           notes?: string | null
           partner_client_id?: string | null
+          partner2_client_id?: string | null
           partner_purchase_id?: string | null
           purchase_id?: string
           series_id?: string | null

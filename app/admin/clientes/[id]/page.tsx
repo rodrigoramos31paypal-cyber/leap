@@ -58,20 +58,6 @@ export default async function ClientDetail(props: {
   const nowIso = new Date().toISOString();
   const supabase = await createClient();
 
-  // Deep-link da notificação de cancelamento tardio (?review=<booking>): sem
-  // filtro explícito, escolhemos futuras/passadas conforme a sessão a rever
-  // ainda estar no futuro — garante que ela aparece na lista mostrada.
-  let reviewFilter: "futuras" | "passadas" | null = null;
-  if (reviewParam && !f) {
-    const { data: reviewBooking } = await supabase
-      .from("bookings")
-      .select("starts_at")
-      .eq("id", reviewParam)
-      .maybeSingle();
-    if (reviewBooking?.starts_at) {
-      reviewFilter = reviewBooking.starts_at >= nowIso ? "futuras" : "passadas";
-    }
-  }
   const { data: profile } = await (supabase as any)
     .from("profiles")
     .select("id, full_name, email, phone, banned, date_of_birth")
@@ -102,18 +88,20 @@ export default async function ClientDetail(props: {
   // (trainer com "mostrar canceladas" desligado). Escolhemos o filtro
   // futuras/passadas e a PÁGINA onde a sessão cai, para ela aparecer
   // garantidamente na lista, e destacamo-la.
-  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  // A revisão de um cancelamento também pode estar além da primeira página.
+  const targetSession = reviewParam || sessionParam;
   let focusSessionId: string | null = null;
   let focusFilter: "futuras" | "passadas" | null = null;
-  if (sessionParam && UUID_PATTERN.test(sessionParam) && !f && !reviewParam) {
+  if (targetSession && UUID_PATTERN.test(targetSession) && !f) {
     const { data: fs } = await supabase
       .from("bookings")
       .select("id, starts_at")
-      .eq("id", sessionParam)
+      .eq("id", targetSession)
+      .or(`client_id.eq.${profileId},partner_client_id.eq.${profileId},partner2_client_id.eq.${profileId}`)
       .maybeSingle();
     if (fs?.starts_at) {
       focusSessionId = fs.id;
-      const isFuture = fs.starts_at >= nowIso;
+      const isFuture = Date.parse(fs.starts_at) >= Date.parse(nowIso);
       focusFilter = isFuture ? "futuras" : "passadas";
       if (!pageParam) {
         // Quantas sessões vêm ANTES desta na ordenação do filtro escolhido
@@ -132,7 +120,7 @@ export default async function ClientDetail(props: {
     }
   }
   const sessFilter: "todas" | "futuras" | "passadas" =
-    f === "futuras" || f === "passadas" ? f : reviewFilter ?? focusFilter ?? "todas";
+    f === "futuras" || f === "passadas" ? f : focusFilter ?? "todas";
 
   // Hrefs das tabs.
   const tabHref = (t: typeof tab) =>

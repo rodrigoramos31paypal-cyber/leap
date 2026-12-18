@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   Home,
   Calendar,
-  History,
+  Sun,
   Store,
   User,
   LayoutDashboard,
@@ -33,7 +33,7 @@ type Item = { href: string; label: string; icon: LucideIcon };
 const clientItems: Item[] = [
   { href: "/app/dashboard", label: "Início", icon: Home },
   { href: "/app/agenda", label: "Agenda", icon: Calendar },
-  { href: "/app/historico", label: "Histórico", icon: History },
+  { href: "/app/o-meu-dia", label: "O meu dia", icon: Sun },
   { href: "/app/loja", label: "Loja", icon: Store },
   { href: "/app/perfil", label: "Perfil", icon: User },
 ];
@@ -172,7 +172,8 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
       <nav id="app-bottom-nav" className="safe-bottom z-40 shrink-0 border-t border-ink-900/10 bg-white dark:border-white/10 dark:bg-ink-900 md:hidden">
         <ul className="mx-auto flex max-w-md items-stretch justify-around px-2 py-1.5">
           {items.map((it) => {
-            const active = path?.startsWith(it.href);
+            const isClientDay = it.href === "/app/o-meu-dia";
+            const active = path?.startsWith(it.href) || (isClientDay && path === "/app/historico");
             const Icon = it.icon;
             const isAdminAgenda =
               variant === "admin" && it.href === "/admin/agenda";
@@ -189,7 +190,9 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
                   aria-expanded={isAdminAgenda ? viewMenuOpen : undefined}
                   className={cn(
                     "flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition",
-                    active
+                    active && isClientDay
+                      ? "bg-gold-400/10 text-gold-700 dark:bg-gold-400/10 dark:text-gold-300"
+                      : active
                       ? "bg-ink-900/10 text-ink-900 dark:bg-white/10 dark:text-bone-50"
                       : "text-ink-500 hover:bg-ink-900/5 hover:text-ink-900 dark:text-bone-100/70 dark:hover:bg-white/5 dark:hover:text-bone-50",
                   )}

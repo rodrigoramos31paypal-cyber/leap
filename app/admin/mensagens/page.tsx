@@ -33,7 +33,7 @@ export default async function StaffMessages({ searchParams }: {
     );
   }
   const group = grupo || (treino ? await groupForBooking(treino) : null);
-  if (group) return <GroupChatThread id={group} base="/admin/mensagens" />;
+  if (group) return <GroupChatThread id={group} base="/admin/mensagens" before={antes} />;
   const context = cliente ? await chatContext(cliente) : null;
   const alert = context && reativacao ? await getReactivationAlert(reativacao, context.clientId) : null;
   const { data: enrollment } = context?.pending ? await (createAdminClient() as any).from("leap_enrollment_requests").select("interest,goal,availability").eq("client_id",context.clientId).maybeSingle() : {data:null};

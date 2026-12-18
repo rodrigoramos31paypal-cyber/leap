@@ -1,0 +1,209 @@
+"use client";
+
+import {useEffect, useRef, useState} from "react";
+import Image from "next/image";
+import {useRouter} from "next/navigation";
+import {ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, Info, RefreshCw, ShoppingBasket, SlidersHorizontal, Utensils} from "lucide-react";
+import {RecordSubmissionModal} from "@/components/record-submission-modal";
+import type {NutritionAccess} from "@/lib/nutrition/access";
+import type {ClientWeekActivity} from "@/lib/nutrition/activity";
+import type {Recipe} from "@/lib/nutrition/catalog-types";
+import type {SavedPlan, SaveResult} from "@/lib/nutrition/saved-plan";
+import {alternatives, fmt, getMeals, labels, nutritionKeys, sections, shopping, spare, swap, toggle, totals, undoExtra, applySecondPortion, WEEK, type Plan} from "@/lib/nutrition/planner";
+import {lisbonToday} from "@/lib/my-day-model";
+import {Activity} from "./activity";
+import {Checkout, Included, Offer} from "./offer";
+import {Chip, Favorite, Photo, RecipeDetail, Recipes} from "./recipes";
+import {metrics, Preferences, ReferenceForm, shortDay, Values, Week} from "./plan-options";
+import {saveNutritionPlan} from "./actions";
+
+type Props={activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
+type Tab="day"|"library"|"shopping";
+const tabs=[["day","Refeições",Utensils],["library","Receitas",BookOpen],["shopping","Compras",ShoppingBasket]] as const;
+const titles={prefs:"Preferências",week:"A minha semana",info:"Total das refeições",reference:"Referência diária",tip:"Dica do João",more:"Nutrição Livre"};
+type Sheet=keyof typeof titles|{recipe:Recipe}|{slot:number}|null;
+
+// Apply each change immediately, but serialize writes. Intermediate snapshots
+// can be coalesced as the latest plan always includes the previous edits.
+function useWorkspace(initial:SavedPlan, paid:boolean){
+  const [plan,setPlan]=useState(initial.plan);
+  const [status,setStatus]=useState<"idle"|"saving"|"network"|"session"|"invalid"|"conflict">("idle");
+  const revision=useRef(initial.revision);
+  const queue=useRef<Plan|null>(null);
+  const writing=useRef(false);
+  async function flush(){
+    if(writing.current)return;
+    writing.current=true;setStatus("saving");
+    while(queue.current){
+      const current=queue.current;queue.current=null;
+      let res:SaveResult;
+      try{res=await saveNutritionPlan({revision:revision.current,plan:current});}
+      catch{res={error:"network"};}
+      if("error" in res){
+        if(!queue.current)queue.current=current;
+        setStatus(res.error);writing.current=false;return;
+      }
+      revision.current=res.revision;
+    }
+    writing.current=false;setStatus("idle");
+  }
+  function save(next:Plan){
+    if(next===plan)return;
+    if(paid&&status!=="idle"&&status!=="saving"&&status!=="network")return;
+    setPlan(next);
+    if(paid){queue.current=next;void flush();}
+  }
+  return {plan,save,status,retry:flush};
+}
+
+export function ClientDay({activity,access,recipes,saved}:Props){
+  const router=useRouter();
+  const [day,setDay]=useState(Math.max(0,activity.days.indexOf(activity.today)));
+  const [trial,setTrial]=useState(false);
+  const [expired,setExpired]=useState(false);
+  const [sheet,setSheet]=useState<Sheet>(null);
+  useEffect(()=>{
+    function check(){
+      if(document.hidden)return;
+      if(access.expiresAt&&Date.parse(access.expiresAt)<=Date.now()){
+        setExpired(true);router.refresh();
+      }else if(lisbonToday()!==activity.today)router.refresh();
+    }
+    const timer=setInterval(check,60000);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",check);};
+  },[activity.today,access.expiresAt,router]);
+  const paid=access.status==="active";
+  const activeDemo=trial&&!paid;
+  const enter=()=>{setSheet(null);setTrial(true);};
+  const ready=saved&&!expired&&access.status!=="unavailable";
+  return <div className="mx-auto max-w-xl">
+    {!activeDemo&&<Activity activity={activity} day={day} onDay={setDay}/>}
+    <section className="nl" aria-label="Nutrição Livre">
+      {!activeDemo&&<div className="nl-heading">
+        <h2>Nutrição Livre</h2>
+        {ready&&(paid?<div className="nl-tools">
+          <button className="nl-tool" onClick={()=>setSheet("week")}><CalendarDays size={15}/>A minha semana<ChevronDown size={13}/></button>
+          <button className="nl-settings" aria-label="Preferências" onClick={()=>setSheet("prefs")}><SlidersHorizontal size={17}/></button>
+        </div>:<button className="nl-tool" onClick={()=>setSheet("more")}>O que inclui?<ChevronRight size={15}/></button>)}
+      </div>}
+      {!ready?<div className="nl-highlight" role="alert">Não foi possível carregar o teu plano. <button className="underline" onClick={()=>window.location.reload()}>Voltar a tentar</button></div>:
+        <Workspace activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
+          trial={activeDemo} enter={enter} back={()=>setTrial(false)} sheet={sheet} open={setSheet}/>}
+    </section>
+  </div>;
+}
+
+function Workspace({activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
+  saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
+}){
+  const paid=access.status==="active",pending=access.status==="pending";
+  const {plan,save,status,retry}=useWorkspace(saved,paid);
+  const [tab,setTab]=useState<Tab>("day");
+  const [weekly,setWeekly]=useState(true);
+  const [changed,setChanged]=useState(false);
+  const d=trial?0:day;
+  const menu=getMeals(recipes,plan,d);
+  const sum=totals(menu);
+  const ref=plan.reference;
+  const range=weekly&&paid?WEEK:d;
+  const list=tab==="shopping"?shopping(recipes,plan,range):[];
+  const checks=plan.checks[range];
+  const apply=(next:Plan)=>{save(next);open(null);setTab("day");};
+  const changeMark=(id:string)=>save({...plan,checks:plan.checks.map((items,j)=>j===range?toggle(items,id):items)});
+  const openRecipe=(r:Recipe)=>open({recipe:r});
+  const short=(index:number)=>shortDay(activity.days[index],index);
+  const extra=paid?spare(recipes,plan,d):null;
+  const session=activity.byDay[d].find(x=>x.kind==="pt");
+  const tip=plan.carry[d]?"A segunda dose ficou para "+short(d+1).toLowerCase()+".":plan.carry[d-1]?"O almoço já ficou preparado.":extra?
+    extra.recipe.id==="v2-p27"?"Guarda dois tacos para amanhã.":"Aproveita a segunda dose amanhã.":
+    session?"Deixa uma refeição pronta para depois do treino.":"Aproveita o que tens em casa.";
+  const replacement=plan.carry[d]?undoExtra(recipes,plan,d):null;
+  const heading=sheet===null?"":typeof sheet==="string"?titles[sheet]:"recipe" in sheet?"Receita":"Trocar "+labels[sheet.slot].toLowerCase();
+  const multiples=menu.filter(x=>x.recipe.servings>1&&!x.reused);
+  return <>
+    {status!=="idle"&&status!=="saving"&&<p role="alert" className="nl-highlight">
+      {status==="network"?<>Não foi possível guardar. <button className="underline" onClick={retry}>Tentar novamente</button></>:
+        <>{status==="conflict"?"O plano mudou entretanto.":"Não foi possível confirmar a alteração."} <button className="underline" onClick={()=>window.location.reload()}>Recarregar plano</button></>}
+    </p>}
+    {status==="saving"&&<span role="status" className="sr-only">A guardar…</span>}
+    {!paid&&!trial?<Offer recipes={recipes} pending={pending} enter={enter}/>:<>
+      {trial&&<div className="nl-demo">
+        <div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>O meu dia</button><span className="nl-gold flex items-center gap-1"><Utensils size={15}/>Nutrição Livre</span></div>
+        <h1>O teu dia grátis</h1>
+        <p className="nl-sub" aria-live="polite">{tab==="shopping"?"Assinala o que já tens em casa.":tab==="library"?"Escolhe um prato para veres como se prepara.":changed?"Total e lista de compras atualizados.":"Troca o almoço e vê o que muda em «Compras»."}</p>
+      </div>}
+      <div className="nl-tabs" role="group" aria-label="Ver nutrição">
+        {tabs.map(([key,title,Icon])=><button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><Icon aria-hidden size={15}/>{title}</button>)}
+      </div>
+      {tab==="day"&&<>
+        <button className="nl-summary" onClick={()=>open("info")}>
+          <span><span className="nl-gold">Total das {menu.length} refeições <Info size={13}/></span><span>{trial?"1 dose de cada":ref?"Ref. diária · "+fmt(ref.kcal)+" kcal":"Referência diária"}</span></span>
+          <Values values={sum}/>
+        </button>
+        <div className="nl-meals">{menu.map(({slot,recipe:r,reused})=><article key={slot}>
+          <button className="nl-open" onClick={()=>openRecipe(r)}>
+            <Photo recipe={r}/>
+            <span className="nl-copy">
+              <small className="nl-gold">{labels[slot]}{reused?" · 2.ª dose":r.minutes?" · "+r.minutes+" min":""}</small>
+              <strong>{r.name}</strong>
+              <small>≈ {fmt(r.kcal)} kcal · {fmt(r.protein)} g de proteína{r.illustrative?" · Imagem ilustrativa":""}</small>
+            </span>
+          </button>
+          {paid&&<Favorite recipe={r} plan={plan} save={save}/>}
+          <button className="nl-swap" aria-label={"Trocar "+labels[slot].toLowerCase()} onClick={()=>open({slot})}><RefreshCw size={15}/>Trocar</button>
+        </article>)}</div>
+        {paid&&<button className="nl-tip" onClick={()=>open("tip")}><Image src="/images/nutricao/joao.jpg" unoptimized alt="" width={38} height={38}/>
+          <span><small className="nl-gold">Dica do João</small>{tip}</span><ChevronRight size={16}/></button>}
+      </>}
+      {tab==="library"&&<Recipes recipes={trial?menu.map(m=>m.recipe):recipes} open={openRecipe} trial={trial} plan={plan} save={save}/>}
+      {tab==="shopping"&&<>
+        <div className="nl-heading">{trial?<strong>Lista de compras</strong>:<div className="nl-chips">
+          <Chip on={weekly} click={()=>setWeekly(true)}>Semana</Chip><Chip on={!weekly} click={()=>setWeekly(false)}>{short(d)}</Chip>
+        </div>}<small aria-live="polite">{checks.length} de {list.length}</small></div>
+        <p className="nl-sub">{range===WEEK?"Quantidades para a semana, sem contar duas vezes as doses aproveitadas.":plan.carry[d-1]?"Os ingredientes do almoço já entraram na lista do dia anterior.":multiples.length?"Inclui a receita completa. O total nutricional conta uma dose de cada prato.":"Quantidades para uma dose de cada receita."}</p>
+        <div className="nl-list">{sections.map((group,k)=>{
+          const rows=list.filter(item=>item.group===k);
+          return rows.length?<div key={group}><h4>{group}</h4>
+            {rows.map(item=><label key={item.key}><input type="checkbox" checked={checks.includes(item.key)} onChange={()=>changeMark(item.key)}/><span>{item.name}</span><small>{item.amount}</small></label>)}
+          </div>:null;
+        })}</div>
+      </>}
+      {trial&&<Checkout trial pending={pending}/>}
+    </>}
+    {sheet&&<RecordSubmissionModal key={heading} compact variant="sheet" heading={heading} closeLabel="Fechar" onClose={()=>open(null)}>
+      <div className="nl nl-sheet">
+        {sheet==="more"&&<Included enter={enter}/>}
+        {sheet==="prefs"&&<Preferences recipes={recipes} plan={plan} apply={apply} reference={()=>open("reference")} expires={access.expiresAt}/>}
+        {sheet==="reference"&&<ReferenceForm current={ref} apply={reference=>apply({...plan,reference})}/>}
+        {sheet==="week"&&<Week recipes={recipes} plan={plan} day={day} dates={activity.days} apply={apply} goto={i=>{setDay(i);setTab("day");open(null);}}/>}
+        {sheet==="info"&&<>
+          <p>Contamos uma dose de cada receita. Os valores do menu são estimativas.</p>
+          <table><thead><tr><th>Nutriente</th><th>Refeições</th>{ref&&<th>Referência</th>}</tr></thead>
+          <tbody>{nutritionKeys.map(k=><tr key={k}><th>{metrics[k]}</th><td>{fmt(sum[k])} {k==="kcal"?"kcal":"g"}</td>{ref&&<td>{fmt(ref[k])} {k==="kcal"?"kcal":"g"}</td>}</tr>)}</tbody></table>
+          <p className="nl-sub">As porções das receitas não se ajustam automaticamente à tua referência.</p>
+          {multiples.map(({recipe:r})=><p key={r.id}>{r.name} · {r.servings} doses. A lista inclui os ingredientes para a receita completa.</p>)}
+          {paid&&<button className="nl-secondary mt-3" onClick={()=>open("reference")}>{ref?"Atualizar referência":"Calcular referência diária"}</button>}
+        </>}
+        {typeof sheet==="object"&&"recipe" in sheet&&<RecipeDetail recipe={sheet.recipe} trial={trial} plan={plan} save={save}/>}
+        {typeof sheet==="object"&&"slot" in sheet&&<>
+          <p className="nl-sub">Escolhe um prato. Atualizamos os valores do dia e a lista de compras.</p>
+          {alternatives(recipes,plan,d,sheet.slot).map(r=><button key={r.id} className="nl-line" onClick={()=>{setChanged(true);apply(swap(recipes,plan,d,sheet.slot,r.id));}}>
+            <Image unoptimized width={60} height={54} alt="" src={r.photo}/><span><strong>{r.name}</strong><small>{r.minutes?r.minutes+" min · ":""}≈ {fmt(r.kcal)} kcal · {fmt(r.protein)} g de proteína</small></span><ChevronRight size={16}/>
+          </button>)}
+          {!alternatives(recipes,plan,d,sheet.slot).length&&<p>Não há outra opção compatível. Podes rever as tuas preferências.</p>}
+        </>}
+        {sheet==="tip"&&<>
+          <div className="nl-line"><Image src="/images/nutricao/joao.jpg" alt="" width={42} height={42} unoptimized/><strong>{tip}</strong></div>
+          {replacement?<><p>O almoço de {short(d+1)} já está descontado da lista de compras.</p>
+            <button className="nl-secondary mt-4" onClick={()=>apply(replacement)}>Desfazer · {recipes.find(r=>r.id===replacement.days[d+1][1])?.name}</button></>:
+            plan.carry[d-1]?<p>Aproveita a dose que guardaste ontem. Os ingredientes já estão incluídos na lista do dia anterior.</p>:
+            extra?<><p>{extra.recipe.name} rende {extra.recipe.servings} doses. Guarda uma para o almoço de {short(d+1)}, em vez de {recipes.find(r=>r.id===plan.days[d+1][1])?.name}.</p>
+              <button className="nl-primary mt-4" onClick={()=>apply(applySecondPortion(recipes,plan,d))}>Aproveitar a segunda dose</button></>:
+              <><p>{session?"Tens uma sessão às "+session.detail+". Podes adiantar a preparação da refeição para quando voltares.":"Escolhe os ingredientes que já tens em «O que tenho em casa?» para encontrares ideias para a próxima refeição."}</p>
+              <button className="nl-secondary mt-4" onClick={()=>{open(null);setTab("library");}}>Ver receitas</button></>}
+        </>}
+      </div>
+    </RecordSubmissionModal>}
+  </>;
+}

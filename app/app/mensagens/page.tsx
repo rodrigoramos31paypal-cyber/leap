@@ -11,7 +11,7 @@ export default async function ClientMessages({ searchParams }: {
 }) {
   const params = await searchParams;
   const group = params.grupo || (params.treino && params.privado !== "1" ? await groupForBooking(params.treino) : null);
-  if (group) return <GroupChatThread id={group} base="/app/mensagens" />;
+  if (group) return <GroupChatThread id={group} base="/app/mensagens" before={params.antes} />;
   const requested = typeof params.equipa === "string" ? params.equipa : undefined;
 
   if (requested || params.treino || params.antes) {const context=await chatContext(undefined,requested);return (

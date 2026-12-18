@@ -14,9 +14,10 @@ const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon", dat
 const dayLabel = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "medium" });
 const messageTime = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" });
 
-export function ChatPanel({ messages:initialMessages, reviewLinks, userId, clientId, recipientId, booking, latest, fill, draft, reactivationId, prospectEmail, groupId, senderNames,draftKey }: {
+export function ChatPanel({ messages:initialMessages, reviewLinks, privateReasons, userId, clientId, recipientId, booking, latest, fill, draft, reactivationId, prospectEmail, groupId, senderNames,draftKey }: {
   messages: ChatMessage[];
   reviewLinks: Record<string, string>;
+  privateReasons?: Record<string, string>;
   userId: string;
   clientId?: string;
   recipientId?: string;
@@ -36,6 +37,8 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, userId, clien
   const followLatest = useRef(true);
   const [messages,setMessages]=useState(initialMessages);
   const [resolvedLinks,setResolvedLinks]=useState(reviewLinks);
+  const [reasons,setReasons]=useState(privateReasons);
+  useEffect(()=>setReasons(privateReasons),[privateReasons]);
   useEffect(()=>setResolvedLinks(reviewLinks),[reviewLinks]);
   useEffect(()=>setMessages(current=>latest?mergeChatMessages(current,initialMessages):initialMessages),[initialMessages,latest]);
   const lastMessageId = messages.at(-1)?.id;
@@ -63,7 +66,18 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, userId, clien
     const schedule=()=>{clearTimeout(timer);if(active)timer=window.setTimeout(pull,Math.min(30000,12000*Math.max(1,failures)));};
     async function pull(){if(!active||document.visibilityState!=="visible")return;if(controller){queued=true;return;}if(!navigator.onLine){setConnection("Sem ligação. O texto fica aqui até poderes enviar.");schedule();return;}
       controller=new AbortController();const timeout=window.setTimeout(()=>controller?.abort(),10000);
-      try{const response=await fetch(feedUrl,{credentials:"same-origin",cache:"no-store",signal:controller.signal});if(!response.ok)throw Error(String(response.status));const data=await response.json();if(!Array.isArray(data.messages))throw Error("Invalid feed");if(active){setMessages(current=>mergeChatMessages(current,data.messages));if(data.reviewLinks&&typeof data.reviewLinks==="object")setResolvedLinks(data.reviewLinks);setConnection("");failures=0;}}
+      try {
+        const response=await fetch(feedUrl,{credentials:"same-origin",cache:"no-store",signal:controller.signal});
+        if(!response.ok)throw Error(String(response.status));
+        const data=await response.json();
+        if(!Array.isArray(data.messages))throw Error("Invalid feed");
+        if(active){
+          setMessages(current=>mergeChatMessages(current,data.messages));
+          if(data.reviewLinks&&typeof data.reviewLinks==="object")setResolvedLinks(data.reviewLinks);
+          setReasons(data.privateReasons);
+          setConnection("");failures=0;
+        }
+      }
       catch{if(active&&document.visibilityState==="visible"){failures++;setConnection("Não foi possível atualizar. A tentar restabelecer a ligação…");}}
       finally{clearTimeout(timeout);controller=null;if(active&&queued&&document.visibilityState==="visible"){queued=false;timer=window.setTimeout(pull,0);}else schedule();}
     }
@@ -137,6 +151,12 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, userId, clien
                       </p>
                     )}
                     {body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed [overflow-wrap:anywhere]">{body}</p>}
+                    {message.kind === "cancellation" && reasons?.[message.id] && (
+                      <div className="mt-2 border-t border-current/15 pt-2 text-sm">
+                        <strong className="block text-xs">Justificação · Só para o PT</strong>
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{reasons[message.id]}</p>
+                      </div>
+                    )}
                     {message.kind === "cancellation" && reviewLink && (
                       <Link href={reviewLink} className="mt-2 inline-block text-sm font-semibold underline">Rever devolução da sessão</Link>
                     )}

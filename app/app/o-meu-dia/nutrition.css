@@ -1,0 +1,153 @@
+/* Scoped to the client nutrition area, including its portal sheets. */
+.nl {
+  --n-gold:#786013;--n-sub:#66645d;--n-bg:#fff;--n-edge:#deddd6;
+  --n-tint:#faf5dc;--n-rim:#dcca7c;--n-btn:#e2c32d;
+  font-size:14px;line-height:1.35;letter-spacing:-.012em;container-type:inline-size;
+}
+.dark .nl {
+  --n-gold:#e5cc55;--n-sub:#b7b7b1;--n-bg:#141413;--n-edge:#30302e;
+  --n-tint:#252011;--n-rim:#5d5022;--n-btn:#dfc333
+}
+.nl button,.nl a{touch-action:manipulation}
+.nl button:disabled{opacity:.55}
+.nl img{object-fit:cover}
+.nl svg,.nl img{flex-shrink:0}
+.nl strong,.nl h4{font-weight:600}
+.nl small,.nl .nl-sub{display:block;color:var(--n-sub);line-height:1.38;font-size:clamp(11.5px,3.2cqw,13px)}
+.nl .nl-gold,.nl-tool,.nl-swap,.nl h4{color:var(--n-gold)}
+.nl-heading,.nl-tools,.nl-tool,.nl-actions,.nl-chips,.nl-price,.nl-line,.nl-tip,.nl-open,.nl-offer li,.nl-trial,.nl-meals article,.nl-filters>div,.nl-search{display:flex;align-items:center;gap:8px}
+.nl-heading{justify-content:space-between;margin:5px 0 3px;min-height:44px}
+.nl-heading h2{font-size:clamp(17px,5.3cqw,21px);font-weight:630;letter-spacing:-.035em}
+.nl-tool,.nl-demo .nl-heading{min-height:44px;gap:4px;font-size:clamp(11.5px,3.25cqw,13px);font-weight:550}
+.nl-tools{gap:1px}
+.nl-settings{height:44px;width:42px;margin-right:-7px;display:grid;place-items:center;position:relative}
+.nl-settings:before{content:"";position:absolute;left:2px;height:17px;border-left:1px solid var(--n-edge)}
+.nl-primary,.nl-secondary,.nl-heart,.nl-chip,.nl-tabs button,.nl-offer li>span,.nl-swap{display:flex;align-items:center;justify-content:center;gap:7px}
+.nl-primary,.nl-secondary,.nl-chip,.nl-search,.nl-filters select,.nl-form select,.nl-form input[type=text]{min-height:44px;border-radius:11px;padding:8px 11px;border:1px solid var(--n-edge);background:var(--n-bg)}
+.nl-primary,.nl-secondary{width:100%;font-size:14px;font-weight:600;min-height:48px;text-align:center}
+.nl-primary,.nl-trial{background:var(--n-btn);color:#171300;border:none}
+.nl-secondary,.nl-chip[aria-pressed=true],.nl-highlight,.nl-tabs button[aria-pressed=true],.nl-tip,.nl-summary,.nl-offer li>span{background:var(--n-tint);border-color:var(--n-rim);color:var(--n-gold)}
+.nl-tabs{display:grid;grid-template-columns:1.06fr 1fr 1fr;gap:3px;padding:3px;border-radius:13px;border:1px solid var(--n-edge);margin-bottom:9px}
+.nl-tabs button{min-width:0;gap:5px;font-weight:550;font-size:clamp(11.5px,3.4cqw,13px);min-height:39px;border-radius:9px}
+.nl-tabs button[aria-pressed=true]{font-weight:650}
+.nl-summary,.nl-tip{width:100%;text-align:left;color:inherit;padding:9px 11px;border-radius:13px;border:1px solid var(--n-rim)}
+.nl-summary>span,.nl-summary>span>span{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:clamp(11px,3.1cqw,12px);color:var(--n-sub)}
+.nl-summary>span .nl-gold{color:var(--n-gold);font-weight:550}
+.nl-values{display:grid;grid-template-columns:1.25fr 1fr 1fr .95fr;margin-top:6px}
+.nl-values div{display:flex;flex-direction:column-reverse;gap:1px}
+.nl-values div+div{padding-left:clamp(6px,2.4cqw,10px);border-left:1px solid var(--n-edge)}
+.nl-values dt,.nl-values small{display:inline;color:var(--n-sub);font-size:clamp(11px,3.1cqw,12.5px);font-weight:400}
+.nl-values dd{font-size:clamp(14px,4.2cqw,17px);font-weight:600;letter-spacing:-.025em;white-space:nowrap}
+.nl-meals{display:grid;gap:6px;margin-top:9px}
+.nl-meals article,.nl-library article,.nl-list,.nl-line,.nl-sheet table{background:var(--n-bg);border-radius:13px;border:1px solid var(--n-edge)}
+.nl-meals article{gap:0;min-height:65px}
+.nl-open{text-align:left;min-width:0;flex:1;padding:6px 0 6px 8px;gap:10px}
+.nl-photo{position:relative;display:block;flex-shrink:0}
+.nl-photo i{position:absolute;bottom:4px;left:4px;display:grid;place-items:center;border-radius:50%;background:#000c;color:white;width:20px;height:20px}
+.nl-open img{border-radius:9px;width:clamp(48px,15cqw,61px);height:clamp(49px,13.3cqw,54px)}
+.nl-copy{flex:1;min-width:0}
+.nl-copy strong,.nl-trial strong,.nl-line strong{display:block;line-height:1.25;font-size:clamp(13px,3.7cqw,15px)}
+.nl-copy small{font-size:clamp(11.5px,3.06cqw,12.5px)}
+.nl-swap{width:clamp(44px,13cqw,53px);min-height:50px;flex-direction:column;gap:3px;font-size:11px;color:var(--n-gold)}
+.nl-heart{height:44px;min-width:40px;color:var(--n-sub)}
+.nl-heart[aria-pressed=true]{color:var(--n-gold)}
+.nl-tip{gap:10px;margin-top:9px;font-size:13px;padding:8px 10px}
+.nl-tip img{width:36px;height:36px;border-radius:50%;border:1px solid var(--n-rim)}
+.nl-tip>span,.nl-line>span,.nl-trial>span:nth-child(2){flex:1;min-width:0}
+.nl-tip small{font-weight:550}
+.nl-hero{position:relative;isolation:isolate;border-radius:15px;overflow:hidden;padding:15px;color:white;min-height:clamp(112px,39cqw,164px);display:flex;flex-direction:column;justify-content:center;background:#171410;border:1px solid #665520}
+.nl-hero img,.nl-hero:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.nl-hero img{width:72%;left:auto}
+.nl-hero:after{content:"";background:linear-gradient(90deg,#14120ffc 24%,#14120fdc 39%,#100e0b42 73%,#100e0b20)}
+.nl-hero span{color:#edd967;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:550}
+.nl-hero h3{margin-top:7px;line-height:1.15;font-size:clamp(19px,5.75cqw,25px);font-weight:660;letter-spacing:-.04em}
+.nl-offer ul{display:grid;gap:10px;margin:14px 0}
+.nl-offer li{gap:10px;font-size:clamp(13px,3.54cqw,15px)}
+.nl-offer li>span{height:24px;width:24px;flex-shrink:0;border-radius:7px}
+.nl-trial{padding:10px 12px;width:100%;border-radius:13px;text-align:left;min-height:62px;gap:10px}
+.nl-trial strong{font-size:clamp(14px,4cqw,16px);font-weight:680}
+.nl-trial small{color:#473b0b;margin-top:2px}
+.nl-stack{display:flex}
+.nl-stack img{border-radius:50%;width:30px;height:30px;border:1px solid #fff9}
+.nl-stack img+img{margin-left:-11px}
+.nl-checkout{margin:13px 0 2px}
+.nl-price{gap:5px;margin-bottom:8px;align-items:baseline;font-size:13px}
+.nl-price strong{font-size:23px;letter-spacing:-.045em}
+.nl-price span{margin-left:auto;color:var(--n-sub);font-size:12px}
+.nl-checkout p{font-size:11.5px;text-align:center;color:var(--n-sub);margin-top:7px}
+.nl-demo h1{font-size:26px;font-weight:650;letter-spacing:-.04em}
+.nl-demo p{margin:3px 0 12px}
+.nl-filters{display:grid;gap:7px;margin-bottom:9px}
+.nl-search input{font-size:16px;background:transparent;min-width:0;width:100%;border:0;padding:0}
+.nl-search input::placeholder{font-size:13px;color:var(--n-sub)}
+.nl-filters>div{gap:6px}
+.nl-filters select,.nl-filters>div:nth-child(3) button{flex:1;min-width:0}
+.nl-chip,.nl-filters select{font-size:12px;font-weight:500;gap:4px;line-height:1.25;min-height:40px}
+.nl-filters select{height:40px}
+.nl-filters .nl-chip[aria-pressed=true] svg:first-child{display:none}
+.nl-filters .nl-chip[aria-pressed=true]{font-weight:650}
+.nl-chips{gap:6px;flex-wrap:wrap}
+.nl-library{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nl-library article{position:relative;overflow:hidden}
+.nl-library button:first-child{width:100%;text-align:left;padding-bottom:10px}
+.nl-library img{width:100%;height:clamp(80px,26cqw,142px)}
+.nl-library strong,.nl-library small{display:block;padding:0 9px;margin-top:5px}
+.nl-library strong{font-size:clamp(13px,3.5cqw,15px);line-height:1.24}
+.nl-library .nl-heart{position:absolute;right:3px;top:3px;border-radius:50%;background:#090909cf;width:38px;height:38px;min-width:0}
+.nl-library .nl-heart[aria-pressed=false]{color:white}
+.nl-library .nl-heart[aria-pressed=true]{color:#e6cc45}
+.nl-list{margin-top:11px;padding:0 12px 8px}
+.nl-list h4,.nl-sheet h4{margin:13px 0 6px}
+.nl-list label{display:flex;gap:10px;align-items:center;min-height:46px;padding:6px 0;border-bottom:1px solid var(--n-edge)}
+.nl-list label:last-child{border:none}
+.nl-list label span{flex:1}
+.nl-list label small{max-width:42%;text-align:right}
+.nl-list label:has(input:checked) span{text-decoration:line-through;color:var(--n-sub)}
+.nl-list input{appearance:none;flex:none;width:21px;height:21px;border-radius:50%;border:1.5px solid var(--n-gold);display:grid;place-items:center}
+.nl-list input:checked{background:var(--n-btn)}
+.nl-list input:checked:after{content:"";transform:rotate(45deg);width:6px;height:10px;border:solid #161408;border-width:0 2px 2px 0;margin-top:-3px}
+.nl-sheet{line-height:1.45}
+.nl-sheet .nl-sub{margin:8px 0 13px}
+.nl-sheet table{width:100%;margin:12px 0}
+.nl-sheet th,.nl-sheet td{padding:8px 4px;font-size:13px;border-bottom:1px solid var(--n-edge);text-align:right}
+.nl-sheet th:first-child{text-align:left}
+.nl-line{min-height:58px;gap:10px;width:100%;text-align:left;border:none;background:transparent;border-radius:0;border-top:1px solid var(--n-edge);padding:11px 0}
+.nl-line img{height:52px;width:58px;border-radius:9px}
+.nl-line small{margin-top:3px}
+.nl-week{font-size:13px;padding:8px 0}
+.nl-week b{min-width:48px;font-weight:600}
+.nl-week img{width:45px;height:42px}
+.nl-week strong{font-size:13px}
+.nl-recipe>img{width:100%;height:clamp(140px,48cqw,208px);border-radius:13px}
+.nl-recipe h3{margin:10px 0 4px;font-size:19px;font-weight:650;letter-spacing:-.03em}
+.nl-recipe :is(ul,ol){padding-left:19px;margin:7px 0 15px}
+.nl-recipe ul{list-style:disc}
+.nl-recipe ol{list-style:decimal}
+.nl-recipe li{padding-left:2px;margin:6px 0}
+.nl-recipe li::marker{color:var(--n-gold)}
+.nl-actions>*{flex:1}
+.nl-actions .nl-heart{flex:0 0 auto;min-width:44px;border:1px solid var(--n-edge);border-radius:10px;padding:0 9px;font-size:13px}
+.nl-highlight{margin:12px 0;padding:12px;border-radius:11px;font-size:13px}
+.nl-form{display:grid;gap:13px}
+.nl-form label{font-size:13px}
+.nl-form select,.nl-form input[type=text]{font-size:16px;display:block;width:100%;margin-top:5px}
+.nl-form input[type=checkbox]{height:20px;width:20px;flex-shrink:0;accent-color:var(--n-btn)}
+.nl-form summary{color:var(--n-gold)}
+@container (max-width:345px){
+  .nl-meals .nl-heart,.nl-stack img:nth-child(3){display:none}
+  .nl-chip,.nl-filters select{padding-inline:6px;font-size:11.5px}
+  .nl-filters>div{gap:4px}
+  .nl-trial{gap:7px;padding-inline:8px}
+  .nl-line{gap:7px}
+  .nl-tabs button{gap:3px}
+  .nl-tools .nl-tool{gap:2px}
+  .nl-copy small{font-size:11px}
+  .nl-open{gap:7px}
+  .nl-values dd{font-size:13px}
+  .nl-values small{font-size:10.5px}
+}
+@container (min-width:505px){
+  .nl-library{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nl-library img{height:118px}
+  .nl-hero{min-height:180px}
+}
