@@ -7,7 +7,9 @@ import { NUTRITION_PRICE_CENTS } from "./price";
 const order = z.object({
   status: z.enum(["active", "pending"]),
   reference: z.string().regex(/^NL-[A-F0-9]{12}$/),
-  payment_method: z.enum(["manual_mbway", "manual_revolut"]),
+  // The shared enum only represents manual transfers. The database enforces
+  // that a null method on a nutrition order belongs to Stripe.
+  payment_method: z.enum(["manual_mbway", "manual_revolut"]).nullable().transform(value => value ?? "stripe"),
   amount_cents: z.literal(NUTRITION_PRICE_CENTS),
   expires_at: z.string().datetime({ offset: true }).nullable(),
 }).refine(row => (row.status === "active") === Boolean(row.expires_at));

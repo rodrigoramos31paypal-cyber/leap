@@ -14,8 +14,8 @@ function NutritionFeature({ href }: { href: string }) {
         <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#12100d_28%,#12100dd9_43%,#12100d70_65%,#12100d1a_95%)]" />
         <div className="max-w-[65%]">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-300">O meu dia</p>
-          <h2 className="mt-2 font-display text-xl font-bold tracking-tight sm:text-2xl">Nutrição Livre</h2>
-          <p className="mt-1.5 max-w-[25ch] text-sm leading-5 text-bone-100">Planeia as refeições da semana, troca receitas e leva a lista de compras pronta.</p>
+          <h2 className="mt-2 font-display text-xl font-bold tracking-tight sm:text-2xl">LEAP+</h2>
+          <p className="mt-1.5 max-w-[25ch] text-sm leading-5 text-bone-100">Planeia as refeições e treina em casa ou no ginásio.</p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gold-300">
             Abrir em O meu dia <ArrowRight size={16} aria-hidden="true" />
           </span>

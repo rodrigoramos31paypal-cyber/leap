@@ -192,7 +192,7 @@ export default async function AdminPaymentsPage(
         </p>
         {actor?.role === "owner" && (
           <Link className="inline-flex min-h-11 items-center text-sm font-medium text-gold-700 dark:text-gold-300"
-            href="/admin/pagamentos/nutricao">Pagamentos de Nutrição Livre →</Link>
+            href="/admin/pagamentos/nutricao">Pagamentos de LEAP+ →</Link>
         )}
       </div>
 

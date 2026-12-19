@@ -39,8 +39,8 @@ function Row({ icon: Icon, href, title, detail }: {
   return href ? <Link href={href} className={style}>{contents}</Link> : <div className={style}>{contents}</div>;
 }
 
-export function Activity({ activity, day, onDay }: {
-  activity: ClientWeekActivity; day: number; onDay: (index: number) => void;
+export function Activity({ activity, day, onDay, children, plus, overview=true }: {
+  children?: React.ReactNode; plus?:boolean; overview?:boolean; activity: ClientWeekActivity; day: number; onDay: (index: number) => void;
 }) {
   const [sheet, setSheet] = useState<"history" | "activity" | null>(null);
   const date = activity.days[day];
@@ -62,7 +62,7 @@ export function Activity({ activity, day, onDay }: {
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-[clamp(24px,6.65vw,30px)] font-bold leading-tight tracking-[-0.035em]">O meu dia</h1>
         <button type="button" aria-haspopup="dialog" className={`flex min-h-11 items-center gap-1.5 text-[13px] font-medium ${gold}`} onClick={() => setSheet("history")}>
-          <History size={16} aria-hidden />Histórico
+          {plus&&<span className="mr-2 rounded-md bg-gold-400 px-2 py-1 font-bold text-ink-900">LEAP+</span>}<History size={18} aria-hidden /><span className="sr-only">Histórico</span>
         </button>
       </div>
       <p className={`text-[13px] ${muted}`} aria-live="polite">{title}</p>
@@ -76,20 +76,21 @@ export function Activity({ activity, day, onDay }: {
           </button>
         ))}
       </div>
-      <button type="button" aria-haspopup="dialog" onClick={() => setSheet("activity")}
+      {children}
+      {overview&&<button type="button" aria-haspopup="dialog" onClick={() => setSheet("activity")}
         className="flex min-h-14 w-full items-center gap-2.5 rounded-[14px] border border-ink-900/10 bg-white px-2.5 py-2 text-left dark:border-white/10 dark:bg-[#141413]">
         <span className={iconBox}><Icon size={19} aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-1">
             <strong className="text-sm font-semibold">A minha atividade</strong>
-            {noSession && <span className={`text-[11px] ${muted}`}>Sem sessão</span>}
+            {noSession && !children && <span className={`text-[11px] ${muted}`}>Sem sessão</span>}
           </span>
           <span className={`mt-0.5 block text-[clamp(12px,3.05vw,13px)] leading-snug ${muted}`}>
-            {tip ? <><span className={gold}>Sugestão do teu PT</span> · {tip.title}</> : summary}
+            {tip && children ? (date===activity.today?"Hoje não tens sessão com o João.":"Não tens sessão neste dia.") : tip ? <><span className={gold}>Sugestão do teu PT</span> · {tip.title}</> : summary}
           </span>
         </span>
         <ChevronRight size={17} className="shrink-0" aria-hidden />
-      </button>
+      </button>}
 
       {sheet && (
         <RecordSubmissionModal compact variant="sheet" heading={sheet === "history" ? "Histórico" : "A minha atividade"}

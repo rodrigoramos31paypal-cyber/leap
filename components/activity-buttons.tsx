@@ -96,7 +96,7 @@ export function ActivityButtons() {
   }
 
   return (
-    <div className="rounded-[18px] border border-ink-900/10 bg-white p-4 dark:border-white/10 dark:bg-ink-800">
+    <div id="atividade-extra" className="scroll-mt-24 rounded-[18px] border border-ink-900/10 bg-white p-4 dark:border-white/10 dark:bg-ink-800">
       <dialog ref={dialog} aria-labelledby="activity-proof-title"
         className="m-auto max-h-[90dvh] overflow-y-auto w-[calc(100%_-_2rem)] max-w-md rounded-2xl bg-white p-4 text-ink-900 backdrop:bg-black/60 dark:bg-ink-800 dark:text-bone-50"
         onCancel={event => { if (pending) event.preventDefault(); }}>

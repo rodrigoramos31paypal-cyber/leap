@@ -1,0 +1,442 @@
+[
+  {
+    "id": "casa:A",
+    "title": "Tronco",
+    "place": "home",
+    "minutes": 20,
+    "exercises": [
+      {
+        "name": "Flexão inclinada",
+        "reps": "2–3 × 8–12",
+        "motion": "Incline Push-Up"
+      },
+      {
+        "name": "Remada com mochila",
+        "reps": "2–3 × 12–15",
+        "motion": "Backpack Row"
+      },
+      {
+        "name": "Press com garrafas",
+        "reps": "2 × 10–15",
+        "motion": "Bottle Shoulder Press"
+      },
+      {
+        "name": "Prancha",
+        "reps": "2 × 20–40 s",
+        "motion": "Plank"
+      }
+    ]
+  },
+  {
+    "id": "casa:B",
+    "title": "Pernas e glúteos",
+    "place": "home",
+    "minutes": 20,
+    "exercises": [
+      {
+        "name": "Agachamento para cadeira",
+        "reps": "2–3 × 12–15",
+        "motion": "Chair Squat"
+      },
+      {
+        "name": "Peso morto com mochila",
+        "reps": "2–3 × 10–12",
+        "motion": "Backpack Deadlift"
+      },
+      {
+        "name": "Step-up baixo",
+        "reps": "2 × 10–12/lado",
+        "motion": "Low Step-Up"
+      },
+      {
+        "name": "Ponte de glúteos",
+        "reps": "2 × 15–20",
+        "motion": "Glute Bridge"
+      }
+    ]
+  },
+  {
+    "id": "casa:C",
+    "title": "Corpo inteiro",
+    "place": "home",
+    "minutes": 25,
+    "exercises": [
+      {
+        "name": "Passada inversa apoiada",
+        "reps": "3 × 8/lado",
+        "motion": "Supported Reverse Lunge"
+      },
+      {
+        "name": "Ponte de glúteos",
+        "reps": "3 × 12",
+        "motion": "Glute Bridge"
+      },
+      {
+        "name": "Flexão inclinada",
+        "reps": "2 × 10",
+        "motion": "Incline Push-Up"
+      },
+      {
+        "name": "Remada unilateral",
+        "reps": "2 × 10/lado",
+        "motion": "Single-Arm Row",
+        "note": "Usa uma mochila ou uma garrafa."
+      },
+      {
+        "name": "Bird dog",
+        "reps": "2 × 8/lado",
+        "motion": "Bird Dog"
+      }
+    ]
+  },
+  {
+    "id": "geral:A",
+    "title": "Tronco",
+    "place": "gym",
+    "minutes": 25,
+    "exercises": [
+      {
+        "name": "Supino com halteres",
+        "reps": "2–3 × 8–10",
+        "motion": "Dumbbell Bench Press"
+      },
+      {
+        "name": "Remada sentada",
+        "reps": "2–3 × 10–12",
+        "motion": "Seated Row"
+      },
+      {
+        "name": "Press de ombro",
+        "reps": "2 × 8–10",
+        "motion": "Shoulder Press"
+      },
+      {
+        "name": "Elevação lateral",
+        "reps": "2 × 12–15",
+        "motion": "Lateral Raise"
+      },
+      {
+        "name": "Tríceps na polia",
+        "reps": "2 × 10–15",
+        "motion": "Cable Triceps Pushdown"
+      }
+    ]
+  },
+  {
+    "id": "geral:B",
+    "title": "Pernas",
+    "place": "gym",
+    "minutes": 20,
+    "exercises": [
+      {
+        "name": "Agachamento goblet",
+        "reps": "2–3 × 8–12",
+        "motion": "Goblet Squat"
+      },
+      {
+        "name": "Peso morto romeno",
+        "reps": "2–3 × 8–10",
+        "motion": "Romanian Deadlift"
+      },
+      {
+        "name": "Extensão de pernas",
+        "reps": "2 × 12–15",
+        "motion": "Leg Extension"
+      },
+      {
+        "name": "Elevação de gémeos",
+        "reps": "2 × 12–15",
+        "motion": "Calf Raise"
+      }
+    ]
+  },
+  {
+    "id": "geral:C",
+    "title": "Corpo inteiro",
+    "place": "gym",
+    "minutes": 25,
+    "exercises": [
+      {
+        "name": "Passada inversa",
+        "reps": "2–3 × 8–10/lado",
+        "motion": "Reverse Lunge"
+      },
+      {
+        "name": "Supino inclinado",
+        "reps": "2–3 × 8–10",
+        "motion": "Incline Bench Press"
+      },
+      {
+        "name": "Remada unilateral",
+        "reps": "2–3 × 10–12/lado",
+        "motion": "Single-Arm Row"
+      },
+      {
+        "name": "Puxada na polia",
+        "reps": "2 × 10–12",
+        "motion": "Lat Pulldown"
+      },
+      {
+        "name": "Face pull",
+        "reps": "2 × 12–15",
+        "motion": "Face Pull"
+      }
+    ]
+  },
+  {
+    "id": "gluteos:A",
+    "title": "Pernas e glúteos · quadríceps",
+    "place": "gym",
+    "minutes": 25,
+    "exercises": [
+      {
+        "name": "Hip thrust",
+        "reps": "3 × 10–12",
+        "motion": "Hip Thrust"
+      },
+      {
+        "name": "Agachamento goblet",
+        "reps": "3 × 10",
+        "motion": "Goblet Squat"
+      },
+      {
+        "name": "Step-up",
+        "reps": "2 × 8/lado",
+        "motion": "Step-Up"
+      },
+      {
+        "name": "Abdução com banda",
+        "reps": "2 × 15",
+        "motion": "Banded Hip Abduction"
+      },
+      {
+        "name": "Elevação de gémeos",
+        "reps": "2 × 15",
+        "motion": "Calf Raise"
+      }
+    ]
+  },
+  {
+    "id": "gluteos:B",
+    "title": "Tronco",
+    "place": "gym",
+    "minutes": 25,
+    "exercises": [
+      {
+        "name": "Puxada na polia",
+        "reps": "3 × 10–12",
+        "motion": "Lat Pulldown"
+      },
+      {
+        "name": "Remada sentada",
+        "reps": "3 × 10",
+        "motion": "Seated Row"
+      },
+      {
+        "name": "Supino com halteres",
+        "reps": "2 × 10",
+        "motion": "Dumbbell Bench Press"
+      },
+      {
+        "name": "Press de ombro",
+        "reps": "2 × 10",
+        "motion": "Shoulder Press"
+      },
+      {
+        "name": "Face pull",
+        "reps": "2 × 15",
+        "motion": "Face Pull"
+      }
+    ]
+  },
+  {
+    "id": "gluteos:C",
+    "title": "Pernas e glúteos · posteriores",
+    "place": "gym",
+    "minutes": 25,
+    "exercises": [
+      {
+        "name": "Peso morto romeno",
+        "reps": "3 × 10",
+        "motion": "Romanian Deadlift"
+      },
+      {
+        "name": "Hip thrust",
+        "reps": "3 × 10",
+        "motion": "Hip Thrust"
+      },
+      {
+        "name": "Passada inversa",
+        "reps": "2 × 8/lado",
+        "motion": "Reverse Lunge"
+      },
+      {
+        "name": "Kickback na polia",
+        "reps": "2 × 12/lado",
+        "motion": "Cable Glute Kickback"
+      },
+      {
+        "name": "Abdução com banda",
+        "reps": "2 × 15",
+        "motion": "Banded Hip Abduction"
+      }
+    ]
+  },
+  {
+    "id": "inicio:A",
+    "title": "Força de corpo inteiro",
+    "place": "both",
+    "minutes": 15,
+    "exercises": [
+      {
+        "name": "Sentar e levantar de uma cadeira firme",
+        "reps": "1–2 × 6–10",
+        "motion": "Chair Sit-to-Stand"
+      },
+      {
+        "name": "Flexão à parede",
+        "reps": "1–2 × 6–10",
+        "motion": "Wall Push-Up"
+      },
+      {
+        "name": "Remada com mochila leve e mão apoiada",
+        "reps": "1–2 × 6–10 por lado",
+        "motion": "Supported Single-Arm Backpack Row"
+      },
+      {
+        "name": "Ponte de glúteos no chão",
+        "reps": "1–2 × 6–10",
+        "motion": "Floor Glute Bridge"
+      }
+    ]
+  },
+  {
+    "id": "common:core",
+    "title": "Core curto",
+    "place": "both",
+    "minutes": 10,
+    "exercises": [
+      {
+        "name": "Dead bug",
+        "reps": "2 rondas · 6–8 por lado",
+        "motion": "Dead Bug"
+      },
+      {
+        "name": "Bird dog",
+        "reps": "2 rondas · 6–8 por lado",
+        "motion": "Bird Dog"
+      },
+      {
+        "name": "Prancha",
+        "reps": "2 rondas · 15–30 s",
+        "motion": "Plank"
+      },
+      {
+        "name": "Prancha lateral",
+        "reps": "2 rondas · 15–20 s por lado",
+        "motion": "Side Plank"
+      }
+    ]
+  },
+  {
+    "id": "common:functional",
+    "title": "Circuito funcional",
+    "place": "both",
+    "minutes": 10,
+    "exercises": [
+      {
+        "name": "Agachamento",
+        "reps": "Até 2 rondas · 10",
+        "motion": "Squat",
+        "note": "Em casa: Sem material."
+      },
+      {
+        "name": "Step-up",
+        "reps": "Até 2 rondas · 8/lado",
+        "motion": "Step-Up",
+        "note": "Em casa: Usa um degrau ou uma escada."
+      },
+      {
+        "name": "Remada com halteres ou elástico",
+        "reps": "Até 2 rondas · 12",
+        "motion": "Dumbbell or Resistance Band Row",
+        "note": "Em casa: Faz a remada com mochila."
+      },
+      {
+        "name": "Farmer carry",
+        "reps": "Até 2 rondas · 30s",
+        "motion": "Farmer's Carry",
+        "note": "Em casa: Usa sacos de compras ou garrafões."
+      },
+      {
+        "name": "Marcha",
+        "reps": "Até 2 rondas · 60s",
+        "motion": "March in Place",
+        "note": "Em casa: Sem material."
+      }
+    ]
+  },
+  {
+    "id": "common:recovery",
+    "title": "Mobilidade e recuperação",
+    "place": "both",
+    "minutes": 10,
+    "exercises": [
+      {
+        "name": "Respiração diafragmática",
+        "reps": "Cerca de 1 min",
+        "motion": "Diaphragmatic Breathing"
+      },
+      {
+        "name": "Gato-camelo",
+        "reps": "Cerca de 1 min",
+        "motion": "Cat-Camel"
+      },
+      {
+        "name": "Rotação torácica de lado",
+        "reps": "Cerca de 1 min",
+        "motion": "Side-Lying Thoracic Rotation"
+      },
+      {
+        "name": "90/90 de ancas",
+        "reps": "Cerca de 1 min",
+        "motion": "90/90 Hip Stretch"
+      },
+      {
+        "name": "Alongamento dos flexores da anca",
+        "reps": "Cerca de 1 min",
+        "motion": "Hip Flexor Stretch"
+      },
+      {
+        "name": "Agachamento profundo com apoio",
+        "reps": "Cerca de 1 min",
+        "motion": "Supported Deep Squat"
+      },
+      {
+        "name": "Isquiotibiais com toalha",
+        "reps": "Cerca de 1 min",
+        "motion": "Towel Hamstring Stretch"
+      },
+      {
+        "name": "Peitoral na parede",
+        "reps": "Cerca de 1 min",
+        "motion": "Wall Chest Stretch"
+      },
+      {
+        "name": "Círculos de ombro",
+        "reps": "Cerca de 1 min",
+        "motion": "Shoulder Circles"
+      },
+      {
+        "name": "Cervical suave",
+        "reps": "Cerca de 1 min",
+        "motion": "Gentle Neck Mobility"
+      },
+      {
+        "name": "Caminhada confortável",
+        "reps": "Opcional, conforme energia",
+        "motion": "Comfortable Walk"
+      }
+    ]
+  }
+]

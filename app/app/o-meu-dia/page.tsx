@@ -6,6 +6,7 @@ import { buildPlan } from "@/lib/nutrition/planner";
 import { planOwner, readPlan } from "@/lib/nutrition/saved-plan";
 import { lisbonToday, weekDays } from "@/lib/my-day-model";
 import { ClientDay } from "./client-day";
+import workouts from "@/lib/nutrition/leap-workouts.json";
 import "./nutrition.css";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function ClientDayPage(){
     loadClientWeekActivity(today).catch(()=>({today,days,byDay:days.map(()=>[]),unavailable:true})),
     loadNutrition(days[0]),
   ]);
-  return <ClientDay key={[owner,today,workspace.access.status].join(":")} activity={activity} {...workspace}/>;
+  return <ClientDay key={[owner,today,workspace.access.status].join(":")} activity={activity} workouts={workspace.access.status==="active"?workouts:workouts.filter(w=>w.id==="casa:C")} {...workspace}/>;
 }
 async function loadNutrition(monday:string){
   const access=await getNutritionAccess();

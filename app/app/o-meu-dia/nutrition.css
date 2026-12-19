@@ -151,3 +151,25 @@
   .nl-library img{height:118px}
   .nl-hero{min-height:180px}
 }
+.nl .lp-nav{grid-template-columns:1fr 1.25fr 1fr}
+.nl .lp-nav button[aria-pressed=true]{background:var(--n-btn);color:#171300}
+.lp-training,.lp-offer,.lp-meals{border:1px solid var(--n-edge);background:var(--n-bg);border-radius:14px;overflow:hidden}
+.lp-training,.lp-cover{position:relative;isolation:isolate;color:white;background:#101010}
+.lp-training img{position:absolute;inset:0 0 0 auto;width:55%;height:100%;mask-image:linear-gradient(to right,transparent,#000 58%);z-index:-1}
+.lp-training>div{padding:12px 14px;font-size:13px}
+.lp-training strong{font-size:19px}
+.lp-training .nl-primary{width:auto;margin-top:8px;min-height:42px}
+.lp-meals button{width:100%;padding:5px 10px}
+.lp-meals button+button{border-top:1px solid var(--n-edge)}
+.lp-meals .nl-open img{height:44px;width:50px}
+.lp-offer{padding:0 14px}
+.lp-cover{height:clamp(135px,43cqw,184px);display:flex;margin:0 -14px}
+.lp-cover img{width:55%;height:100%}
+.lp-cover img+img{margin-left:-10%;mask-image:linear-gradient(to right,transparent,#000 36%)}
+.lp-cover strong{position:absolute;right:12px;top:10px;font-size:20px;font-style:italic;color:#ffdb45;text-shadow:0 1px 5px #000}
+.lp-cover h3{position:absolute;bottom:0;left:0;right:0;font-size:clamp(21px,6cqw,26px);font-weight:700;letter-spacing:-.03em;line-height:1.1;padding:44px 14px 10px;background:linear-gradient(transparent,#090909eb 72%)}
+.lp-offer ul{line-height:1.65;margin:10px 0 14px}
+.nl .lp-training button,.nl .lp-offer button{font-weight:650}
+
+.nl .nl-actions select.nl-chip{display:block;min-height:42px;padding:5px;border:1px solid var(--n-edge);background:var(--n-bg);border-radius:10px;font-size:12px}
+.lp-training img{object-position:center 25%}

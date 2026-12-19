@@ -63,6 +63,7 @@ test("Checkout · um pedido pendente mostra apenas as instruções do método es
   const screen=async(row,error=null)=>{
     const {default:Page}=load(purchase+"/compra/page.tsx",{
       "next/link":{default:"a"},"@/lib/utils":utils,"@/lib/nutrition/price":price,
+      "@/lib/nutrition/stripe-config":{nutritionCheckoutMode:()=>"manual"},"./stripe-button":{},
       "@/lib/nutrition/access":access(row,profile,error),
       "../../compras/[id]/manual/payment-steps":steps,"../purchase":{startNutritionPurchase:async()=>{}},
     });
@@ -91,6 +92,7 @@ test("Checkout · um pedido pendente mostra apenas as instruções do método es
 function actions({viewer=profile,owner=false,limit=true,valid=true}={}) {
   const rpc=[],paths=[],audit=[];
   const mocks={
+    "@/lib/nutrition/stripe-config":{nutritionCheckoutMode:()=>"manual"},"@/lib/nutrition/stripe":{},
     "next/cache":{revalidatePath:path=>paths.push(path)},
     "next/navigation":{redirect:path=>{throw new Error(path)}},
     "@/lib/rate-limit":{rateLimit:async()=>({success:limit})},
@@ -151,7 +153,8 @@ test("Pagamentos · separador inicial do owner identifica a referência pendente
     "@/lib/authz":{requireOwner:async()=>{authorized=true}},
     "@/lib/supabase/server":{createAdminClient:()=>{
       assert.equal(authorized,true);
-      return {from:table=>{assert.equal(table,"nutrition_orders");return query}};
+      return {from:table=>{assert.equal(table,"nutrition_orders");return query},rpc:async name=>{
+        assert.equal(name,"nutrition_stripe_totals");return {data:{received:0,fees:0,missing:0,active:0}}}};
     }},
     "@/components/pagination":{Pagination:()=>null},"@/lib/utils":utils,
     "./actions":{decideNutritionOrder:async()=>{}},

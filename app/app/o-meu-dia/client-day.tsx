@@ -11,16 +11,18 @@ import type {Recipe} from "@/lib/nutrition/catalog-types";
 import type {SavedPlan, SaveResult} from "@/lib/nutrition/saved-plan";
 import {alternatives, fmt, getMeals, labels, nutritionKeys, sections, shopping, spare, swap, toggle, totals, undoExtra, applySecondPortion, WEEK, type Plan} from "@/lib/nutrition/planner";
 import {lisbonToday} from "@/lib/my-day-model";
+import {Training,type Workout} from "./training";
 import {Activity} from "./activity";
 import {Checkout, Included, Offer} from "./offer";
 import {Chip, Favorite, Photo, RecipeDetail, Recipes} from "./recipes";
 import {metrics, Preferences, ReferenceForm, shortDay, Values, Week} from "./plan-options";
 import {saveNutritionPlan} from "./actions";
 
-type Props={activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
+type Area="Hoje"|"Alimentação"|"Treinos";
+type Props={workouts:Workout[];activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
 type Tab="day"|"library"|"shopping";
 const tabs=[["day","Refeições",Utensils],["library","Receitas",BookOpen],["shopping","Compras",ShoppingBasket]] as const;
-const titles={prefs:"Preferências",week:"A minha semana",info:"Total das refeições",reference:"Referência diária",tip:"Dica do João",more:"Nutrição Livre"};
+const titles={prefs:"Preferências",week:"A minha semana",info:"Total das refeições",reference:"Referência diária",tip:"Dica do João",more:"LEAP+"};
 type Sheet=keyof typeof titles|{recipe:Recipe}|{slot:number}|null;
 
 // Apply each change immediately, but serialize writes. Intermediate snapshots
@@ -56,9 +58,10 @@ function useWorkspace(initial:SavedPlan, paid:boolean){
   return {plan,save,status,retry:flush};
 }
 
-export function ClientDay({activity,access,recipes,saved}:Props){
+export function ClientDay({workouts,activity,access,recipes,saved}:Props){
   const router=useRouter();
   const [day,setDay]=useState(Math.max(0,activity.days.indexOf(activity.today)));
+  const [area,setArea]=useState<Area>("Hoje");
   const [trial,setTrial]=useState(false);
   const [expired,setExpired]=useState(false);
   const [sheet,setSheet]=useState<Sheet>(null);
@@ -78,24 +81,25 @@ export function ClientDay({activity,access,recipes,saved}:Props){
   const enter=()=>{setSheet(null);setTrial(true);};
   const ready=saved&&!expired&&access.status!=="unavailable";
   return <div className="mx-auto max-w-xl">
-    {!activeDemo&&<Activity activity={activity} day={day} onDay={setDay}/>}
-    <section className="nl" aria-label="Nutrição Livre">
-      {!activeDemo&&<div className="nl-heading">
-        <h2>Nutrição Livre</h2>
-        {ready&&(paid?<div className="nl-tools">
-          <button className="nl-tool" onClick={()=>setSheet("week")}><CalendarDays size={15}/>A minha semana<ChevronDown size={13}/></button>
-          <button className="nl-settings" aria-label="Preferências" onClick={()=>setSheet("prefs")}><SlidersHorizontal size={17}/></button>
-        </div>:<button className="nl-tool" onClick={()=>setSheet("more")}>O que inclui?<ChevronRight size={15}/></button>)}
+    <Activity activity={activity} day={day} onDay={setDay} plus={paid} overview={area==="Hoje"}>
+      <div className="nl"><div className="nl-tabs lp-nav" role="group" aria-label="O meu dia">
+        {(["Hoje","Alimentação","Treinos"] as const).map(x=><button key={x} aria-pressed={x===area} onClick={()=>{setArea(x);if(x!=="Hoje"&&!paid)enter();}}>{x}</button>)}
+      </div></div>
+    </Activity>
+    <section className="nl mt-2" aria-label="LEAP+">
+      {paid&&area==="Alimentação"&&ready&&<div className="nl-heading">
+        <button className="nl-tool" onClick={()=>setSheet("week")}><CalendarDays size={15}/>A minha semana<ChevronDown size={13}/></button>
+        <button className="nl-settings" aria-label="Preferências" onClick={()=>setSheet("prefs")}><SlidersHorizontal size={17}/></button>
       </div>}
       {!ready?<div className="nl-highlight" role="alert">Não foi possível carregar o teu plano. <button className="underline" onClick={()=>window.location.reload()}>Voltar a tentar</button></div>:
-        <Workspace activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
-          trial={activeDemo} enter={enter} back={()=>setTrial(false)} sheet={sheet} open={setSheet}/>}
+        <Workspace area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
+          trial={activeDemo} enter={enter} back={()=>{setTrial(false);setArea("Hoje");}} sheet={sheet} open={setSheet}/>}
     </section>
   </div>;
 }
 
-function Workspace({activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
-  saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
+function Workspace({area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
+  area:Area;changeArea:(a:Area)=>void; saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
 }){
   const paid=access.status==="active",pending=access.status==="pending";
   const {plan,save,status,retry}=useWorkspace(saved,paid);
@@ -127,12 +131,18 @@ function Workspace({activity,access,recipes,saved,day,setDay,trial,enter,back,sh
         <>{status==="conflict"?"O plano mudou entretanto.":"Não foi possível confirmar a alteração."} <button className="underline" onClick={()=>window.location.reload()}>Recarregar plano</button></>}
     </p>}
     {status==="saving"&&<span role="status" className="sr-only">A guardar…</span>}
-    {!paid&&!trial?<Offer recipes={recipes} pending={pending} enter={enter}/>:<>
-      {trial&&<div className="nl-demo">
-        <div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>O meu dia</button><span className="nl-gold flex items-center gap-1"><Utensils size={15}/>Nutrição Livre</span></div>
-        <h1>O teu dia grátis</h1>
-        <p className="nl-sub" aria-live="polite">{tab==="shopping"?"Assinala o que já tens em casa.":tab==="library"?"Escolhe um prato para veres como se prepara.":changed?"Total e lista de compras atualizados.":"Troca o almoço e vê o que muda em «Compras»."}</p>
-      </div>}
+    {!paid&&!trial?<Offer more={()=>open("more")} pending={pending} enter={enter}/>:<>
+      {trial&&<div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>Sair da demonstração</button><strong>O teu dia grátis</strong></div>}
+      {area!=="Alimentação"&&<Training key={area+day} workouts={workouts} trial={trial} today={activity.days[day]===activity.today} overview={area==="Hoje"}
+        featuredId={trial?"casa:C":activity.byDay[day-1]?.length?"common:recovery":["casa:C","common:core","casa:A","casa:B","casa:C","common:functional","common:recovery"][day]}
+        suggest={trial||(!activity.unavailable&&activity.days[day]>=activity.today&&!activity.byDay[day].length)}/>}
+      {area==="Hoje"&&<>
+        <div className="nl-heading"><h2>As minhas refeições</h2><button className="nl-tool" onClick={()=>{setTab("day");changeArea("Alimentação");}}>Ver plano<ChevronRight size={16}/></button></div>
+        <div className="lp-meals">{menu.map(({slot,recipe})=><button key={slot} className="nl-open" onClick={()=>openRecipe(recipe)}><Photo recipe={recipe}/><span className="nl-copy"><small>{labels[slot]}</small><strong>{recipe.name}</strong></span><ChevronRight size={15}/></button>)}</div>
+        <button className="nl-secondary mt-2" onClick={()=>{setTab("shopping");changeArea("Alimentação");}}><ShoppingBasket size={17}/>Lista de compras</button>
+      </>}
+      {area==="Alimentação"&&<>
+      {trial&&<p className="nl-sub mb-2">{changed?"Total e lista de compras atualizados.":"Experimenta trocar uma refeição e consulta a lista de compras."}</p>}
       <div className="nl-tabs" role="group" aria-label="Ver nutrição">
         {tabs.map(([key,title,Icon])=><button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><Icon aria-hidden size={15}/>{title}</button>)}
       </div>
@@ -168,6 +178,7 @@ function Workspace({activity,access,recipes,saved,day,setDay,trial,enter,back,sh
             {rows.map(item=><label key={item.key}><input type="checkbox" checked={checks.includes(item.key)} onChange={()=>changeMark(item.key)}/><span>{item.name}</span><small>{item.amount}</small></label>)}
           </div>:null;
         })}</div>
+      </>}
       </>}
       {trial&&<Checkout trial pending={pending}/>}
     </>}

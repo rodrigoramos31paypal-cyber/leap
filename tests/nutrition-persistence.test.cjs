@@ -127,7 +127,7 @@ test("daily reference is optional, refuses unsupported profiles and only returns
 test("the shop directs nutrition to the in-app plan and keeps packs and gifts",()=>{
   const text=fs.readFileSync(path.join(root,"app/app/loja/page.tsx"),"utf8");
   assert.match(text,/href: "\/app\/o-meu-dia"/);
-  assert.match(text,/Nutrição Livre/);
+  assert.match(text,/LEAP\+/);
   assert.match(text,/href: "\/app\/comprar"/);
   assert.match(text,/href: "\/app\/oferecer"/);
   assert.doesNotMatch(text,/leap-extra|21 Dias/i);
