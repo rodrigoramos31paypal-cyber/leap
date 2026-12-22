@@ -47,3 +47,14 @@ export async function saveCoach(input:unknown){
  return await store(id,"session",log.day,{...log,performance,shareSets:log.share&&!!week.prefs?.payload.performance&&!!week.prefs?.payload.history,share:log.share&&!!week.prefs?.payload.history,shareNote:log.share&&!!week.prefs?.payload.feedback,title:w.title});
  }catch{return null}
 }
+
+export async function renewalChoice(reference?:string,answer?:boolean):Promise<string|null>{
+ try{
+  if(answer!==undefined && (typeof answer!=="boolean"||typeof reference!=="string"))return null;
+  if((await getNutritionAccess()).status!=="active")return null;
+  const {createClient}=await import("@/lib/supabase/server");
+  const client=await createClient();
+  const {data,error}=await (client as any).rpc("leap_renewal_choice",{p_reference:reference??null,p_answer:answer??null});
+  return !error&&typeof data==="string"?data:null;
+ }catch{return null}
+}

@@ -1,3 +1,4 @@
+import {renewalChoice} from "./coach-actions";
 import {personalize} from "@/lib/nutrition/program";
 import {catalog,coaching} from "@/lib/nutrition/coach-store";
 import { redirect } from "next/navigation";
@@ -30,11 +31,11 @@ async function loadNutrition(monday:string,owner:string){
   const recipes=getNutritionCatalog(paid);
   if(paid){
     try{
-      const [lib,week,age]=await Promise.all([catalog(),coaching(owner),profileAge(owner,lisbonToday())]);
+      const [renewal,lib,week,age]=await Promise.all([renewalChoice(),catalog(),coaching(owner),profileAge(owner,lisbonToday())]);
       const saved=await readPlan(lib.recipes,monday);
-      return {access,recipes:lib.recipes,saved,library:personalize(lib.workouts,week,lisbonToday()),coach:{...week,age,draftKey:"leap-plus:v1:"+owner,previous:week.previous?.map(l=>({...l,payload:{...l.payload,performance:undefined,note:"",effort:""}})),highlight:lib.highlight}};
+      return {renewal,access,recipes:lib.recipes,saved,library:personalize(lib.workouts,week,lisbonToday()),coach:{...week,age,draftKey:"leap-plus:v1:"+owner,previous:week.previous?.map(l=>({...l,payload:{...l.payload,performance:undefined,note:"",effort:""}})),highlight:lib.highlight}};
     }catch{return {access,recipes:[],saved:null}}
   }
   const plan=buildPlan(recipes,monday,undefined,{demo:true});
-  return {access,recipes,saved:plan?{plan,revision:null}:null};
+  return {draftKey:"leap-plus:v1:"+owner,access,recipes,saved:plan?{plan,revision:null}:null};
 }

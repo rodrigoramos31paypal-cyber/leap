@@ -16,13 +16,14 @@ import type {Coach} from "@/lib/nutrition/coaching";
 import {fits} from "@/lib/nutrition/planner";
 import {Training,type Workout} from "./training";
 import {Activity} from "./activity";
+import {renewalChoice} from "./coach-actions";
 import {Checkout, Included, Offer} from "./offer";
 import {Chip, Favorite, Photo, RecipeDetail, Recipes} from "./recipes";
 import {metrics, Preferences, ReferenceForm, shortDay, Values, Week} from "./plan-options";
 import {saveNutritionPlan} from "./actions";
 
 type Area="Hoje"|"Alimentação"|"Treinos";
-type Props={privacy?:boolean;coach?:Coach;workouts:Workout[];activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
+type Props={renewal?:string|null;draftKey?:string;privacy?:boolean;coach?:Coach;workouts:Workout[];activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
 type Tab="day"|"library"|"shopping";
 const tabs=[["day","Refeições",Utensils],["library","Receitas",BookOpen],["shopping","Compras",ShoppingBasket]] as const;
 const titles={prefs:"Preferências",week:"A minha semana",info:"Total das refeições",reference:"Referência diária",tip:"Dica do João",more:"LEAP+"};
@@ -61,7 +62,20 @@ function useWorkspace(initial:SavedPlan, paid:boolean){
   return {plan,save,status,retry:flush};
 }
 
-export function ClientDay({privacy,coach,workouts,activity,access,recipes,saved}:Props){
+function Renewal({reference,expires}:{reference:string;expires:string}){
+ const [state,set]=useState<"ready"|"saving"|"saved"|"error">("ready");
+ async function reply(value:boolean){
+  set("saving");
+  try{set(await renewalChoice(reference,value)==="saved"?"saved":"error")}catch{set("error")}
+ }
+ return <div className="nl-highlight" role="status">{state==="saved"?"Resposta guardada. O teu acesso mantém-se sem alterações.":<>
+   <strong>Gostavas de renovar o LEAP+ quando terminar?</strong>
+   <p>Tens acesso até {new Date(expires).toLocaleDateString("pt-PT",{timeZone:"Europe/Lisbon"})}. A resposta não faz qualquer cobrança ou renovação.</p>
+   <div className="nl-actions mt-2">{[true,false].map(v=><button key={String(v)} disabled={state==="saving"} className={v?"nl-primary":"nl-secondary"} onClick={()=>reply(v)}>{v?"Sim, tenho interesse":"Não, obrigado"}</button>)}</div>
+   {state==="error"&&<p>Não foi possível confirmar a resposta. Atualiza a página.</p>}
+ </>}</div>
+}
+export function ClientDay({renewal,draftKey,privacy,coach,workouts,activity,access,recipes,saved}:Props){
   const router=useRouter();
   const [day,setDay]=useState(Math.max(0,activity.days.indexOf(activity.today)));
   const [settings,setSettings]=useState(!coach?.prefs?1:privacy?3:0);
@@ -91,18 +105,19 @@ export function ClientDay({privacy,coach,workouts,activity,access,recipes,saved}
       </div></div>
     </Activity>
     <section className="nl mt-2" aria-label="LEAP+">
+      {paid&&ready&&renewal&&access.expiresAt&&<Renewal key={renewal} reference={renewal} expires={access.expiresAt}/>}
       {paid&&area==="Alimentação"&&ready&&<div className="nl-heading">
         <button className="nl-tool" onClick={()=>setSheet("week")}><CalendarDays size={15}/>A minha semana<ChevronDown size={13}/></button>
         <button className="nl-settings" aria-label="Preferências" onClick={()=>setSheet("prefs")}><SlidersHorizontal size={17}/></button>
       </div>}
       {!ready?<div className="nl-highlight" role="alert">Não foi possível carregar o teu plano. <button className="underline" onClick={()=>window.location.reload()}>Voltar a tentar</button></div>:
-        <Workspace settings={settings} setSettings={setSettings} coach={coach} area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
+        <Workspace draftKey={draftKey} settings={settings} setSettings={setSettings} coach={coach} area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
           trial={activeDemo} enter={enter} back={()=>{setTrial(false);setArea("Hoje");}} sheet={sheet} open={setSheet}/>}
     </section>
   </div>;
 }
 
-function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
+function Workspace({draftKey,settings,setSettings,coach,area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
   settings:number;setSettings:(s:number)=>void;area:Area;changeArea:(a:Area)=>void; saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
 }){
   const paid=access.status==="active",pending=access.status==="pending";
@@ -136,7 +151,7 @@ function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity
         <>{status==="conflict"?"O plano mudou entretanto.":"Não foi possível confirmar a alteração."} <button className="underline" onClick={()=>window.location.reload()}>Recarregar plano</button></>}
     </p>}
     {status==="saving"&&<span role="status" className="sr-only">A guardar…</span>}
-    {!paid&&!trial?<Offer more={()=>open("more")} pending={pending} enter={enter}/>:<>
+    {!paid&&!trial?<Offer draftKey={draftKey} more={()=>open("more")} pending={pending} enter={enter}/>:<>
       {trial&&<div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>Sair da demonstração</button><strong>O teu dia grátis</strong></div>}
       {paid&&coach&&<Settings coach={coach} step={settings} go={setSettings} plan={plan} recipes={recipes} apply={save} status={status} retry={retry} navigate={changeArea}/>}
       {paid&&coach&&!coach.prefs&&!settings&&<button className="nl-primary mb-3" onClick={()=>setSettings(1)}>Retomar questionário LEAP+ →</button>}
@@ -191,7 +206,7 @@ function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity
         })}</div>
       </>}
       </>}
-      {trial&&<Checkout trial pending={pending}/>}
+      {trial&&<Checkout draftKey={draftKey} trial pending={pending}/>}
     </>}
     {sheet&&<RecordSubmissionModal key={heading} compact variant="sheet" heading={heading} closeLabel="Fechar" onClose={()=>open(null)}>
       <div className="nl nl-sheet">

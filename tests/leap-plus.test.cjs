@@ -20,6 +20,7 @@ test("LEAP+ · exercícios com demonstrações locais e prescrições",()=>{
 for(const status of ["active","none","pending","unavailable"])test("LEAP+ · catálogo entregue pelo servidor · "+status,async()=>{
  const code=ts.transpileModule(read("app/app/o-meu-dia/page.tsx"),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  const mocks={
+   "./coach-actions":{renewalChoice:async()=>null},
    "@/lib/nutrition/program":{personalize:base=>base},
    "@/lib/nutrition/coach-store":{catalog:async()=>({recipes:[],workouts}),coaching:async()=>({})},
    "./client-day":{ClientDay:()=>null},"./nutrition.css":{},"@/lib/nutrition/leap-workouts.json":workouts,
