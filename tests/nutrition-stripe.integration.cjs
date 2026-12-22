@@ -135,6 +135,7 @@ test("Stripe só na Nutrição Livre · sessão, pagamento e acesso",async t=>{
   };
   const admin=async record=>{
     const page=load("app/admin/pagamentos/nutricao/page.tsx",{
+      "./order-card":load("app/admin/pagamentos/nutricao/order-card.tsx",{"@/lib/utils":utils,"./actions":{decideNutritionOrder:async()=>{}}}),
       "next/link":{__esModule:true,default:"a"},"@/lib/utils":utils,"@/lib/authz":{requireOwner:async()=>({id:owner})},
       "@/components/pagination":{Pagination:()=>null},"./actions":{decideNutritionOrder:async()=>{}},
       "@/lib/supabase/server":{createAdminClient:()=>({rpc:async()=>({data:await total()}),
@@ -201,7 +202,7 @@ test("Stripe só na Nutrição Livre · sessão, pagamento e acesso",async t=>{
     assert.equal(await val("select bind_nutrition_stripe($1,$2,'test',$3) v",[id,other,s.id]),false);
     await assert.rejects(decide(id,"confirm"),/nutrition_provider/);
     await assert.rejects(decide(id,"reject"),/nutrition_provider/);
-    assert.doesNotMatch(await admin(await get(id)),/Confirmar pagamento|Rejeitar/);
+    assert.doesNotMatch(await admin(await get(id)),/Confirmar e ativar|Rejeitar/);
     assert.match(await render("voltar"),/Retomar pagamento/);
     assert.match(await render("aguardar"),/A confirmar o pagamento/);
     assert.doesNotMatch(await render("aguardar"),/Acesso ativo|Transferência manual|Pagar com a Stripe/);

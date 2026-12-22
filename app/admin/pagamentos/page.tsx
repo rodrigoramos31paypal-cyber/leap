@@ -1,3 +1,4 @@
+import { OwnerList } from "./owner-list";
 import Link from "next/link";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { eur, formatDateTime, PURCHASE_STATUS, cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ type Tab = "confirmados" | "rejeitados" | "pendentes";
 
 export default async function AdminPaymentsPage(
   props: {
-    searchParams: Promise<{ tab?: string; page?: string; q?: string; client?: string }>;
+    searchParams: Promise<{ tab?: string; page?: string; q?: string; client?: string; tipo?: string; pedido?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -31,6 +32,7 @@ export default async function AdminPaymentsPage(
 
   const supabase = await createClient();
   const [trainerIds, actor] = await Promise.all([getAccessibleTrainerIds(), getCurrentProfile()]);
+  if (actor?.role === "owner") return <OwnerList search={searchParams} trainers={trainerIds} renderPurchase={renderPurchase}/>;
   const trainerScope = trainerIds.length > 0 ? trainerIds : [""];
 
   // ──────────────────────────────────────────────────────────────
@@ -190,10 +192,7 @@ export default async function AdminPaymentsPage(
         <p className="text-sm text-ink-500">
           Confirma manualmente os pagamentos recebidos.
         </p>
-        {actor?.role === "owner" && (
-          <Link className="inline-flex min-h-11 items-center text-sm font-medium text-gold-700 dark:text-gold-300"
-            href="/admin/pagamentos/nutricao">Pagamentos de LEAP+ →</Link>
-        )}
+
       </div>
 
       <ClientSearch

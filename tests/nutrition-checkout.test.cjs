@@ -149,6 +149,7 @@ test("Pagamentos · separador inicial do owner identifica a referência pendente
     range(){return Promise.resolve(result)},
   };
   const {default:Page}=load("app/admin/pagamentos/nutricao/page.tsx",{
+      "./order-card":load("app/admin/pagamentos/nutricao/order-card.tsx",{"@/lib/utils":utils,"./actions":{decideNutritionOrder:async()=>{}}}),
     "next/link":{default:"a"},
     "@/lib/authz":{requireOwner:async()=>{authorized=true}},
     "@/lib/supabase/server":{createAdminClient:()=>{
@@ -162,7 +163,7 @@ test("Pagamentos · separador inicial do owner identifica a referência pendente
   const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({})}));
   assert.match(html,/Cliente de teste/);
   assert.match(html,/NL-123ABC345EF6/);
-  assert.match(html,/Confirmar pagamento/);
+  assert.match(html,/Confirmar e ativar/);
   assert.match(html,/Rejeitar/);
   assert.doesNotMatch(html,/Cancelar acesso/);
 });

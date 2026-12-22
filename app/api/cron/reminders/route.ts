@@ -1,3 +1,4 @@
+import {remindChanges} from "@/lib/change-requests";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendEmail, emailTemplates, emailEnabled } from "@/lib/email";
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Email é opcional. Se estiver desactivado, continuamos com in-app/push.
+  await remindChanges().catch(()=>logError("remindChanges",new Error("Reminder failed")));
   const emailOn = emailEnabled();
 
   const supabase = createAdminClient();

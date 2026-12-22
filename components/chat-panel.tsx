@@ -32,6 +32,7 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
   draftKey?:string;
 }) {
   const router = useRouter();
+  const knownChanges=useRef(new Set(initialMessages.map(m=>m.id))); 
   const history = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const followLatest = useRef(true);
@@ -72,6 +73,11 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
         const data=await response.json();
         if(!Array.isArray(data.messages))throw Error("Invalid feed");
         if(active){
+          const changed=data.messages.filter((m:ChatMessage)=>!knownChanges.current.has(m.id)&&/^(Pedido de reagendamento|Alternativa proposta|Reagendamento aceite|Pedido recusado|Pedido retirado) · /.test(m.body));
+          if(changed.length){
+            changed.forEach((m:ChatMessage)=>knownChanges.current.add(m.id));
+            router.refresh();
+          }
           setMessages(current=>mergeChatMessages(current,data.messages));
           if(data.reviewLinks&&typeof data.reviewLinks==="object")setResolvedLinks(data.reviewLinks);
           setReasons(data.privateReasons);

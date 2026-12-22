@@ -1,3 +1,4 @@
+import { manageLeapSale } from "@/app/admin/pagamentos/nutricao/actions";
 import { WeighInPanel } from "@/components/weigh-in-panel";
 import { loadWeighIns } from "@/lib/weigh-ins";
 import { setReactivationPreference } from "@/app/admin/reativacao/actions";
@@ -276,6 +277,14 @@ export default async function ClientDetail(props: {
 
       {tab === "resumo" && (
         <>
+          {viewer?.role==="owner" && !isDeleted && <details className="card p-4">
+            <summary className="font-semibold">LEAP+ · Receber em dinheiro</summary>
+            <form action={manageLeapSale} className="mt-3 space-y-3">
+              <input type="hidden" name="target" value={profileId}/>
+              <label className="block text-sm"><input type="checkbox" required name="received" value="yes"/> Recebi 24,90 € em dinheiro deste cliente.</label>
+              <button className="btn-gold min-h-11" name="action" value="cash">Ativar LEAP+ por 12 meses</button>
+            </form>
+          </details>}
           {canPreview && !isDeleted && (
             <form action={setReactivationPreference} className="card flex flex-wrap items-center justify-between gap-3 p-4">
               <input type="hidden" name="clientId" value={profileId} />

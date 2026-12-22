@@ -1,3 +1,4 @@
+import {BookingRequests} from "@/components/booking-requests";
 import Link from "next/link";
 import { groupContext, groupMessageDetails, groupNames } from "@/lib/group-chat";
 import { isChatId, type ChatMessage } from "@/lib/chat";
@@ -39,6 +40,7 @@ export async function GroupChatThread({ id, base, before }: { id: string; base: 
         {cursorId && <Link href={threadUrl}>Voltar às mensagens recentes</Link>}
         {rows.length > 50 && <Link href={`${threadUrl}&antes=${messages[0].id}`}>Ver mensagens anteriores</Link>}
       </div>}
+      {!before&&<BookingRequests staff={viewer.staff} group={id}/>}
       <ChatPanel key={`${viewer.id}:${id}:${cursorId ?? "latest"}`} {...details}
         groupId={id} senderNames={names} userId={viewer.id} latest={!cursorId} fill />
     </div>

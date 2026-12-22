@@ -1,3 +1,4 @@
+
 "use client";
 
 // ════════════════════════════════════════════════════════════════
@@ -11,6 +12,7 @@ import { CalendarClock } from "lucide-react";
 import { RecordSubmissionModal } from "@/components/record-submission-modal";
 import { agendaMinute } from "@/lib/agenda-form-model";
 import { lisbonInstant, validDay } from "@/lib/my-day-model";
+import {respondChange} from "@/lib/change-actions";
 import { rescheduleBookingAdminAction } from "./actions";
 
 type Detail = {
@@ -37,6 +39,7 @@ export function RescheduleDialog() {
   const router = useRouter();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [message, setMessage] = useState("");
+  const [ask,setAsk]=useState(true);
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Pedido de confirmação pendente: "overlap" (sobrepõe outra sessão) ou
@@ -49,7 +52,7 @@ export function RescheduleDialog() {
       const d = (e as CustomEvent).detail as Detail;
       if (!d || !validDay(d.newDateIso) || agendaMinute(d.newTime) === null || !Number.isInteger(d.durationMin) || d.durationMin <= 0) return;
       setDetail(d);
-      setNotify(true);
+      setAsk(true);setNotify(true);
       setMessage("");
       setError(null);
       setConfirmKind(null);
@@ -76,6 +79,11 @@ export function RescheduleDialog() {
       try {
       // Interpret the selected wall-clock in Lisbon, independent of the iPhone timezone.
       const startsAtIso = lisbonInstant(detail.newDateIso, detail.newTime);
+      if(ask){
+        const issue=await respondChange(detail.bookingId,"ask",startsAtIso,message);
+        if(issue){setError(issue);return}
+        setDetail(null);router.refresh();return;
+      }
       const res = await rescheduleBookingAdminAction({
         bookingId: detail.bookingId,
         startsAtIso,
@@ -117,7 +125,8 @@ export function RescheduleDialog() {
           </div>
         </div>
 
-        <label className="mb-4 flex items-start gap-2 text-sm">
+        <div className="grid grid-cols-2 gap-2 mb-3">{[true,false].map(flag=><button type="button" disabled={pending} key={String(flag)} aria-pressed={ask===flag} className={ask===flag?"btn-primary":"btn-outline"} onClick={()=>{setAsk(flag);setConfirmKind(null);setError(null)}}>{flag?"Solicitar reagendamento":"Reagendar diretamente"}</button>)}</div>
+        {ask?<p className="mb-3 text-sm">A sessão mantém-se até à confirmação. Reserva até 24 h, no máximo até 5 minutos antes do primeiro horário. Em grupo, todos veem a mensagem e a primeira resposta decide.</p>:<label className="mb-4 flex items-start gap-2 text-sm">
           <input
             type="checkbox"
             checked={notify}
@@ -130,9 +139,9 @@ export function RescheduleDialog() {
               Envia notificação na app, push e email com o novo horário. Desligado = mudança silenciosa.
             </span>
           </span>
-        </label>
+        </label>}
 
-        {notify && (
+        {(ask||notify) && (
           <label className="mb-4 block text-sm font-medium">
             Mensagem no chat (opcional)
             <textarea
@@ -200,7 +209,7 @@ export function RescheduleDialog() {
               className="btn-primary inline-flex items-center gap-1.5"
             >
               <CalendarClock size={16} />
-              {pending ? "A reagendar…" : "Reagendar"}
+              {pending ? "A enviar…" : ask?"Enviar pedido":"Reagendar"}
             </button>
           </div>
         )}

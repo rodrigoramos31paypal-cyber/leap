@@ -1,3 +1,4 @@
+import {outstanding} from "@/lib/change-requests";
 import {AgendaMonthTasks,AgendaMonthUnavailable} from './agenda-month-content';
 import {agendaHref,shiftAgendaPeriod,validAgendaDay} from '@/lib/agenda-navigation';
 import {lisbonToday} from '@/lib/my-day-model';
@@ -298,7 +299,8 @@ async function CalendarView({
   let bookings = (bookingsRes.data ?? []) as any[];
   if (!showCancelled) bookings = bookings.filter((b: any) => b.status !== "cancelled");
   const blocks = blocksRes.data;
-  const reserved = reservedRes.data;
+  const holds=await outstanding();
+  const reserved = [...(reservedRes.data??[]),...holds.filter((r:any)=>trainerIds.includes(r.trainer_id)&&Date.parse(r.proposed)>=+rangeStart&&Date.parse(r.proposed)<+rangeEnd).map((r:any)=>({series_id:r.id,starts_at:r.proposed,ends_at:r.proposed_end,client_name:"A confirmar",hold:true}))];
   const recurringBlocks = recurringBlocksRes.data;
   const blockSkips = blockSkipsRes.data;
   const availRows = availRes.data;
@@ -801,7 +803,7 @@ function DayView({
                   return (
                     <div
                       key={`r-${r.series_id}`}
-                      className="absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-ink-900/30 bg-bone-100/80 p-1 text-[10px] text-ink-700"
+                      className={r.hold?"absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-gold-500 bg-gold-500/15 p-1 text-[10px] text-gold-600":"absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-ink-900/30 bg-bone-100/80 p-1 text-[10px] text-ink-700"}
                       style={{ top: pos.top, height: pos.height }}
                       title={`Reservado para ${r.client_name ?? "cliente"}`}
                     >
@@ -1474,7 +1476,7 @@ function WeekView({
                   return (
                     <AgendaTaskFrame key={`r-${r.series_id}`} columns={taskPlan?.eventColumns['r:'+r.series_id]??0}><div
                       key={`r-${r.series_id}`}
-                      className="absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-ink-900/30 bg-bone-100/80 p-1 text-[10px] text-ink-700"
+                      className={r.hold?"absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-gold-500 bg-gold-500/15 p-1 text-[10px] text-gold-600":"absolute left-0.5 right-0.5 overflow-hidden rounded border border-dashed border-ink-900/30 bg-bone-100/80 p-1 text-[10px] text-ink-700"}
                       style={{ top: pos.top, height: pos.height }}
                       title={`Reservado para ${r.client_name ?? "cliente"}`}
                     >

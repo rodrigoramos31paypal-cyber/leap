@@ -1,10 +1,12 @@
+import {BookingRequests} from "@/components/booking-requests";
 import { AnnouncementAdminLink } from "@/components/announcement-admin-link";
 import { pendingRecordCount } from "@/lib/record-admin";
 import { ReactivationDashboard } from "@/components/reactivation-dashboard";
 import { loadProspects } from "@/lib/prospects";
 import Link from "next/link";
 import { Suspense } from "react";
-import { createClient, getCurrentProfile } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/authz";
+import { createAdminClient, createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { eur } from "@/lib/utils";
 import { CreditCard, Users, TrendingUp, Activity, Package, ChevronLeft, ChevronRight } from "lucide-react";
 import { getAccessibleTrainerIds, getActiveTrainersPublic, getClientCountInScope } from "@/lib/trainer";
@@ -75,6 +77,7 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
 
       <PushSubscribeCard />
 
+      <Suspense fallback={null}><BookingRequests staff dashboard/></Suspense>
       <Suspense fallback={<KpisSkeleton />}>
         <Kpis year={year} month={month} />
       </Suspense>
@@ -99,7 +102,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
   const monthEnd = new Date(year, month + 1, 1);
 
   const supabase = await createClient();
-  const trainerIds = await getAccessibleTrainerIds();
+  const [trainerIds, actor] = await Promise.all([getAccessibleTrainerIds(), getCurrentProfile()]);
   const trainerScope = trainerIds.length > 0 ? trainerIds : [""];
 
   // PERF (P-05 audit jun/2026): KPIs agregados no Postgres via a RPC
@@ -108,7 +111,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
   // vazio devolve zeros. FALLBACK: se a RPC falhar (ex.: codigo deployed
   // antes da migracao 0084 ser aplicada), corre o caminho antigo para o
   // dashboard nao partir.
-  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords] = await Promise.all([
+  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords, plus] = await Promise.all([
     (supabase as any).rpc("get_dashboard_kpis", {
       p_trainer_ids: trainerIds,
       p_month_start: monthStart.toISOString(),
@@ -132,6 +135,13 @@ async function Kpis({ year, month }: { year: number; month: number }) {
       .eq("approval_status", "pending"),
     loadProspects().catch(() => null),
     pendingRecordCount(),
+    actor?.role === "owner" ? requireOwner().then(async owner => {
+      const result = await (createAdminClient() as any).rpc("owner_leap_kpis", {
+        p_actor: owner.id, p_trainers: trainerIds,
+        p_month: year + "-" + String(month+1).padStart(2,"0") + "-01",
+      });
+      return result.error ? null : result.data;
+    }) : Promise.resolve(undefined),
   ]);
   const pendingTotal = pendingActivities === null || pendingRecords === null ? null : pendingActivities + pendingRecords;
   const pendingApprovalCount = (pendingApprovalRes as any)?.count ?? 0;
@@ -205,12 +215,16 @@ async function Kpis({ year, month }: { year: number; month: number }) {
     }
   }
 
+  if (plus) {
+    pendingPaymentsCount = Number(plus.pending);
+    revenue += Number(plus.revenue);
+  }
   const avgRevenuePerClient = activeClients > 0 ? Math.round(revenue / activeClients) : 0;
 
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={<TrendingUp size={16} />} label="Receita do mês" value={eur(revenue)} href="/admin/pagamentos?tab=confirmados" />
+        <Stat icon={<TrendingUp size={16} />} label="Receita do mês" value={plus === null ? "—" : eur(revenue)} href="/admin/pagamentos?tab=confirmados" />
         <Stat icon={<Users size={16} />} label="Novos clientes" value={prospects === null ? "—" : String(prospects.filter(row => row.disposition === "active").length)} href="/admin/novos-clientes" />
         <Stat
           icon={<Activity size={16} />}
@@ -222,7 +236,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
         <Stat
           icon={<CreditCard size={16} />}
           label="Pagamentos pendentes"
-          value={String(pendingPaymentsCount ?? 0)}
+          value={plus === null ? "—" : <>{pendingPaymentsCount}{plus?.manual > 0 && <span className="ml-2 inline-block text-xs font-medium text-gold-700 dark:text-gold-300">LEAP+ · {eur(plus.amount)}</span>}</>}
           accent={pendingPaymentsCount && pendingPaymentsCount > 0 ? "gold" : undefined}
           href="/admin/pagamentos?tab=pendentes"
         />
@@ -239,7 +253,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
           href={pendingApprovalCount > 0 ? "/admin/clientes?tab=pendentes" : "/admin/clientes?tab=todos"}
         />
         <ReactivationDashboard />
-        <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente activo" value={eur(avgRevenuePerClient)} />
+        <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente activo" value={plus === null ? "—" : eur(avgRevenuePerClient)} />
         <ProductInterestsShortcut />
       </div>
     </>
@@ -249,7 +263,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
 function Stat({
   icon, label, value, accent, href,
 }: {
-  icon: React.ReactNode; label: string; value: string; accent?: "gold"; href?: string;
+  icon: React.ReactNode; label: string; value: React.ReactNode; accent?: "gold"; href?: string;
 }) {
   // Cartões alinhados (mesma altura mesmo quando o label ocupa 2 linhas).
   // • h-full + flex column → todos os cards numa linha esticam ao mais alto.

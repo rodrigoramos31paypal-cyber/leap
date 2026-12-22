@@ -23,11 +23,11 @@ export function Checkout({trial,pending}:{trial:boolean;pending:boolean}){
 export function Offer({more,enter,pending}:{more:()=>void;enter:()=>void;pending:boolean}){
   return <section className="lp-offer" aria-label="Conhece o LEAP+">
     <div className="lp-cover">
-      <Image src="/images/nutricao/burrito.webp" alt="" width={340} height={220} priority unoptimized/>
+      <Image src="/images/nutricao/v2-p25.jpg" alt="" width={340} height={220} priority unoptimized/>
       <Image src="/images/nutricao/treino.webp" alt="" width={340} height={220} priority unoptimized/>
-      <strong>LEAP+</strong><h3>Refeições e treinos<br/>para o teu dia</h3>
+      <strong>LEAP+</strong><h3>Continua a evoluir<br/>entre sessões com o teu PT</h3>
     </div>
-    <ul>{["Plano semanal de refeições","Receitas e lista de compras","Treinos em casa ou no ginásio","Demonstrações dos exercícios"].map(t=><li key={t}><span className="nl-gold">✓　</span>{t}</li>)}</ul>
+    <ul>{["Refeições já planeadas para toda a semana","Troca receitas e a lista de compras atualiza-se logo","Planos de treino para os dias sem sessão com o teu PT","Vê cada exercício em movimento e segue ao teu ritmo"].map(t=><li key={t}><span className="nl-gold">✓　</span>{t}</li>)}</ul>
     <button className="nl-primary" onClick={enter}>Experimenta um dia grátis</button>
     <small className="mt-1 text-center">4 refeições e 1 treino · Sem cartão</small>
     <Checkout pending={pending} trial={false}/>

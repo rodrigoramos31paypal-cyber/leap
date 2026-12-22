@@ -1,3 +1,4 @@
+import {BookingRequests} from "@/components/booking-requests";
 import Link from "next/link";
 import { chatContext, getChatBooking, isChatId, type ChatMessage } from "@/lib/chat";
 import { ChatPanel } from "./chat-panel";
@@ -59,6 +60,7 @@ export async function ChatThread({ context, bookingId, before, inProfile, fill, 
         {before && <Link href={base}>Voltar às mensagens recentes</Link>}
         {rows.length > 50 && <Link href={`${base}${base.includes("?") ? "&" : "?"}antes=${messages[0].id}`}>Ver mensagens anteriores</Link>}
       </div>}
+      {!before&&!context.pending&&<BookingRequests staff={!!context.staff} coach={context.staffId} client={context.clientId}/>}
       <ChatPanel key={[context.clientId,context.staffId,before??"latest"].join(":")}
         messages={messages} reviewLinks={reviewLinks} userId={context.userId} clientId={context.staff ? context.clientId : undefined}
         recipientId={context.staff ? undefined : context.staffId}

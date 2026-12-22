@@ -9,7 +9,7 @@ const order = z.object({
   reference: z.string().regex(/^NL-[A-F0-9]{12}$/),
   // The shared enum only represents manual transfers. The database enforces
   // that a null method on a nutrition order belongs to Stripe.
-  payment_method: z.enum(["manual_mbway", "manual_revolut"]).nullable().transform(value => value ?? "stripe"),
+  payment_method: z.enum(["manual_mbway", "manual_revolut", "manual_cash"]).nullable().transform(value => value ?? "stripe"),
   amount_cents: z.literal(NUTRITION_PRICE_CENTS),
   expires_at: z.string().datetime({ offset: true }).nullable(),
 }).refine(row => (row.status === "active") === Boolean(row.expires_at));

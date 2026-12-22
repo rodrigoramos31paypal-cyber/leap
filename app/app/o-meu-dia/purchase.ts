@@ -39,6 +39,8 @@ export async function startNutritionPurchase(form: FormData) {
   revalidatePath("/app/o-meu-dia");
   revalidatePath(checkout);
   revalidatePath("/admin/pagamentos/nutricao");
+  revalidatePath("/admin/pagamentos");
+  revalidatePath("/admin/dashboard");
   redirect(success ? checkout : checkout + "?erro=pedido");
 }
 

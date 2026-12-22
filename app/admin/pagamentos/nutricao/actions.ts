@@ -32,6 +32,29 @@ export async function decideNutritionOrder(form: FormData) {
     await setFlash("Não foi possível atualizar o pedido. Confirma o estado da conta e do pagamento.", "error");
   }
   revalidatePath("/admin/pagamentos/nutricao");
+  revalidatePath("/admin/pagamentos");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/app/o-meu-dia");
   revalidatePath("/app/o-meu-dia/compra");
+}
+
+export async function manageLeapSale(form: FormData) {
+  const owner = await requireOwner();
+  const parsed = z.object({target:z.string().uuid(),action:z.enum(["cash","archive","restore"])}).safeParse({
+    target:form.get("target"),action:form.get("action")
+  });
+  if (!parsed.success) return;
+  const {target,action}=parsed.data;
+  if (action==="cash" && form.get("received")!=="yes") return;
+  const {data,error}=await (createAdminClient() as any).rpc("leap_owner_action",{
+    p_actor:owner.id,p_target:target,p_action:action
+  });
+  if(error || !data) {
+    await setFlash(error?"Verifica o estado da venda antes de repetir.":action==="cash"?"Já existe um pedido pendente ou acesso ativo. Consulta Pagamentos.":"Verifica o estado da venda.","error");
+    return;
+  }
+  await logAudit("leap_sale_"+action,{targetTable:"nutrition_orders",targetId:data});
+  await setFlash({cash:"Pagamento em dinheiro registado. LEAP+ ativo por 12 meses.",archive:"Venda arquivada.",restore:"Venda restaurada."}[action]);
+  if(action==="cash") revalidatePath("/admin/clientes/"+target);
+  for(const path of ["/admin/pagamentos","/admin/pagamentos/nutricao","/admin/dashboard","/app/o-meu-dia","/app/o-meu-dia/compra"]) revalidatePath(path);
 }

@@ -64,6 +64,7 @@ function setup({allowed=true,staff=true,cancelled=false,overrides={},bookingErro
   }};
   const groups={...groupChat,groupContext:async id=>allowed&&id===groupId?{db,group:{members:[uuid(1),uuid(2)],staff_id:viewerId,trainer_id:uuid(80)},viewer}:null,groupNames:async()=>({})};
   const {GroupChatThread}=load('components/group-chat-thread.tsx',{
+    '@/components/booking-requests':{BookingRequests:()=>null},
     'next/link':{default:Link},'./chat-panel':{ChatPanel},'@/lib/chat':chat,
     '@/lib/group-chat':groups,
   });
