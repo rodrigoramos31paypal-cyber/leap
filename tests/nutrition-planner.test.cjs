@@ -279,3 +279,39 @@ test("Porções · compras por receita e proteção de sobras",()=>{
  assert.equal(resizeMeal(paid,shared,0,shared.carry[0].from,2),shared);
  assert.equal(resizeMeal(paid,shared,1,1,2),shared);
 });
+
+test("LEAP+ · 63 combinações de refeições, horários, compras e conservação das escolhas",()=>{
+ const order=[0,4,1,2,3,5],original=buildPlan(paid,monday);
+ for(let mask=1;mask<64;mask++){
+ const meals=order.filter(k=>mask&(1<<k));
+ const p=buildPlan(paid,monday,original,{prefs:{count:meals.length,meals,omit:[],times:{[meals[0]]:"08:15"}}});
+ assert.ok(p, String(mask));
+ assert.deepEqual(buildPlan(paid,monday,p),p);
+ assert.ok(shopping(paid,p,WEEK).length);
+ if(!meals.includes(1))assert.equal(spare(paid,p,0),undefined);
+ for(let i=0;i<7;i++){
+ const menu=getMeals(paid,p,i);
+ assert.deepEqual(menu.map(x=>x.slot),meals);
+ assert.equal(new Set(menu.map(x=>x.recipe.id)).size,meals.length);
+ for(const k of meals)if(k<4)assert.equal(p.days[i][k],original.days[i][k]);
+ assert.ok(totals(menu).kcal>0);
+ }
+ }
+});
+test("Portions, consumed meals and comparable swaps",()=>{
+ const {suggestPortions,resizeMeal}=load("planner");
+ const plan=buildPlan(paid,monday);
+ const original=JSON.stringify(plan);
+ assert.equal(suggestPortions(paid,plan,0),null);
+ plan.reference={...totals(getMeals(paid,plan,0)),goal:"manter"};
+ for(const k of ["protein","carbs","fat","kcal"])plan.reference[k]*=1.25;
+ plan.eaten={"0-0":plan.days[0][0]};
+ const change=suggestPortions(paid,plan,0);
+ assert.ok(change);
+ assert.equal(change.plan.portions?.["0-0"],undefined);
+ assert.ok(change.sum.kcal>totals(getMeals(paid,plan,0)).kcal);
+ assert.equal(resizeMeal(paid,plan,0,0,2),plan);
+ assert.equal(swap(paid,plan,0,0,alternatives(paid,plan,0,0)[0].id),plan);
+ assert.equal(buildPlan(paid,monday,plan,{regenerate:true}).days[0][0],plan.days[0][0]);
+ assert.deepEqual(plan.days,JSON.parse(original).days);
+});

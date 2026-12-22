@@ -12,7 +12,7 @@ const program=z.object({
  gear:z.array(z.enum(["dumbbells","barbell","cable","flat_bench","incline_bench","leg_press","leg_extension","leg_curl","band","mat","kettlebell"])).max(12),start:z.string().optional()
 });
 const setEntry=z.object({kg:z.number().min(0).max(1000).optional(),reps:z.number().int().positive().max(999).optional(),seconds:z.number().int().positive().max(7200).optional(),rir:z.number().int().min(0).max(10).optional()});
-const options=z.object({timedPlan:z.boolean().optional(),performance:z.boolean().optional(),program:program.optional(),experience:z.enum(["Iniciante","Intermédio","Avançado"]).optional(),goal:z.enum(["Força","Mobilidade","Resistência"]),place:z.enum(["home","gym","both"]),equipment:z.enum(["Sem material","Material doméstico","Halteres","Elástico"]),minutes:z.number().int().refine(n=>[10,15,20,25,30,45,60].includes(n)),count:z.number().int().min(1).max(3),history:z.boolean(),feedback:z.boolean(),reference:z.boolean(),food:z.boolean()});
+const options=z.object({mealDetails:z.boolean().optional(),timedPlan:z.boolean().optional(),performance:z.boolean().optional(),program:program.optional(),experience:z.enum(["Iniciante","Intermédio","Avançado"]).optional(),goal:z.enum(["Força","Mobilidade","Resistência"]),place:z.enum(["home","gym","both"]),equipment:z.enum(["Sem material","Material doméstico","Halteres","Elástico"]),minutes:z.number().int().refine(n=>[10,15,20,25,30,45,60].includes(n)),count:z.number().int().min(1).max(3),history:z.boolean(),feedback:z.boolean(),reference:z.boolean(),food:z.boolean()});
 export async function saveCoach(input:unknown){
  try{
  const id=await planOwner();
@@ -25,7 +25,7 @@ export async function saveCoach(input:unknown){
   prefs.program.start=old?.track===prefs.program.track&&old?.start?old.start:lisbonToday();
   if(prefs.program.track==="casa"&&prefs.place!=="home"||["geral","gluteos"].includes(prefs.program.track??"")&&prefs.place==="home")return null;
  }
- return await store(id,"prefs","settings",{...prefs,feedback:prefs.history&&prefs.feedback},revision);
+ return await store(id,"prefs","settings",{...prefs,mealDetails:!!prefs.food&&!!prefs.mealDetails,feedback:prefs.history&&prefs.feedback},revision);
  }
  const resume=z.object({day:z.literal(lisbonToday()),resume:z.string().uuid(),id:z.string().max(100)}).safeParse(input);
  if(resume.success){

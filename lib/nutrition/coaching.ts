@@ -2,7 +2,7 @@ import type {Profile,Result} from "./program";
 import type {Workout} from "@/app/app/o-meu-dia/training";
 import type {ClientWeekActivity} from "./activity";
 export const initial={goal:"Força",place:"home",equipment:"Sem material",minutes:20,count:2,history:false,feedback:false,food:false,reference:false};
-export type Prefs=typeof initial & {timedPlan?:boolean;experience?:string;program?:Profile;performance?:boolean};
+export type Prefs=typeof initial & {mealDetails?:boolean;timedPlan?:boolean;experience?:string;program?:Profile;performance?:boolean};
 export type Routine=Workout & {custom?:boolean;program?:boolean;goal?:string;equipment?:string};
 export type Row<T>={slot:string;payload:T;revision:string};
 export type Assignment={workout:Routine;note:string;mode?:"manual"|"auto"|"free"};

@@ -39,12 +39,13 @@ export function Training({partial=false,record,workouts,overview,suggest,trial,t
  const current=selected?.exercises[step];
  if(overview&&(!suggest||!featured))return null;
  return <>
- {overview&&featured?<div className="lp-training">
+ {overview&&featured?<div className={trial?"lp-training":"lp-training lp-focus"}>
    <Image src="/images/nutricao/treino.webp" alt="" width={340} height={240} unoptimized/>
-   <div><p>{partial?"Treino parcial":trial?"Treino grátis":"Treino sugerido"}</p><strong>{featured.title}</strong>
+   <div><p>{partial?"Treino parcial":trial?"Treino grátis":today?"Treino de hoje":"Treino planeado"}</p><strong>{featured.title}</strong>
    <p>≈ {featured.minutes} min · {featured.place==="gym"?"Ginásio":featured.place==="both"?"Casa ou ginásio":"Em casa"}</p>
    {featured.exercises.some(x=>x.dose)&&featured.exercises.some(x=>!x.dose)&&<small>Inclui recuperação opcional no final.</small>}
-   <button className="nl-primary" onClick={()=>open(featured)}><Play size={14} fill="currentColor"/>{partial?"Rever exercícios":"Começar treino"}</button></div>
+   <button className="nl-primary" onClick={()=>open(featured)}><Play size={14} fill="currentColor"/>{partial?"Rever exercícios":today||trial?"Começar treino":"Ver treino"}</button></div>
+ {!trial&&<details><summary>Ver exercícios · {featured.exercises.length}</summary>{featured.exercises.map((ex,i)=><p key={i}>{ex.name} · {ex.reps}</p>)}</details>}
  </div>:<>
  {!trial&&<div className="nl-actions my-3"><button className="nl-chip" aria-pressed={!gym} onClick={()=>setGym(false)}>Em casa</button><button className="nl-chip" aria-pressed={gym} onClick={()=>setGym(true)}>No ginásio</button>
  <select className="nl-chip min-w-0" aria-label="Tempo disponível" value={limit} onChange={e=>setLimit(Number(e.target.value))}><option value={0}>Duração</option>{[20,30,45,60].map(n=><option key={n} value={n}>Até {n} min</option>)}</select></div>}

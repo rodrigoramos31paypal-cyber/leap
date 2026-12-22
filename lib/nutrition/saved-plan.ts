@@ -12,10 +12,13 @@ import { getNutritionAccess } from "./access";
 const id=z.string().min(1).max(100);
 const planSchema=z.object({
   monday:z.string().refine(validDay),
-  portions:z.record(z.string().regex(/^[0-6]-[0-3]$/),z.object({id,factor:z.union([z.literal(0.5),z.literal(1),z.literal(1.5),z.literal(2)])})).optional(),
+  eaten:z.record(z.string().regex(/^[0-6]-[0-5]$/),id).optional(),
+  portions:z.record(z.string().regex(/^[0-6]-[0-5]$/),z.object({id,factor:z.union([z.literal(0.5),z.literal(1),z.literal(1.5),z.literal(2)])})).optional(),
   seed:z.number().int().min(0).max(99999),
-  prefs:z.object({vegetarian:z.boolean().optional(),excludeTags:z.array(z.string().refine(k=>Object.hasOwn(extraFoods,k))).max(6).optional(),count:z.union([z.literal(3),z.literal(4)]),omit:z.array(z.string().refine(v=>avoid.includes(v))).max(avoid.length)}),
-  days:z.array(z.array(z.string().max(100)).length(4)).length(7),
+  prefs:z.object({style:z.enum(["Preparação rápida","Variedade","Cozinhar para vários dias"]).optional(),vegetarian:z.boolean().optional(),excludeTags:z.array(z.string().refine(k=>Object.hasOwn(extraFoods,k))).max(6).optional(),count:z.number().int().min(1).max(6),
+    meals:z.array(z.number().int().min(0).max(5)).min(1).max(6).optional(),
+    times:z.record(z.string().regex(/^[0-5]$/),z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)).optional(),omit:z.array(z.string().refine(v=>avoid.includes(v))).max(avoid.length)}).refine(p=>p.meals?p.meals.length===p.count&&new Set(p.meals).size===p.count:[3,4].includes(p.count)),
+  days:z.array(z.array(z.string().max(100)).refine(row=>row.length===4||row.length===6)).length(7),
   favorites:z.array(id).max(500),
   reference:z.object({kcal:z.number().int().min(1200).max(5000),protein:z.number().int().positive().max(600),carbs:z.number().int().positive().max(1250),fat:z.number().int().positive().max(200),goal:z.enum(["manter","perder","ganhar"])}).nullable(),
   carry:z.record(z.string().regex(/^[0-5]$/),z.object({original:id,from:z.union([z.literal(1),z.literal(3)])})),
@@ -46,6 +49,7 @@ export async function persistPlan(input:unknown):Promise<SaveResult>{
   const parsed=z.object({revision:z.string().uuid().nullable(),plan:planSchema}).safeParse(input);
   if(!parsed.success)return {error:"invalid"};
   const {revision,plan}=parsed.data;
+  if(Object.keys(plan.eaten??{}).some(key=>Number(key[0])>weekDays(lisbonToday()).indexOf(lisbonToday())))return {error:"invalid"};
   if(plan.monday!==weekDays(lisbonToday())[0])return {error:"conflict"};
   const owner=await planOwner();
   if(!owner||(await getNutritionAccess()).status!=="active")return {error:"session"};

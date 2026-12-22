@@ -194,3 +194,29 @@
 .nl-week-pick[aria-pressed=true]{font-weight:700}
 .nl-highlight:has(.nl-week-pick){font-size:14px}
 .nl-week-pick:first-of-type{margin-top:8px}
+
+.lp-choice{display:flex;align-items:center;border:1px solid var(--n-edge);border-radius:12px;padding:0 8px;margin:6px 0;gap:4px}
+.lp-choice[data-active=true]{border-color:var(--n-rim);background:var(--n-tint)}
+.lp-choice>button{flex:1;display:flex;align-items:center;gap:7px;min-height:46px;font-size:14px;text-align:left;font-weight:600;line-height:1.25}
+.lp-choice>button span{width:18px;height:18px;border:1px solid var(--n-gold);border-radius:6px;flex:none;color:var(--n-gold)}
+.lp-choice input[type=time]{width:100%;min-width:0;height:44px;background:transparent;color:inherit;padding:0;font-size:16px;border:0}
+
+.lp-clock{display:flex;align-items:center;width:108px;max-width:42%;position:relative;justify-content:center}
+.lp-clock span{pointer-events:none;position:absolute;color:var(--n-gold);font-size:14px}
+.lp-clock input[data-empty=true]:not(:focus){opacity:0}
+.lp-clock:focus-within span{visibility:hidden}
+.lp-clock button{min-width:30px;font-size:20px;min-height:44px;color:var(--n-gold)}
+
+.lp-pt,.nl .nl-week-pick{background:var(--n-bg);border-radius:14px;border:1px solid var(--n-edge);padding:10px 12px;margin:8px 0;color:inherit}
+.nl .nl-week-pick{justify-content:flex-start;gap:12px}
+.nl .nl-week-pick img{border-radius:9px;object-fit:cover;height:48px;width:62px}
+.nl .nl-week-pick[aria-pressed=true]{box-shadow:inset 4px 0 var(--n-btn)}
+.nl .nl-week-pick span:last-child{margin-left:auto;font-size:20px}
+.nl-week-pick small,.lp-pt small,.lp-week-title small{display:block;color:var(--n-sub);font-weight:400;font-size:13px}
+.lp-focus{margin:12px 0}
+.lp-focus>div{background:linear-gradient(100deg,#111 8%,#111a 48%,transparent);padding:18px}
+.lp-focus>div>p:first-child{color:#f4d852;text-transform:uppercase;letter-spacing:1px;font-weight:650;font-size:12px}
+.lp-focus strong{display:block;font-size:24px;line-height:1.15;margin:7px 0}
+.lp-focus details{background:var(--n-bg);color:var(--n-gold);padding:12px;font-size:14px}
+.lp-focus details p{padding:6px 0;color:var(--n-sub)}
+.lp-week-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px}

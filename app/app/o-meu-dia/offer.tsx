@@ -1,3 +1,5 @@
+import {MealPicker} from "./meal-picker";
+import {activeSlots,labels,type Preferences} from "@/lib/nutrition/planner";
 import {useState} from "react";
 import {RecordSubmissionModal} from "@/components/record-submission-modal";
 import Image from "next/image";
@@ -9,14 +11,14 @@ import {NUTRITION_PRICE_CENTS} from "@/lib/nutrition/price";
 const price=(amount:number)=>(amount/100).toLocaleString("pt-PT",{style:"currency",currency:"EUR"});
 const benefits=[
   {icon:Dumbbell,heading:"Treinos em casa e no ginásio",short:"",detail:"Escolhe o tempo disponível e segue as séries, repetições e demonstrações animadas."},
-  {icon:CalendarDays,heading:"Uma semana ao teu gosto",short:"Refeições ao teu gosto, com calorias e nutrientes por dose.",detail:"Escolhe três ou quatro refeições por dia, indica o que preferes evitar e troca qualquer prato. As porções são as da receita e não se ajustam automaticamente à tua referência calórica."},
+  {icon:CalendarDays,heading:"Uma semana ao teu gosto",short:"Refeições ao teu gosto, com calorias e nutrientes por dose.",detail:"Escolhe até seis refeições por dia, indica o que preferes evitar e troca qualquer prato. As porções são as da receita e não se ajustam automaticamente à tua referência calórica."},
   {icon:BookOpen,heading:"Receitas dos dois livros do João",short:"Receitas dos dois livros do João, com vídeos e ideias para o que tens em casa.",detail:"Guarda as tuas favoritas, vê os vídeos disponíveis e pesquisa por ingrediente ou tempo de preparação."},
   {icon:ShoppingBasket,heading:"Compras por dia ou por semana",short:"A lista de compras da semana acompanha cada troca.",detail:"Consulta as quantidades por secção e assinala o que já tens."},
   {icon:Refrigerator,heading:"Aproveita o que tens",short:"",detail:"Escolhe ingredientes para encontrar receitas e aproveita a segunda dose no dia seguinte."},
 ];
 const questions=[
   ["O que queres melhorar primeiro?",["Ganhar força","Perder gordura","Manter a forma","Organizar a minha rotina"]],
-  ["Quantas refeições preferes por dia?",["3 refeições","4 refeições"]],
+  ["Que refeições fazes por dia?",[]],
   ["O que valorizas mais nas receitas?",["Preparação rápida","Variedade","Cozinhar para vários dias"]],
   ["Onde vais treinar nos dias sem PT?",["Em casa","No ginásio","Em casa e no ginásio"]],
   ["Quanto tempo tens por treino?",[20,30,45,60].map(n=>"Até "+n+" min")],
@@ -24,6 +26,7 @@ const questions=[
 ] as const;
 
 export function Checkout({draftKey,trial,pending}:{draftKey?:string;trial:boolean;pending:boolean}){
+  const [food,diet]=useState<Preferences>({count:4,omit:[]});
   const [step,setStep]=useState(-1);
   const [answers,setAnswers]=useState<string[]>([]);
   const [editing,setEditing]=useState(false);
@@ -44,11 +47,13 @@ export function Checkout({draftKey,trial,pending}:{draftKey?:string;trial:boolea
           {answers.map((value,i)=><button key={i} className="lq-row" onClick={()=>{setEditing(true);setStep(i)}}><span><small>{questions[i][0]}</small>{value}</span><ArrowRight size={14}/></button>)}
           <Link onClick={()=>{
             if(!draftKey)return;
-            try{localStorage.setItem(draftKey,JSON.stringify({time:Date.now(),count:parseInt(answers[1]),minutes:Number(answers[4].split(" ")[1]),sessions:parseInt(answers[5]),page:"omit"}))}catch{}
+            try{localStorage.setItem(draftKey,JSON.stringify({time:Date.now(),priority:answers[0],style:answers[2],place:["home","gym","both"][questions[3][1].indexOf(answers[3] as typeof questions[3][1][number])],count:food.count,meals:food.meals,times:food.times,minutes:Number(answers[4].split(" ")[1]),sessions:parseInt(answers[5]),page:"omit"}))}catch{}
           }} className="nl-primary mt-3" href="/app/o-meu-dia/compra" prefetch={false}>Aderir ao LEAP+ · {price(NUTRITION_PRICE_CENTS)}</Link>
         </>:<><p className="nl-gold">{step<3?"Alimentação":"Treinos"} · {step+1} de {questions.length}</p>
           <h3 aria-live="polite">{questions[step][0]}</h3>
-          {questions[step][1].map(value=><button key={value} className="lq-row" aria-pressed={answers[step]===value} onClick={()=>{
+          {step===1?<><MealPicker prefs={food} change={diet}/><button className="nl-primary mt-3" disabled={!food.count} onClick={()=>{
+            const next=answers.slice();next[1]=activeSlots(food).map(k=>labels[k]).join(" · ");setAnswers(next);setStep(editing?questions.length:2);
+          }}>Continuar →</button></>:questions[step][1].map(value=><button key={value} className="lq-row" aria-pressed={answers[step]===value} onClick={()=>{
             const next=answers.slice();next[step]=value;setAnswers(next);
             setStep(editing?questions.length:step+1);
           }}><span>{value}</span><ArrowRight size={15}/></button>)}

@@ -33,7 +33,7 @@ async function loadNutrition(monday:string,owner:string){
     try{
       const [renewal,lib,week,age]=await Promise.all([renewalChoice(),catalog(),coaching(owner),profileAge(owner,lisbonToday())]);
       const saved=await readPlan(lib.recipes,monday);
-      return {renewal,access,recipes:lib.recipes,saved,library:personalize(lib.workouts,week,lisbonToday()),coach:{...week,age,draftKey:"leap-plus:v1:"+owner,previous:week.previous?.map(l=>({...l,payload:{...l.payload,performance:undefined,note:"",effort:""}})),highlight:lib.highlight}};
+      return {renewal,access,recipes:lib.recipes,saved,library:personalize(lib.workouts,week,lisbonToday()),coach:{...week,age,draftKey:"leap-plus:v1:"+owner,previous:week.previous?.map(l=>({...l,payload:{...l.payload,performance:l.payload.performance,note:"",effort:""}})),highlight:lib.highlight}};
     }catch{return {access,recipes:[],saved:null}}
   }
   const plan=buildPlan(recipes,monday,undefined,{demo:true});

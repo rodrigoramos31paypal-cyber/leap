@@ -146,3 +146,19 @@ test("Porções · conservar na semana, recalcular totais, validar e repor ao tr
  saved.plan.portions["0-0"].factor=-1;
  assert.deepEqual(await persistPlan(saved),{error:"invalid"});
 });
+
+test("Six meals survive save, reload, consumption and week rollover",async()=>{
+ const {readPlan,persistPlan}=client();
+ const first=await readPlan(recipes,monday);
+ first.plan=planner.buildPlan(recipes,monday,first.plan,{prefs:{meals:[0,4,1,2,3,5],count:6,omit:[],times:{5:"22:30"},style:"Variedade"}});
+ first.plan=planner.resizeMeal(recipes,first.plan,0,5,1.5);
+ first.plan.eaten={"0-5":first.plan.days[0][5]};
+ assert.ok((await persistPlan(first)).revision);
+ const reload=await readPlan(recipes,monday);
+ assert.deepEqual(reload.plan,first.plan);
+ reload.plan.eaten["6-0"]=reload.plan.days[6][0];
+ assert.equal((await persistPlan(reload)).error,"invalid");
+ const week=await readPlan(recipes,"2026-12-21");
+ assert.equal(week.plan.prefs.times[5],"22:30");
+ assert.ok(!week.plan.eaten);
+});

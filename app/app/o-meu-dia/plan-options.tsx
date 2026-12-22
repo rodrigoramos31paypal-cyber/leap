@@ -2,8 +2,9 @@ import {useState} from "react";
 import Image from "next/image";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import type {Recipe} from "@/lib/nutrition/catalog-types";
-import {avoid, extraFoods, buildPlan, fmt, nutritionKeys, toggle, type Plan, type Reference} from "@/lib/nutrition/planner";
+import {activeSlots,avoid, extraFoods, buildPlan, fmt, nutritionKeys, toggle, type Plan, type Reference} from "@/lib/nutrition/planner";
 import {estimate} from "@/lib/nutrition/reference";
+import {MealPicker} from "./meal-picker";
 import {Chip} from "./recipes";
 
 const days=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
@@ -20,7 +21,7 @@ export function Preferences({recipes,plan,apply,reference,expires,wizard}:{wizar
   const next=buildPlan(recipes,plan.monday,plan,{prefs});
   return <>
     <h4>Refeições por dia</h4>
-    <div className="nl-chips">{([3,4] as const).map(count=><Chip key={count} on={prefs.count===count} click={()=>setPrefs({...prefs,count})}>{count===3?"3 · Sem lanche":"4 · Com lanche"}</Chip>)}</div>
+    <MealPicker prefs={prefs} change={setPrefs}/>
     {(prefs.vegetarian||buildPlan(recipes,plan.monday,undefined,{prefs:{...prefs,vegetarian:true,omit:[],excludeTags:[]}}))&&<>
     <h4>Preferência alimentar</h4>
     <div className="nl-chips"><Chip on={!prefs.vegetarian} click={()=>setPrefs({...prefs,vegetarian:false})}>Variada</Chip><Chip on={!!prefs.vegetarian} click={()=>setPrefs({...prefs,vegetarian:true})}>Vegetariana</Chip></div></>}
@@ -28,7 +29,7 @@ export function Preferences({recipes,plan,apply,reference,expires,wizard}:{wizar
     <div className="nl-chips">{avoid.map(food=><Chip key={food} on={prefs.omit.includes(food)} click={()=>setPrefs({...prefs,omit:toggle(prefs.omit,food)})}>{food}</Chip>)}</div>
     <details><summary>Mais filtros · {prefs.excludeTags?.length??0} selecionados</summary><div className="nl-chips">{Object.entries(extraFoods).map(([id,label])=><Chip key={id} on={!!prefs.excludeTags?.includes(id)} click={()=>setPrefs({...prefs,excludeTags:toggle(prefs.excludeTags??[],id)})}>{label}</Chip>)}</div></details>
     <p className="nl-sub">Estes filtros servem para escolher receitas. Se tens alergias, confirma sempre os ingredientes e os rótulos.</p>
-    {!next?<p role="alert">Não há pratos diferentes suficientes para este plano. Experimenta outra combinação.</p>:
+    {!next?<p role="alert">Revê as restrições e as refeições já marcadas como consumidas antes de alterar o plano.</p>:
       <><p className="nl-highlight">Mantemos as escolhas compatíveis e atualizamos a lista de compras.</p>
       <button className="nl-primary" onClick={()=>apply(next)}>{wizard?"Confirmar e continuar":"Guardar preferências"}</button></>}
     <button className="nl-line mt-4" onClick={reference}><span><strong>Referência diária</strong><small>{plan.reference?fmt(plan.reference.kcal)+" kcal · Atualizar":"Calcular uma estimativa opcional"}</small></span><ChevronRight size={17}/></button>
@@ -39,10 +40,10 @@ export function Week({recipes,plan,dates,day,goto,apply}:Props&{dates:string[];d
   const [next,setNext]=useState<Plan|null>(null);
   const date=(iso:string)=>new Date(iso+"T12:00Z").toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:"Europe/Lisbon"});
   return <>
-    <p className="nl-sub">{date(dates[0])} – {date(dates[6])} · Almoços e jantares</p>
+    <p className="nl-sub">{date(dates[0])} – {date(dates[6])} · {plan.prefs.meals?"Resumo da semana":"Almoços e jantares"}</p>
     {(next??plan).days.map((row,d)=>{
-      const lunch=recipes.find(r=>r.id===row[1])!,dinner=recipes.find(r=>r.id===row[3])!;
-      const body=<><b className={d===day?"nl-gold":""}>{shortDay(dates[d],d)}</b><Image width={54} height={48} unoptimized src={lunch.photo} alt=""/><span><strong>{lunch.name}</strong><small>{dinner.name}</small></span></>;
+      const [lunch,dinner]=[...new Set([1,3,...activeSlots(plan.prefs)])].filter(k=>row[k]).map(k=>recipes.find(r=>r.id===row[k])!);
+      const body=<><b className={d===day?"nl-gold":""}>{shortDay(dates[d],d)}</b><Image width={54} height={48} unoptimized src={lunch.photo} alt=""/><span><strong>{lunch.name}</strong><small>{dinner?.name}</small></span></>;
       return next?<div key={d} className="nl-line nl-week">{body}</div>:<button key={d} className="nl-line nl-week" onClick={()=>goto(d)}>{body}<ChevronRight size={16}/></button>;
     })}
     {next?<><p className="nl-highlight">Ao aceitar, substituis as refeições desta semana e atualizas a lista de compras.</p>
@@ -59,7 +60,7 @@ export function ReferenceForm({current,apply}:{current:Reference|null;apply:(ref
     const number=(k:string)=>Number(read(k).replace(",","."));
     setPreview(estimate({age:number("age"),height:number("height"),weight:number("weight"),sex:read("sex"),activity:read("activity"),goal:read("goal"),eligible:fd.has("eligible")}));
   }}>
-    <p>Estimativa opcional para adultos. As porções das receitas não mudam com a referência.</p>
+    <p>Estimativa opcional para adultos. No total do dia podes rever sugestões de porções antes de as aplicar.</p>
     <div className="grid grid-cols-3 gap-2">{[["age","Idade"],["height","Altura (cm)"],["weight","Peso (kg)"]].map(([key,title])=>
       <label key={key}>{title}<input type="text" inputMode={key==="age"?"numeric":"decimal"} required maxLength={6} name={key}/></label>)}</div>
     <label>Sexo para o cálculo<select name="sex" required defaultValue=""><option value="" disabled>Selecionar</option><option value="female">Feminino</option><option value="male">Masculino</option></select></label>

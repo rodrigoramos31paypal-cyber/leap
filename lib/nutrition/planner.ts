@@ -2,15 +2,16 @@ import {compatible} from "./foco/compatible.cjs";
 import type { MealSlot, Recipe, ShopItem } from "./catalog-types";
 
 export const slots: MealSlot[] = ["pequeno","almoco","lanche","jantar"];
-export const labels = ["Pequeno-almoço","Almoço","Lanche","Jantar"];
+export const labels = ["Pequeno-almoço","Almoço","Lanche da tarde","Jantar","Meio da manhã","Ceia"];
 export const avoid = ["Carne de vaca","Peixe","Frango","Ovos","Leite","Glúten","Amendoim","Abacate","Banana"];
 export const pantry = ["Banana","Ovos","Iogurte","Frango","Salmão","Batata-doce","Abacate","Queijo","Carne de vaca","Tomate","Granola","Pão"];
 export const WEEK = 7;
 export const nutritionKeys = ["kcal","protein","carbs","fat"] as const;
 export type Reference = Record<typeof nutritionKeys[number], number> & { goal: "ganhar"|"manter"|"perder" };
 export const extraFoods={"soja":"Soja","sesamo":"Sésamo","mostarda":"Mostarda","frutos-casca":"Frutos de casca rija","aipo":"Aipo","sulfitos":"Sulfitos"};
-export type Preferences = { vegetarian?:boolean;excludeTags?:string[];count: 3|4; omit: string[] };
+export type Preferences = { vegetarian?:boolean;excludeTags?:string[];count:number; style?:string; meals?:number[]; times?:Record<string,string>; omit: string[] };
 export type Plan = {
+  eaten?:Record<string,string>;
   portions?:Record<string,{id:string;factor:number}>;
   monday: string;
   prefs: Preferences;
@@ -22,7 +23,15 @@ export type Plan = {
   checks: string[][];
   seed: number;
 };
-export function activeSlots(count: number) { return count===3 ? [0,1,3] : [0,1,2,3]; }
+export const mealOrder=[0,4,1,2,3,5];
+export function activeSlots(value:number|Preferences){
+ const count=typeof value==="number"?value:value.count;
+ if(typeof value!=="number"&&value.meals)return mealOrder.filter(k=>value.meals!.includes(k));
+ return count===3?[0,1,3]:[0,1,2,3];
+}
+export function mealLabel(p:Preferences,k:number){
+ return labels[k]+(p.times?.[k]?" · "+p.times[k]:"");
+}
 export function toggle<T>(values:T[], item:T) {
   return values.includes(item) ? values.filter(v=>v!==item) : [...values,item];
 }
@@ -33,7 +42,7 @@ export function fits(r:Recipe,prefs:Preferences) {
   return !prefs.omit.some(k=>r.exclusions.includes(k));
 }
 export function canPlan(r:Recipe,slot:number,prefs:Preferences) {
-  return r.autoPlan && r.slots.includes(slots[slot]) && fits(r,prefs);
+  return r.autoPlan && r.slots.includes(slots[slot>=4&&slot<=5?2:slot]) && fits(r,prefs);
 }
 export function buildPlan(recipes:Recipe[], monday:string, old?:Plan, options?:{prefs?:Preferences; regenerate?:boolean; demo?:boolean}): Plan|null {
   const prefs=options?.prefs??old?.prefs??{count:4,omit:[]};
@@ -42,13 +51,17 @@ export function buildPlan(recipes:Recipe[], monday:string, old?:Plan, options?:{
   const first=new Date(monday+"T12:00Z").getTime();
   const offset=options?.demo?0:Math.floor(first/604800000)+seed*13;
   const days:string[][]=[];
-  const bySlot=slots.map((_,k)=>recipes.filter(r=>canPlan(r,k,prefs)));
-  const active=activeSlots(prefs.count);
+  const bySlot=labels.map((_,k)=>recipes.filter(r=>canPlan(r,k,prefs)));
+  const active=activeSlots(prefs);
+  if(!active.length||prefs.count!==active.length||options?.demo&&active.some(k=>k>=4))return null;
+  if(active.some(k=>!bySlot[k].length)||new Set(active.flatMap(k=>bySlot[k].map(r=>r.id))).size<active.length)return null;
+  if(active.filter(k=>[2,4,5].includes(k)).length>bySlot[2].length)return null;
   const uses=new Map<string,number>();
   for(let day=0;day<7;day++) {
-    const row=["","","",""];
+    const row:string[]=Array(active.some(k=>k>=4)?6:4).fill("");
     // Keep compatible selections first, including deliberate swaps.
-    if(keep)for(const k of active){
+    if(old?.monday===monday)for(const k of active){
+      if(!keep&&!old.eaten?.[day+"-"+k])continue;
       const id=old.days[day]?.[k];
       if(bySlot[k].some(r=>r.id===id)&&!row.includes(id))row[k]=id;
     }
@@ -61,6 +74,8 @@ export function buildPlan(recipes:Recipe[], monday:string, old?:Plan, options?:{
       const options=[...pool.slice(ix),...pool.slice(0,ix)]
         .filter(r=>!row.includes(r.id))
         .sort((a,b)=>(uses.get(a.id)??0)-(uses.get(b.id)??0));
+      if(prefs.style==="Preparação rápida")options.sort((a,b)=>Number((a.minutes??999)>20)-Number((b.minutes??999)>20));
+      if(prefs.style==="Cozinhar para vários dias")options.sort((a,b)=>Number(b.servings>=2)-Number(a.servings>=2));
       for(const r of options){
         row[k]=r.id;
         if(fill(i+1))return true;
@@ -74,11 +89,13 @@ export function buildPlan(recipes:Recipe[], monday:string, old?:Plan, options?:{
     for(const id of row)uses.set(id,(uses.get(id)??0)+1);
   }
   const plan:Plan={
-    ...(keep&&old?.portions?{portions:{...old.portions}}:{}),monday,prefs,days,seed,reference:old?.reference??null,
+    ...(old?.monday===monday&&old.eaten?{eaten:{...old.eaten}}:{}),
+    ...(old?.monday===monday&&old.portions?{portions:keep?{...old.portions}:Object.fromEntries(Object.entries(old.portions).filter(([key])=>old.eaten?.[key]))}:{}),monday,prefs,days,seed,reference:old?.reference??null,
     favorites:old?.favorites.filter(id=>recipes.some(r=>r.id===id))??[],
     checks:old?.monday===monday?old.checks:Array.from({length:8},()=>[]),
     carry:keep?{...old.carry}:{},
   };
+  if(old?.monday===monday&&Object.entries(old.eaten??{}).some(([key,id])=>days[Number(key[0])]?.[Number(key[2])]!==id))return null;
   return reconcile(recipes,plan);
 }
 export function portion(plan:Plan,day:number,slot:number){
@@ -87,12 +104,14 @@ export function portion(plan:Plan,day:number,slot:number){
 }
 export function resizeMeal(recipes:Recipe[],plan:Plan,day:number,slot:number,factor:number){
   const id=plan.days[day]?.[slot];
-  if(!id||![0.5,1,1.5,2].includes(factor)||plan.carry[day]?.from===slot||(slot===1&&plan.carry[day-1]))return plan;
+  if(plan.eaten?.[day+"-"+slot]||!id||![0.5,1,1.5,2].includes(factor)||plan.carry[day]?.from===slot||(slot===1&&plan.carry[day-1]))return plan;
   const portions={...plan.portions,[day+"-"+slot]:{id,factor}};
   return reconcile(recipes,{...plan,portions,carry:{...plan.carry}});
 }
 export function getMeals(recipes:Recipe[],plan:Plan,day:number) {
-  return activeSlots(plan.prefs.count).map(slot=>({
+  // Shared views deliberately receive only the count and selected recipe IDs.
+  const selected=plan.prefs.meals?activeSlots(plan.prefs):mealOrder.filter(k=>plan.days[day][k]);
+  return selected.map(slot=>({
     slot,factor:portion(plan,day,slot),recipe:recipes.find(r=>r.id===plan.days[day][slot])!,
     reused:slot===1&&!!plan.carry[day-1],
   }));
@@ -103,15 +122,17 @@ export function totals(menu:ReturnType<typeof getMeals>) {
   return sum;
 }
 export function alternatives(recipes:Recipe[],plan:Plan,day:number,slot:number) {
-  return recipes.filter(r=>canPlan(r,slot,plan.prefs)&&!plan.days[day].includes(r.id));
+  const current=recipes.find(r=>r.id===plan.days[day][slot]);
+  const distance=(r:Recipe)=>current?nutritionKeys.reduce((n,k)=>n+Math.abs(current[k]-r[k])/Math.max(1,current[k],r[k]),0):0;
+  return recipes.filter(r=>canPlan(r,slot,plan.prefs)&&!plan.days[day].includes(r.id)).sort((a,b)=>distance(a)-distance(b));
 }
 export function swap(recipes:Recipe[],plan:Plan,day:number,slot:number,id:string) {
-  if(!activeSlots(plan.prefs.count).includes(slot)||!alternatives(recipes,plan,day,slot).some(r=>r.id===id))return plan;
+  if(plan.eaten?.[day+"-"+slot]||!activeSlots(plan.prefs).includes(slot)||!alternatives(recipes,plan,day,slot).some(r=>r.id===id))return plan;
   const days=plan.days.map((row,d)=>d===day?row.map((v,k)=>k===slot?id:v):row);
   return reconcile(recipes,{...plan,days,carry:{...plan.carry}});
 }
 export function spare(recipes:Recipe[],plan:Plan,d:number) {
-  if(d>=6||plan.carry[d]||plan.carry[d+1]?.from===1)return;
+  if(plan.eaten?.[(d+1)+"-1"]||!activeSlots(plan.prefs).includes(1)||d>=6||plan.carry[d]||plan.carry[d+1]?.from===1)return;
   return getMeals(recipes,plan,d).find(({slot,recipe,reused})=>
     [1,3].includes(slot)&&portion(plan,d,slot)===1&&!reused&&recipe.servings>=2&&recipe.slots.includes("almoco")&&!plan.days[d+1].includes(recipe.id));
 }
@@ -189,6 +210,10 @@ function reconcile(recipes:Recipe[],plan:Plan) {
     const r=recipes.find(r=>r.id===id);
     if(!r||r.servings<2||![1,3].includes(c.from)||plan.days[d+1]?.[1]!==id||c.from===1&&plan.carry[d-1])delete plan.carry[key];
   }
+  if(plan.eaten)plan.eaten=Object.fromEntries(Object.entries(plan.eaten).filter(([key,id])=>{
+    const [day,slot]=key.split("-").map(Number);
+    return plan.days[day]?.[slot]===id;
+  }));
   if(plan.portions){
     plan.portions=Object.fromEntries(Object.entries(plan.portions).filter(([key,v])=>{
       const [d,k]=key.split("-").map(Number);
@@ -201,4 +226,38 @@ function reconcile(recipes:Recipe[],plan:Plan) {
     return checks.filter(k=>valid.has(k));
   });
   return plan;
+}
+
+export function suggestPortions(recipes:Recipe[],plan:Plan,d:number){
+ const ref=plan.reference,menu=getMeals(recipes,plan,d);
+ if(!ref||menu.length<3||!nutritionKeys.every(k=>Number.isFinite(ref[k])&&ref[k]>0))return null;
+ const sum=totals(menu);
+ const distance=(t:typeof sum)=>nutritionKeys.reduce((n,k)=>n+Math.abs(t[k]-ref[k])/ref[k],0);
+ let score=distance(sum);
+ let best=menu.map(m=>m.factor);
+ const current=[...best];
+ function visit(i:number){
+  if(i===menu.length){
+   const t=totals(menu.map((m,j)=>({...m,factor:current[j]})));
+   const s=distance(t);
+   if(s<score&&Math.abs(t.kcal-ref!.kcal)<Math.abs(sum.kcal-ref!.kcal)){
+    score=s;best=[...current];
+   }
+   return;
+  }
+  const m=menu[i];
+  const locked=m.reused||plan.carry[d]?.from===m.slot||plan.eaten?.[d+"-"+m.slot]||m.factor!==1;
+  for(const n of locked?[m.factor]:[1,0.5,1.5]){
+    current[i]=n;visit(i+1);
+  }
+ }
+ visit(0);
+ let next=plan;
+ const changes:string[]=[];
+ menu.forEach((m,i)=>{
+  if(best[i]===m.factor)return;
+  next=resizeMeal(recipes,next,d,m.slot,best[i]);
+  changes.push(labels[m.slot]+" · "+fmt(best[i])+(best[i]>1?" doses":" dose"));
+ });
+ return changes.length?{changes,plan:next,sum:totals(getMeals(recipes,next,d))}:null;
 }
