@@ -15,7 +15,7 @@ test("LEAP+ · componentes móveis com ações simuladas",async()=>{
  window.view=(v)=>root.render((v==="client"||v==="first")?<ClientDay key={v} activity={activity} workouts={workouts} access={{status:"active",expiresAt:null}} coach={v==="first"?{assignments:[],logs:[]}:coach} recipes={recipes} saved={{plan:buildPlan(recipes,days[0]),revision:null}}/>:<div className="coach"><Assign workouts={workouts} today={today} client="fixture" assignments={[]}/><Library key={v} food={v==="food"} lib={{recipes,workouts,revisions:{}}}/></div>);window.view("first");
  `},bundle:true,jsx:"automatic",write:false,define:{"process.env.NODE_ENV":'"production"'},plugins:[{name:"offline",setup(b){
  b.onResolve({filter:/^(next\/|server-only$|\.\/(coach-)?actions$)/},a=>({path:a.path,namespace:"mock"}));
- b.onLoad({filter:/.*/,namespace:"mock"},()=>({contents:'export default ()=>null;export const useRouter=()=>({refresh(){}});export const saveNutritionPlan=async()=>({revision:"mock"});export const saveCoach=async x=>{window.calls.push(x);return "revision"};export const publishItem=async x=>{window.calls.push(x);return ""}'}))
+ b.onLoad({filter:/.*/,namespace:"mock"},()=>({contents:'export default ()=>null;export const useRouter=()=>({refresh(){}});export const saveNutritionPlan=async()=>({revision:"mock"});export const renewalChoice=async()=>"saved";export const saveCoach=async x=>{window.calls.push(x);return "revision"};export const publishItem=async x=>{window.calls.push(x);return ""}'}))
  }}]})).outputFiles[0].text;
  const {chromium}=require(process.env.HOME+"/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
  const b=await chromium.launch({executablePath:process.env.LEAP_BROWSER});

@@ -10,12 +10,13 @@ import type {ClientWeekActivity} from "@/lib/nutrition/activity";
 import {ProfileSummary} from "./program-profile";
 import {Training} from "./training";
 import {saveCoach} from "./coach-actions";
-export function Guided({coach,activity,day,overview,workouts}:{coach:Coach;activity:ClientWeekActivity;day:number;overview:boolean;workouts:Routine[]}){
+export function Guided({coach,activity,day,overview,workouts,onDay}:{onDay:(day:number)=>void;coach:Coach;activity:ClientWeekActivity;day:number;overview:boolean;workouts:Routine[]}){
  const [library,show]=useState(false),[error,fail]=useState(false),[busy,wait]=useState(false);
  const [share,setShare]=useState(true);
  const [done,finish]=useState("");
  const [completed,setCompleted]=useState(false);
  const router=useRouter(),date=activity.days[day],today=date===activity.today;
+ const pts=activity.byDay.flat().filter(x=>x.kind==="pt").length;
  const plan=schedule(coach,activity,workouts),pick=plan[day],manual=coach.assignments.some(a=>a.slot===date&&a.payload.mode==="manual");
  const saved=coach.logs.find(l=>l.slot===date),log=saved?.payload;
  const partial=today&&log?.full===false&&saved?coach.assignments.find(a=>a.slot===date&&a.payload.workout?.id===log.id)?.payload.workout??workouts.find(w=>w.id===log.id):undefined;
@@ -35,11 +36,11 @@ export function Guided({coach,activity,day,overview,workouts}:{coach:Coach;activ
  return <>
  {!overview&&<><div className="nl-tabs mb-3">{["O meu plano","Biblioteca"].map((t,i)=><button key={t} aria-pressed={library===!!i} onClick={()=>show(!!i)}>{t}</button>)}</div>
  {!library&&coach.prefs&&<ProfileSummary prefs={coach.prefs.payload}/>}
- {!library&&<div className="nl-highlight mb-2">Esta semana · {activity.byDay.flat().filter(x=>x.kind==="pt").length} sessões PT · {coach.logs.filter(x=>x.payload.full).length} extras concluídos
+ {!library&&<div className="nl-highlight mb-2">Esta semana · {pts} {pts===1?"sessão":"sessões"} PT · {coach.logs.filter(x=>x.payload.full).length} extras concluídos
  {plan.map((a,i)=>{
  const logged=coach.logs.find(l=>l.slot===activity.days[i])?.payload;
  const label=logged?logged.title+(logged.full?" · Concluído":" · Parcial"):activity.byDay[i].some(x=>x.kind==="pt")?"Sessão com PT":a?a.workout.title+" · "+a.workout.minutes+" min":"";
- return label&&<p key={i} className="nl-sub">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][i]} {activity.days[i].slice(8)} · {label}</p>
+ return label&&<button type="button" className="nl-week-pick" key={i} aria-pressed={i===day} onClick={()=>onDay(i)}><span>{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][i]} {activity.days[i].slice(8)} · {label}{a&&coach.prefs?.payload.place==="both"&&!logged?" · "+places[a.workout.place]:""}</span><span aria-hidden="true">›</span></button>
  })}</div>}</>}
  {(done||log)&&<p className="nl-highlight">{done||log?.title+" · "+(log?.full?"Concluído":"Parcial")}</p>}
  {partial&&saved&&!library&&!completed&&<>
@@ -52,6 +53,6 @@ export function Guided({coach,activity,day,overview,workouts}:{coach:Coach;activ
  if(ok){setCompleted(true);finish(partial.title+" · Concluído");router.refresh()}
  }}>Já terminei este treino</button>
  {error&&<p role="alert">Não foi possível confirmar. Atualiza o plano.</p>}</>}
- {coach.prefs?.payload.program&&!coach.prefs.payload.program.track&&!manual?<p className="nl-sub">A aguardar orientação do João.</p>:library?<Training workouts={workouts} featuredId="" overview={false} suggest={false} trial={false} today={today} record={record}/>:!done&&!log&&pick?<><p className="nl-sub">{manual?"Definido pelo João":"Sugestão automática"} · {pick.workout.program?places[coach.prefs!.payload.place]:requirements(pick.workout)}</p>{pick.note&&<p className="my-2">{pick.note}</p>}<Training workouts={[pick.workout]} featuredId={pick.workout.id} overview suggest trial={false} today={today} record={record}/></>:!overview&&!done&&!log&&<p className="nl-sub">{activity.unavailable?"Agenda indisponível.":pt?"Dia de PT. Sem sugestão extra.":!plan.some(Boolean)&&coach.prefs&&!coach.logs.length?"Sem dias ou treinos compatíveis esta semana. Revê o tempo, material e preferências ou consulta a biblioteca.":"Sem treino planeado. Podes escolher na biblioteca."}</p>}
+ {coach.prefs?.payload.program&&!coach.prefs.payload.program.track&&!manual?<p className="nl-sub">A aguardar orientação do João.</p>:library?<Training workouts={workouts} featuredId="" overview={false} suggest={false} trial={false} today={today} record={record}/>:!done&&!log&&pick?<><p className="nl-sub">{manual?"Definido pelo João":"Sugestão automática"} · {pick.workout.program?places[pick.workout.place]:requirements(pick.workout)}</p>{pick.note&&<p className="my-2">{pick.note}</p>}<Training workouts={[pick.workout]} featuredId={pick.workout.id} overview suggest trial={false} today={today} record={record}/></>:!overview&&!done&&!log&&<p className="nl-sub">{activity.unavailable?"Agenda indisponível.":pt?"Hoje tens PT. Seleciona outro dia para veres o treino.":!plan.some(Boolean)&&coach.prefs&&!coach.logs.length?"Sem dias ou treinos compatíveis esta semana. Revê o tempo, material e preferências ou consulta a biblioteca.":"Sem treino planeado. Podes escolher na biblioteca."}</p>}
  </>
 }

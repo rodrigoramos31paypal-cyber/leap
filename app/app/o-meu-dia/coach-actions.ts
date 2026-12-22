@@ -8,6 +8,7 @@ import {personalize} from "@/lib/nutrition/program";
 const program=z.object({
  track:z.enum(["inicio","casa","geral","gluteos"]).nullable(),level:z.enum(["base","intermedio","avancado"]),
  paused:z.boolean(),older:z.boolean(),focus:z.enum(["corpo","gluteos"]),goal:z.enum(["manter","perder","ganhar"]),
+ homeGear:z.array(z.enum(["dumbbells","barbell","cable","flat_bench","incline_bench","leg_press","leg_extension","leg_curl","band","mat","kettlebell"])).max(12).optional(),
  gear:z.array(z.enum(["dumbbells","barbell","cable","flat_bench","incline_bench","leg_press","leg_extension","leg_curl","band","mat","kettlebell"])).max(12),start:z.string().optional()
 });
 const setEntry=z.object({kg:z.number().min(0).max(1000).optional(),reps:z.number().int().positive().max(999).optional(),seconds:z.number().int().positive().max(7200).optional(),rir:z.number().int().min(0).max(10).optional()});
@@ -22,7 +23,7 @@ export async function saveCoach(input:unknown){
  if(prefs.program){
   const old=(await coaching(id)).prefs?.payload.program;
   prefs.program.start=old?.track===prefs.program.track&&old?.start?old.start:lisbonToday();
-  if(prefs.program.track==="casa"&&prefs.place!=="home"||["geral","gluteos"].includes(prefs.program.track??"")&&prefs.place!=="gym")return null;
+  if(prefs.program.track==="casa"&&prefs.place!=="home"||["geral","gluteos"].includes(prefs.program.track??"")&&prefs.place==="home")return null;
  }
  return await store(id,"prefs","settings",{...prefs,feedback:prefs.history&&prefs.feedback},revision);
  }

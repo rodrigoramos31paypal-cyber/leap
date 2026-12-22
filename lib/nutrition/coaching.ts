@@ -8,7 +8,7 @@ export type Row<T>={slot:string;payload:T;revision:string};
 export type Assignment={workout:Routine;note:string;mode?:"manual"|"auto"|"free"};
 export type Log={performance?:Result[];shareSets?:boolean;share?:boolean;shareNote?:boolean;id:string;title:string;full:boolean;effort:string;note:string};
 export type Coach={age?:number;draftKey?:string;previous?:Row<Log>[];prefs?:Row<Prefs>;assignments:Row<Assignment>[];logs:Row<Log>[];highlight?:string};
-export const places:Record<string,string>={home:"Em casa",gym:"No ginásio",both:"Casa ou ginásio"};
+export const places:Record<string,string>={home:"Em casa",gym:"No ginásio",both:"Casa e ginásio"};
 export function requirements(w:Routine){
  return w.equipment??(w.id==="common:functional"?"Halteres":w.id.startsWith("casa:")||w.id==="inicio:A"?"Material doméstico":w.place==="gym"?"Ginásio":"Sem material");
 }
@@ -33,7 +33,10 @@ export function schedule(c:Coach,week:ClientWeekActivity,workouts:Routine[]){
 
  if(p&&!week.unavailable&&pool.length)week.days.forEach((d,i)=>{
  if(c.assignments.some(a=>a.slot===d&&a.payload.mode==="free")||d<week.today||busy.size>=p.count||busy.has(d)||week.byDay[i].length||busy.has(week.days[i-1])||busy.has(week.days[i+1]))return;
- const workout=choices.filter(w=>!p.program||(recent.get(w.id)??"")<week.days[0]).sort((a,b)=>(recent.get(a.id)??"").localeCompare(recent.get(b.id)??""))[0];
+ const available=choices.filter(w=>!p.program||(recent.get(w.id)??"")<week.days[0]).sort((a,b)=>(recent.get(a.id)??"").localeCompare(recent.get(b.id)??""));
+ const lastWorkout=choices.filter(w=>recent.has(w.id)).sort((a,b)=>recent.get(b.id)!.localeCompare(recent.get(a.id)!))[0];
+ const alternate=p.place==="both"?available.filter(w=>w.place===(lastWorkout?.place==="home"?"gym":"home")):[];
+ const workout=alternate.find(w=>w.title!==lastWorkout?.title)??alternate[0]??available[0];
  if(!workout)return;
  result[i]={workout,note:p.program||matches.length?"":"Alternativa disponível com o teu material e tempo. Não há correspondência exata para o objetivo."};
  recent.set(workout.id,d);busy.add(d);

@@ -7,7 +7,7 @@ export type Profile={
  track:"casa"|"geral"|"gluteos"|"inicio"|null;
  level:"base"|"intermedio"|"avancado";
  paused:boolean;older:boolean;focus:"gluteos"|"corpo";
- goal:"perder"|"ganhar"|"manter";gear:string[];start:string;
+ goal:"perder"|"ganhar"|"manter";gear:string[];homeGear?:string[];start:string;
 };
 export type SetEntry={kg?:number;reps?:number;seconds?:number;rir?:number};
 export type Result={key:string;name:string;sets:SetEntry[];target?:{sets:number;maxReps:number;minRir:number}|null};
@@ -20,6 +20,11 @@ export function personalize(base:Routine[],coach:Coach,date:string):Routine[]{
  const prefs=coach.prefs?.payload,p=prefs?.program;
  if(!p||!prefs)return base;
  if(!p.track)return [];
+ if(prefs.place==="both"){
+  const variant=(place:"home"|"gym")=>personalize(base,{...coach,prefs:{...coach.prefs!,payload:{...prefs,place,program:{...p,
+    track:place==="home"&&p.track!=="inicio"?"casa":p.track,gear:place==="home"?p.homeGear??[]:p.gear}}}},date);
+  return [...variant("home").filter(w=>w.program),...variant("gym")];
+ }
  const week=phase(p.start,date),day=week*7;
  const place=prefs.place==="home"?"casa":"ginasio";
  const profile={place,derived:{level:p.level},older:p.older,goal:p.goal,trainingExperience:p.paused?"parado":"",trainingFocus:p.focus,trainingEquipment:{[place]:p.gear}};
@@ -29,6 +34,7 @@ export function personalize(base:Routine[],coach:Coach,date:string):Routine[]{
   const [track,kind]=item.id.split(":");
   if(!(item.id in program)||item.custom){output.push(item);continue}
   if(track!==p.track)continue;
+  const id=track==="inicio"?item.id+":"+place:item.id;
   const moves:Exercise[]=exercises(program,profile,track,kind,day,{},alternatives);
   if(!moves.length||moves.some(m=>m.equipmentNote.startsWith("Este exercício usa ")))continue;
   // Reserve the warm-up and spread the available time across the main movements
@@ -62,10 +68,10 @@ export function personalize(base:Routine[],coach:Coach,date:string):Routine[]{
    for(const x of mobility)finish.push({...x,note:"Mobilidade opcional · "+(x.note??"")});
    minutes+=finish.length;
   }
-  output.push({...item,minutes,program:true,title:titles[item.id as keyof typeof titles],place:prefs.place,
+  output.push({...item,id:p.homeGear&&track==="inicio"?id:item.id,minutes,program:true,title:titles[item.id as keyof typeof titles],place:prefs.place,
    exercises:[...moves.map(m=>{
     const key=m.slot+"|"+m.key;
-    const prev=history.find(l=>l.payload.id===item.id)?.payload.performance?.find(e=>e.key===key);
+    const prev=history.find(l=>l.payload.id===(p.homeGear&&track==="inicio"?id:item.id))?.payload.performance?.find(e=>e.key===key);
     const hint=prev?progressHint({1:prev},2,m):"";
     const dose:Dose={key,sets:String(m.sets),rir:m.rir,timed:/\d\s*s\b/.test(m.reps),target:progressTarget(m),hint,last:prev?.sets};
     return {name:m.name,motion:m.name,note:m.equipmentNote,reps:m.sets+" × "+m.reps+" · RIR "+m.rir,dose}

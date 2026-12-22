@@ -156,7 +156,7 @@ function Workspace({draftKey,settings,setSettings,coach,area,changeArea,workouts
       {paid&&coach&&<Settings coach={coach} step={settings} go={setSettings} plan={plan} recipes={recipes} apply={save} status={status} retry={retry} navigate={changeArea}/>}
       {paid&&coach&&!coach.prefs&&!settings&&<button className="nl-primary mb-3" onClick={()=>setSettings(1)}>Retomar questionário LEAP+ →</button>}
       {paid&&star&&area==="Alimentação"&&<button className="nl-line" onClick={()=>openRecipe(star)}><Photo recipe={star}/><span><small>Receita da semana</small><strong>{star.name}</strong></span><ChevronRight size={16}/></button>}
-      {paid&&coach&&area!=="Alimentação"&&<Guided key={area+day} {...{coach,activity,day,workouts}} overview={area==="Hoje"}/>}
+      {paid&&coach&&area!=="Alimentação"&&<Guided onDay={setDay} key={area+day} {...{coach,activity,day,workouts}} overview={area==="Hoje"}/>}
       {!coach&&area!=="Alimentação"&&<Training key={area+day} workouts={workouts} trial={trial} today={activity.days[day]===activity.today} overview={area==="Hoje"}
         featuredId={trial?"casa:C":activity.byDay[day-1]?.length?"common:recovery":["casa:C","common:core","casa:A","casa:B","casa:C","common:functional","common:recovery"][day]}
         suggest={trial||(!activity.unavailable&&activity.days[day]>=activity.today&&!activity.byDay[day].length)}/>}

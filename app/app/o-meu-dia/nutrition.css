@@ -189,3 +189,8 @@
 .nl-meals article .meal-size span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--n-gold);font-weight:500;font-size:inherit}
 .nl-meals article .meal-size select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .nl-meals article .meal-size:focus-within{outline:2px solid var(--n-gold);outline-offset:-3px;border-radius:10px}
+
+.nl-week-pick{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;text-align:left;border-top:1px solid var(--n-rim);font-size:14px;color:var(--n-gold);gap:6px}
+.nl-week-pick[aria-pressed=true]{font-weight:700}
+.nl-highlight:has(.nl-week-pick){font-size:14px}
+.nl-week-pick:first-of-type{margin-top:8px}

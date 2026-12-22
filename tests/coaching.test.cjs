@@ -188,3 +188,28 @@ test("288 cenários · séries distribuídas, equipamento, tempo e sugestões em
  }
  assert.equal(cases,288);
 });
+test("Mixed training respects separate equipment, PT dates and suspended plans",async()=>{
+ const {personalize}=load("lib/nutrition/program.ts");
+ const program={track:"geral",level:"avancado",goal:"manter",focus:"corpo",start:today,paused:false,older:false,homeGear:["dumbbells"],gear:require("../lib/nutrition/foco/engine.cjs").equipmentOptions.ginasio.map(x=>x[0])};
+ const prefs={...initial,place:"both",program,timedPlan:true,minutes:30};
+ const state={...c,prefs:{payload:prefs}};
+ const actual={...week,byDay:days.map((_,i)=>i===1?[{kind:"pt"}]:[])};
+ let stored;
+ const {saveCoach}=load("app/app/o-meu-dia/coach-actions.ts",{
+ "@/lib/nutrition/access":{getNutritionAccess:async()=>({status:"active"})},
+ "@/lib/nutrition/saved-plan":{planOwner:async()=>"self"},
+ "@/lib/my-day-model":{lisbonToday:()=>today},
+ "@/lib/nutrition/coach-store":{coaching:async()=>c,store:async(...a)=>{stored=a[3];return "ok"}}
+ });
+ assert.equal(await saveCoach({prefs}),"ok");
+ assert.deepEqual(stored.program,program);
+ for(const track of ["geral","inicio","gluteos"]){
+ program.track=track;
+ const pool=personalize(workouts,state,today);
+ assert.equal(new Set(pool.map(w=>w.id)).size,pool.length);
+ const s=schedule(state,actual,pool);
+ assert.deepEqual(s.flatMap((a,i)=>a?[[i,a.workout.place]]:[]),[[2,"home"],[4,"gym"]]);
+ }
+ program.track=null;
+ assert.deepEqual(personalize(workouts,state,today),[]);
+});
