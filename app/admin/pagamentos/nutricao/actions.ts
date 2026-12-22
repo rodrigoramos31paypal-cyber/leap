@@ -40,21 +40,23 @@ export async function decideNutritionOrder(form: FormData) {
 
 export async function manageLeapSale(form: FormData) {
   const owner = await requireOwner();
-  const parsed = z.object({target:z.string().uuid(),action:z.enum(["cash","archive","restore"])}).safeParse({
+  const parsed = z.object({target:z.string().uuid(),action:z.enum(["cash","archive","restore","gift_pending","gift_client"])}).safeParse({
     target:form.get("target"),action:form.get("action")
   });
   if (!parsed.success) return;
   const {target,action}=parsed.data;
   if (action==="cash" && form.get("received")!=="yes") return;
+  const gift=action==="gift_pending" || action==="gift_client";
+  if(gift && form.get("free")!=="yes") return;
   const {data,error}=await (createAdminClient() as any).rpc("leap_owner_action",{
     p_actor:owner.id,p_target:target,p_action:action
   });
   if(error || !data) {
-    await setFlash(error?"Verifica o estado da venda antes de repetir.":action==="cash"?"Já existe um pedido pendente ou acesso ativo. Consulta Pagamentos.":"Verifica o estado da venda.","error");
+    await setFlash(error?"Verifica o estado da venda antes de repetir.":gift?"Oferta indisponível. Confirma o acesso e os pedidos pendentes em Pagamentos.":action==="cash"?"Já existe um pedido pendente ou acesso ativo. Consulta Pagamentos.":"Verifica o estado da venda.","error");
     return;
   }
   await logAudit("leap_sale_"+action,{targetTable:"nutrition_orders",targetId:data});
-  await setFlash({cash:"Pagamento em dinheiro registado. LEAP+ ativo por 12 meses.",archive:"Venda arquivada.",restore:"Venda restaurada."}[action]);
-  if(action==="cash") revalidatePath("/admin/clientes/"+target);
+  await setFlash(gift ? "LEAP+ oferecido por 12 meses · 0 €" : {cash:"Pagamento em dinheiro registado. LEAP+ ativo por 12 meses.",archive:"Venda arquivada.",restore:"Venda restaurada."}[action]);
+  if(action==="cash" || action==="gift_client") revalidatePath("/admin/clientes/"+target);
   for(const path of ["/admin/pagamentos","/admin/pagamentos/nutricao","/admin/dashboard","/app/o-meu-dia","/app/o-meu-dia/compra"]) revalidatePath(path);
 }

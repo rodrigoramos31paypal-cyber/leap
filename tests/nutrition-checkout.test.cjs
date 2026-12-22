@@ -167,3 +167,9 @@ test("Pagamentos · separador inicial do owner identifica a referência pendente
   assert.match(html,/Rejeitar/);
   assert.doesNotMatch(html,/Cancelar acesso/);
 });
+
+test("Oferta LEAP+ só dá acesso com estado ativo e preço zero",async()=>{
+  for(const [row,status] of [[{...confirmed,amount_cents:0},"active"],[confirmed,"unavailable"],[{...pending,amount_cents:0},"unavailable"]]){
+    assert.equal((await access({...row,payment_method:"complimentary"}).getNutritionAccess()).status,status);
+  }
+});

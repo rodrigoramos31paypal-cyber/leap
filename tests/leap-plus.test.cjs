@@ -20,6 +20,7 @@ test("LEAP+ · exercícios com demonstrações locais e prescrições",()=>{
 for(const status of ["active","none","pending","unavailable"])test("LEAP+ · catálogo entregue pelo servidor · "+status,async()=>{
  const code=ts.transpileModule(read("app/app/o-meu-dia/page.tsx"),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  const mocks={
+   "@/lib/nutrition/coach-store":{catalog:async()=>({recipes:[],workouts}),coaching:async()=>({})},
    "./client-day":{ClientDay:()=>null},"./nutrition.css":{},"@/lib/nutrition/leap-workouts.json":workouts,
    "@/lib/nutrition/access":{getNutritionAccess:async()=>({status})},
    "@/lib/nutrition/activity":{loadClientWeekActivity:async()=>({})},
@@ -29,7 +30,7 @@ for(const status of ["active","none","pending","unavailable"])test("LEAP+ · cat
    "@/lib/my-day-model":{lisbonToday:()=>"2026-12-18",weekDays:()=>["2026-12-14"]}
  };
  const mod={};new Function("exports","require",code)(mod,id=>mocks[id]??require(id));
- const view=await mod.default();
+ const view=await mod.default({});
  assert.deepEqual(view.props.workouts.map(w=>w.id),status==="active"?workouts.map(w=>w.id):["casa:C"]);
  if(status!=="active")assert.ok(!JSON.stringify(view.props).includes("Supino com halteres"));
 });

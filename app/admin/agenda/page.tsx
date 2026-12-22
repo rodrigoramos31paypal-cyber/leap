@@ -242,6 +242,7 @@ async function CalendarView({
     recurringBlocksRes,
     blockSkipsRes,
     availRes,
+    holds,
   ] = await Promise.all([
     myTrainerId
       ? (supabase as any)
@@ -291,6 +292,7 @@ async function CalendarView({
           .in("trainer_id", scope)
           .eq("active", true)
       : Promise.resolve({ data: [] }),
+    outstanding(),
   ]);
 
   // Preferência do viewer: mostrar canceladas? Default false → esconde-as
@@ -299,7 +301,6 @@ async function CalendarView({
   let bookings = (bookingsRes.data ?? []) as any[];
   if (!showCancelled) bookings = bookings.filter((b: any) => b.status !== "cancelled");
   const blocks = blocksRes.data;
-  const holds=await outstanding();
   const reserved = [...(reservedRes.data??[]),...holds.filter((r:any)=>trainerIds.includes(r.trainer_id)&&Date.parse(r.proposed)>=+rangeStart&&Date.parse(r.proposed)<+rangeEnd).map((r:any)=>({series_id:r.id,starts_at:r.proposed,ends_at:r.proposed_end,client_name:"A confirmar",hold:true}))];
   const recurringBlocks = recurringBlocksRes.data;
   const blockSkips = blockSkipsRes.data;

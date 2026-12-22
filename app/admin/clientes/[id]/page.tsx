@@ -1,3 +1,4 @@
+import { GiftAccess } from "@/app/admin/pagamentos/nutricao/order-card";
 import { manageLeapSale } from "@/app/admin/pagamentos/nutricao/actions";
 import { WeighInPanel } from "@/components/weigh-in-panel";
 import { loadWeighIns } from "@/lib/weigh-ins";
@@ -278,7 +279,8 @@ export default async function ClientDetail(props: {
       {tab === "resumo" && (
         <>
           {viewer?.role==="owner" && !isDeleted && <details className="card p-4">
-            <summary className="font-semibold">LEAP+ · Receber em dinheiro</summary>
+            <summary className="font-semibold">LEAP+ · Dinheiro ou oferta</summary>
+            <Link className="btn-outline" href={"/admin/leap-mais?id="+profileId}>Gerir LEAP+</Link><GiftAccess target={profileId}/>
             <form action={manageLeapSale} className="mt-3 space-y-3">
               <input type="hidden" name="target" value={profileId}/>
               <label className="block text-sm"><input type="checkbox" required name="received" value="yes"/> Recebi 24,90 € em dinheiro deste cliente.</label>

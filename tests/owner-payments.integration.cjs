@@ -16,7 +16,7 @@ test("Pagamentos unificados · controlo de acesso, pesquisa, notificações e re
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema auth,public to anon,authenticated,service_role;
-    create type payment_method as enum('manual_mbway','manual_revolut','manual_cash');
+    create type payment_method as enum('manual_mbway','manual_revolut','manual_cash','complimentary');
     create table profiles(id uuid primary key, role text, approval_status text default 'approved',
       access_blocked boolean default false, banned boolean default false);
     create table notifications(user_id uuid, type text, title text, body text, link text);
@@ -104,7 +104,34 @@ test("Pagamentos unificados · controlo de acesso, pesquisa, notificações e re
   assert.equal(await act(cash,"restore"),cash);
   assert.equal((await list("confirmados")).total,2);
   await db.exec("reset role");
+  const giftFile="20261222081000_leap_complimentary.sql";
+  await migrate(giftFile);
+  const a=randomUUID(),b=randomUUID();
+  await query("insert into profiles(id,role) values($1,'client'),($2,'client')",[a,b]);
+  await db.exec("set role service_role");
+  await assert.rejects(act(a,"gift_client",buyer),/recusado/);
+  const free=await act(a,"gift_client");
+  assert.ok(free);
+  assert.equal(await act(a,"gift_client"),null);
+  assert.equal(await act(manual,"gift_client"),null);
+  assert.equal(await act(cash,"gift_pending"),null);
+  const order=await val("select start_nutrition_order($1,'manual_mbway') v",[b]);
+  assert.equal(await act(b,"gift_client"),null);
+  assert.equal(await act(order,"gift_pending"),order);
+  assert.equal(await act(order,"gift_pending"),null);
+  assert.equal((await kpi()).revenue,4980);
+  assert.equal((await kpi()).manual,0);
+  assert.equal(await val("select count(*)::int v from nutrition_orders where payment_method='complimentary' and amount_cents=0 and status='confirmed' and expires_at>now()+interval '364 days'"),2);
+  const cancel=id=>val("select decide_nutrition_order($1,$2,'cancel') v",[id,owner]);
+  assert.equal(await cancel(free),true);
+  assert.equal(await cancel(free),false);
+  assert.equal(await val("select count(*)::int v from notifications where user_id=$1 and body like 'O teu acesso gratuito%' ",[a]),1);
+  assert.equal((await kpi()).revenue,4980);
+  assert.equal(await cancel(cash),true);
+  assert.equal((await kpi()).revenue,4980);
+  await db.exec("reset role");
+  await db.exec(fs.readFileSync("supabase/rollback/"+giftFile,"utf8"));
   await db.exec(fs.readFileSync("supabase/rollback/20261222080000_leap_cash.sql","utf8"));
   await db.exec(fs.readFileSync("supabase/rollback/"+file,"utf8"));
-  assert.equal(await val("select count(*)::int v from nutrition_orders"),3);
+  assert.equal(await val("select count(*)::int v from nutrition_orders"),5);
 });

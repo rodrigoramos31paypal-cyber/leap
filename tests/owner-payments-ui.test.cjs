@@ -21,7 +21,7 @@ async function render(search={},record=row,deny=false){
 }
 test("Owner · lista, detalhe direto e decisões manuais",async()=>{
  const html=await render();
- for(const label of ["Pendentes","Packs","Ofertas","LEAP+","Teste","Confirmar e ativar","Rejeitar","Relatório da Stripe"])assert.ok(html.includes(label),label);
+ for(const label of ["Pendentes","Packs","Ofertas","LEAP+","Teste","Confirmar e ativar","Oferecer acesso · 0 €","Ativar gratuitamente","Rejeitar","Relatório da Stripe"])assert.ok(html.includes(label),label);
  assert.match(await render({pedido:id}),/Pedido LEAP/);
  await assert.rejects(render({},row,true),/denied/);
  assert.match(await render({},null),/Não foi possível/);
@@ -30,4 +30,10 @@ test("Owner · lista, detalhe direto e decisões manuais",async()=>{
 test("Pedido Stripe não pode ser validado manualmente",async()=>{
  const html=await render({pedido:id},{...row,payment_method:null});
  assert.match(html,/automática/);assert.doesNotMatch(html,/Confirmar e ativar|Rejeitar/);
+});
+
+test("Oferta gratuita distingue cancelamento de reembolso",async()=>{
+ const html=await render({}, {...row,status:"confirmed",expires_at:"2099-01-01T00:00:00Z",amount_cents:0,payment_method:"complimentary"});
+ assert.match(html,/Acesso oferecido/);
+ assert.doesNotMatch(html,/reembolso|Pagamento confirmado|MB WAY/i);
 });

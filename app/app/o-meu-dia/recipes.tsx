@@ -24,7 +24,7 @@ export function RecipeDetail({recipe:r,plan,save,trial}:{recipe:Recipe;plan:Plan
     <Image width={540} height={290} unoptimized src={r.photo} alt=""/>
     {r.illustrative&&<small>Imagem ilustrativa</small>}
     <h3>{r.name}</h3>
-    <p className="nl-sub">{r.minutes?r.minutes+" min · ":""}Vol. {r.volume} · pág. {r.page} · {r.servings===1?r.portion||"1 dose":r.servings+" doses"}{r.servings>1&&r.portion&&r.portion!=="1 dose"?" · "+r.portion+" por dose":""}</p>
+    <p className="nl-sub">{r.minutes?r.minutes+" min · ":""}{r.volume?"Vol. "+r.volume+" · pág. "+r.page:"LEAP+"} · {r.servings===1?r.portion||"1 dose":r.servings+" doses"}{r.servings>1&&r.portion&&r.portion!=="1 dose"?" · "+r.portion+" por dose":""}</p>
     {(video||!trial)&&<div className="nl-actions">{video&&<a href={video} target="_blank" rel="noopener noreferrer" className="nl-secondary"><Play size={15}/>Ver vídeo <ArrowUpRight size={14}/></a>}
       {!trial&&<Favorite recipe={r} plan={plan} save={save} label/>}</div>}
     <p className="nl-highlight">Por dose · ≈ {fmt(r.kcal)} kcal · {fmt(r.protein)} g de proteína<br/>{fmt(r.carbs)} g de hidratos · {fmt(r.fat)} g de gordura</p>

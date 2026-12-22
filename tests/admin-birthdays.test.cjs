@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const {PGlite}=require('/tmp/leap-my-day-tools/node_modules/@electric-sql/pglite');
+const {PGlite}=require(process.env.PGLITE_PATH||'/tmp/leap-my-day-tools/node_modules/@electric-sql/pglite');
 const sql=fs.readFileSync('supabase/migrations/20261210231729_admin_birthday_alerts.sql','utf8');
 test('private birthday reminders: Lisbon 09h, deduplication, recipients, privacy and leap day',async()=>{
  const db=new PGlite();try{

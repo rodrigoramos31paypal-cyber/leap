@@ -27,7 +27,7 @@ function Demo({name}:{name:string}){
  {fail?<small>Demonstração indisponível.</small>:<button className="w-full nl-gold" onClick={()=>setPlaying(!playing)}>
  <span ref={ref} className="block h-40 rounded-xl bg-[#13241f]"/>{playing?"Pausar":"Reproduzir"} demonstração</button>}</>;
 }
-export function Training({workouts,overview,suggest,trial,today,featuredId}:{featuredId:string;workouts:Workout[];overview:boolean;suggest:boolean;trial:boolean;today:boolean}){
+export function Training({record,workouts,overview,suggest,trial,today,featuredId}:{record?:(w:Workout)=>React.ReactNode;featuredId:string;workouts:Workout[];overview:boolean;suggest:boolean;trial:boolean;today:boolean}){
  const [gym,setGym]=useState(false);
  const [selected,select]=useState<Workout|null>(null);
  const [step,setStep]=useState(0);
@@ -40,7 +40,7 @@ export function Training({workouts,overview,suggest,trial,today,featuredId}:{fea
  {overview&&featured?<div className="lp-training">
    <Image src="/images/nutricao/treino.webp" alt="" width={340} height={240} unoptimized/>
    <div><p>{trial?"Treino grátis":"Treino sugerido"}</p><strong>{featured.title}</strong>
-   <p>≈ {featured.minutes} min · Em casa</p>
+   <p>≈ {featured.minutes} min · {featured.place==="gym"?"Ginásio":featured.place==="both"?"Casa ou ginásio":"Em casa"}</p>
    <button className="nl-primary" onClick={()=>open(featured)}><Play size={14} fill="currentColor"/>Começar treino</button></div>
  </div>:<>
  {!trial&&<div className="nl-actions my-3"><button className="nl-chip" aria-pressed={!gym} onClick={()=>setGym(false)}>Em casa</button><button className="nl-chip" aria-pressed={gym} onClick={()=>setGym(true)}>No ginásio</button>
@@ -55,7 +55,7 @@ export function Training({workouts,overview,suggest,trial,today,featuredId}:{fea
  {current.note&&<p>{current.note}</p>}
  <Demo name={current.motion} key={current.motion}/>
  {!selected.id.includes("recovery")&&<p className="nl-sub">Descanso sugerido entre séries · {step===0?90:60} s</p>}</>:<p>Chegaste ao fim da sequência. O treino não foi registado automaticamente.</p>}
- <div className="nl-actions mt-3">{step>0&&<button className="nl-chip" onClick={()=>setStep(step-1)}>Anterior</button>}
+ {record&&!current&&record(selected)}<div className="nl-actions mt-3">{step>0&&<button className="nl-chip" onClick={()=>setStep(step-1)}>Anterior</button>}
  {current?<button className="nl-primary" onClick={()=>setStep(step+1)}>{step+1===selected.exercises.length?"Terminar treino":"Seguinte"}</button>:
  today&&!trial?<Link href="/app/dashboard#atividade-extra" className="nl-primary">Registar em «Treinei hoje»</Link>:<button className="nl-primary" onClick={()=>select(null)}>Voltar</button>}</div>
  </div></RecordSubmissionModal>}

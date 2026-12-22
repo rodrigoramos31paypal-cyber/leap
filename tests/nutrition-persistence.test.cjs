@@ -54,7 +54,7 @@ function client() {
   }};
   const layer=load("nutrition/saved-plan", {
     zod:require("zod"), "@/lib/supabase/server":{createClient:async()=>db,getCurrentProfile:async()=>state.user},
-    "@/lib/my-day-model":dates, "./catalog":catalog, "./planner":planner,
+    "@/lib/my-day-model":dates, "./coach-store":{catalog:async()=>({recipes})},"./catalog":catalog, "./planner":planner,
     "./access":{getNutritionAccess:async()=>({status:state.status})}
   });
   return {...layer,state};

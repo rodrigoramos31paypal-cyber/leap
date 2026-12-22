@@ -9,10 +9,13 @@ const order = z.object({
   reference: z.string().regex(/^NL-[A-F0-9]{12}$/),
   // The shared enum only represents manual transfers. The database enforces
   // that a null method on a nutrition order belongs to Stripe.
-  payment_method: z.enum(["manual_mbway", "manual_revolut", "manual_cash"]).nullable().transform(value => value ?? "stripe"),
-  amount_cents: z.literal(NUTRITION_PRICE_CENTS),
+  payment_method: z.enum(["manual_mbway", "manual_revolut", "manual_cash", "complimentary"]).nullable().transform(value => value ?? "stripe"),
+  amount_cents: z.union([z.literal(NUTRITION_PRICE_CENTS), z.literal(0)]),
   expires_at: z.string().datetime({ offset: true }).nullable(),
-}).refine(row => (row.status === "active") === Boolean(row.expires_at));
+}).refine(row => row.payment_method === "complimentary"
+  ? row.status === "active" && row.amount_cents === 0
+  : row.amount_cents === NUTRITION_PRICE_CENTS
+).refine(row => (row.status === "active") === Boolean(row.expires_at));
 
 export type NutritionAccess = {
   status: "active" | "pending" | "none" | "unavailable";

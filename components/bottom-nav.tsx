@@ -98,7 +98,7 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
   }, [moreOpen, viewMenuOpen]);
 
   const moreActive =
-    variant === "admin" && adminOverflow.some((it) => path?.startsWith(it.href));
+    variant === "admin" && (adminOverflow.some((it) => path?.startsWith(it.href)) || (personal && path?.startsWith("/admin/leap-mais")));
 
   return (
     <>
@@ -130,7 +130,7 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
               </button>
             </div>
             <ul className="grid grid-cols-3 gap-1">
-              {adminOverflow.map((it) => {
+              {[...adminOverflow,...(personal?[{href:"/admin/leap-mais",label:"LEAP+",icon:Trophy}]:[])].map((it) => {
                 const active = path?.startsWith(it.href);
                 const Icon = it.icon;
                 return (

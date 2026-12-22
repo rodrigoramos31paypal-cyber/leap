@@ -31,6 +31,7 @@ export default async function PerfilPage({searchParams}:{searchParams:Promise<{t
  }
  return <div className={tab==="chat"?"flex h-full min-h-72 flex-col gap-4":"mx-auto max-w-xl space-y-4"}>
  <header className="flex shrink-0 items-center justify-between gap-3"><h1 className="text-2xl font-bold">Perfil</h1><Link href="/app/perfil/definicoes" className="btn-outline inline-flex min-h-11 items-center gap-1.5 px-3 text-xs"><Settings size={15}/>Definições</Link></header>
+ {tab==="atleta"&&<Link className="block text-sm text-gold-700 dark:text-gold-300" href="/app/o-meu-dia?partilha=1">LEAP+ · Preferências e partilha ›</Link>}
  <nav aria-label="Perfil" className="flex shrink-0 gap-1 rounded-xl border border-ink-900/10 p-1 dark:border-white/10">{[["atleta","Atleta"],["calendario","Calendário"],["chat","Chat com o PT"]].map(([key,label])=><Link aria-current={tab===key?"page":undefined} key={key} href={key==="atleta"?"/app/perfil":`/app/perfil?tab=${key}`} className={`flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-1 text-center text-xs ${tab===key?"bg-ink-900/5 font-semibold dark:bg-white/5":"text-ink-500"}`}>{label}</Link>)}</nav>
  {content??<p className="card p-4">Não foi possível carregar o perfil.</p>}
  {tab==="atleta"&&<Link href="/app/perfil?tab=evolucao" className="card flex min-h-12 items-center justify-between p-4 text-sm font-semibold">A tua evolução<span className="text-gold-700 dark:text-gold-300">→</span></Link>}

@@ -11,6 +11,9 @@ import type {Recipe} from "@/lib/nutrition/catalog-types";
 import type {SavedPlan, SaveResult} from "@/lib/nutrition/saved-plan";
 import {alternatives, fmt, getMeals, labels, nutritionKeys, sections, shopping, spare, swap, toggle, totals, undoExtra, applySecondPortion, WEEK, type Plan} from "@/lib/nutrition/planner";
 import {lisbonToday} from "@/lib/my-day-model";
+import {Guided,Settings} from "./coach";
+import type {Coach} from "@/lib/nutrition/coaching";
+import {fits} from "@/lib/nutrition/planner";
 import {Training,type Workout} from "./training";
 import {Activity} from "./activity";
 import {Checkout, Included, Offer} from "./offer";
@@ -19,7 +22,7 @@ import {metrics, Preferences, ReferenceForm, shortDay, Values, Week} from "./pla
 import {saveNutritionPlan} from "./actions";
 
 type Area="Hoje"|"Alimentação"|"Treinos";
-type Props={workouts:Workout[];activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
+type Props={privacy?:boolean;coach?:Coach;workouts:Workout[];activity:ClientWeekActivity; access:NutritionAccess; recipes:Recipe[]; saved:SavedPlan|null};
 type Tab="day"|"library"|"shopping";
 const tabs=[["day","Refeições",Utensils],["library","Receitas",BookOpen],["shopping","Compras",ShoppingBasket]] as const;
 const titles={prefs:"Preferências",week:"A minha semana",info:"Total das refeições",reference:"Referência diária",tip:"Dica do João",more:"LEAP+"};
@@ -58,7 +61,7 @@ function useWorkspace(initial:SavedPlan, paid:boolean){
   return {plan,save,status,retry:flush};
 }
 
-export function ClientDay({workouts,activity,access,recipes,saved}:Props){
+export function ClientDay({privacy,coach,workouts,activity,access,recipes,saved}:Props){
   const router=useRouter();
   const [day,setDay]=useState(Math.max(0,activity.days.indexOf(activity.today)));
   const [area,setArea]=useState<Area>("Hoje");
@@ -92,13 +95,13 @@ export function ClientDay({workouts,activity,access,recipes,saved}:Props){
         <button className="nl-settings" aria-label="Preferências" onClick={()=>setSheet("prefs")}><SlidersHorizontal size={17}/></button>
       </div>}
       {!ready?<div className="nl-highlight" role="alert">Não foi possível carregar o teu plano. <button className="underline" onClick={()=>window.location.reload()}>Voltar a tentar</button></div>:
-        <Workspace area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
+        <Workspace privacy={privacy} coach={coach} area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
           trial={activeDemo} enter={enter} back={()=>{setTrial(false);setArea("Hoje");}} sheet={sheet} open={setSheet}/>}
     </section>
   </div>;
 }
 
-function Workspace({area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
+function Workspace({privacy,coach,area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
   area:Area;changeArea:(a:Area)=>void; saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
 }){
   const paid=access.status==="active",pending=access.status==="pending";
@@ -109,6 +112,7 @@ function Workspace({area,changeArea,workouts,activity,access,recipes,saved,day,s
   const d=trial?0:day;
   const menu=getMeals(recipes,plan,d);
   const sum=totals(menu);
+  const star=recipes.find(r=>r.id===coach?.highlight&&fits(r,plan.prefs));
   const ref=plan.reference;
   const range=weekly&&paid?WEEK:d;
   const list=tab==="shopping"?shopping(recipes,plan,range):[];
@@ -133,7 +137,10 @@ function Workspace({area,changeArea,workouts,activity,access,recipes,saved,day,s
     {status==="saving"&&<span role="status" className="sr-only">A guardar…</span>}
     {!paid&&!trial?<Offer more={()=>open("more")} pending={pending} enter={enter}/>:<>
       {trial&&<div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>Sair da demonstração</button><strong>O teu dia grátis</strong></div>}
-      {area!=="Alimentação"&&<Training key={area+day} workouts={workouts} trial={trial} today={activity.days[day]===activity.today} overview={area==="Hoje"}
+      {paid&&coach&&<Settings coach={coach} privacy={privacy} plan={plan} recipes={recipes} apply={save} reference={()=>{changeArea("Alimentação");open("reference")}}/>}
+      {paid&&star&&area==="Alimentação"&&<button className="nl-line" onClick={()=>openRecipe(star)}><Photo recipe={star}/><span><small>Receita da semana</small><strong>{star.name}</strong></span><ChevronRight size={16}/></button>}
+      {paid&&coach&&area!=="Alimentação"&&<Guided key={area+day} {...{coach,activity,day,workouts}} overview={area==="Hoje"}/>}
+      {!coach&&area!=="Alimentação"&&<Training key={area+day} workouts={workouts} trial={trial} today={activity.days[day]===activity.today} overview={area==="Hoje"}
         featuredId={trial?"casa:C":activity.byDay[day-1]?.length?"common:recovery":["casa:C","common:core","casa:A","casa:B","casa:C","common:functional","common:recovery"][day]}
         suggest={trial||(!activity.unavailable&&activity.days[day]>=activity.today&&!activity.byDay[day].length)}/>}
       {area==="Hoje"&&<>

@@ -5,7 +5,8 @@ import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { lisbonToday, weekDays, validDay } from "@/lib/my-day-model";
 import { buildPlan, avoid, type Plan } from "./planner";
 import type { Recipe } from "./catalog-types";
-import { getNutritionCatalog } from "./catalog";
+
+import {catalog} from "./coach-store";
 import { getNutritionAccess } from "./access";
 
 const id=z.string().min(1).max(100);
@@ -47,7 +48,7 @@ export async function persistPlan(input:unknown):Promise<SaveResult>{
   if(plan.monday!==weekDays(lisbonToday())[0])return {error:"conflict"};
   const owner=await planOwner();
   if(!owner||(await getNutritionAccess()).status!=="active")return {error:"session"};
-  const clean=buildPlan(getNutritionCatalog(true),plan.monday,plan);
+  const clean=buildPlan((await catalog()).recipes,plan.monday,plan);
   if(!clean||JSON.stringify(clean.days)!==JSON.stringify(plan.days))return {error:"invalid"};
   const table=await plans();
   // Compare-and-swap keeps a stale tab from overwriting the current week.

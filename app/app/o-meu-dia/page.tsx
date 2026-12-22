@@ -1,3 +1,4 @@
+import {catalog,coaching} from "@/lib/nutrition/coach-store";
 import { redirect } from "next/navigation";
 import { getNutritionAccess } from "@/lib/nutrition/access";
 import { loadClientWeekActivity } from "@/lib/nutrition/activity";
@@ -10,25 +11,28 @@ import workouts from "@/lib/nutrition/leap-workouts.json";
 import "./nutrition.css";
 
 export const dynamic = "force-dynamic";
-export default async function ClientDayPage(){
+export default async function ClientDayPage({searchParams}:{searchParams?:Promise<{partilha?:string}>}){
   const today=lisbonToday();
   const days=weekDays(today);
   const owner=await planOwner();
   if(!owner)redirect("/app/dashboard");
   const [activity,workspace]=await Promise.all([
     loadClientWeekActivity(today).catch(()=>({today,days,byDay:days.map(()=>[]),unavailable:true})),
-    loadNutrition(days[0]),
+    loadNutrition(days[0],owner),
   ]);
-  return <ClientDay key={[owner,today,workspace.access.status].join(":")} activity={activity} workouts={workspace.access.status==="active"?workouts:workouts.filter(w=>w.id==="casa:C")} {...workspace}/>;
+  return <ClientDay privacy={(await searchParams)?.partilha==="1"} key={[owner,today,workspace.access.status].join(":")} activity={activity} workouts={workspace.access.status==="active"?workspace.library??workouts:workouts.filter(w=>w.id==="casa:C")} {...workspace}/>;
 }
-async function loadNutrition(monday:string){
+async function loadNutrition(monday:string,owner:string){
   const access=await getNutritionAccess();
   if(access.status==="unavailable")return {access,recipes:[],saved:null};
   const paid=access.status==="active";
   const recipes=getNutritionCatalog(paid);
   if(paid){
-    const saved=await readPlan(recipes,monday).catch(()=>null);
-    return {access,recipes:saved?recipes:[],saved};
+    try{
+      const [lib,week]=await Promise.all([catalog(),coaching(owner)]);
+      const saved=await readPlan(lib.recipes,monday);
+      return {access,recipes:lib.recipes,saved,library:lib.workouts,coach:{...week,highlight:lib.highlight}};
+    }catch{return {access,recipes:[],saved:null}}
   }
   const plan=buildPlan(recipes,monday,undefined,{demo:true});
   return {access,recipes,saved:plan?{plan,revision:null}:null};
