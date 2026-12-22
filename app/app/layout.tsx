@@ -1,3 +1,4 @@
+import {getNutritionAccess} from "@/lib/nutrition/access";
 import { AnnouncementPopup } from "@/components/announcement-popup";
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export default async function ClientLayout({ children }: { children: React.React
     redirect("/aprovacao-pendente");
   }
 
-  const flash = await consumeFlash();
+  const [flash,plus] = await Promise.all([consumeFlash(),getNutritionAccess()]);
 
   return (
     <div id="client-app-shell" className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-bone-50 dark:bg-ink-900 md:block md:h-auto md:min-h-[100dvh] md:overflow-visible">
@@ -89,7 +90,7 @@ export default async function ClientLayout({ children }: { children: React.React
           de altura = viewport (100lvh). A barra fica em fluxo no fundo → não
           pode flutuar. Desktop (md): scroll normal do documento. */}
       <main className="mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 pt-1 pb-6 md:flex-none md:overflow-visible">{children}</main>
-      <BottomNav variant="client" />
+      <BottomNav variant="client" invite={plus.status==="none"?user.id:undefined} />
     </div>
   );
 }

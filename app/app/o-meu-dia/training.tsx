@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Image from "next/image";
 import Link from "next/link";
+import {SampleTraining} from "./sample-training";
 import Script from "next/script";
 import {ChevronRight,Dumbbell,Play} from "lucide-react";
 import {RecordSubmissionModal} from "@/components/record-submission-modal";
@@ -37,6 +38,7 @@ export function Training({partial=false,record,workouts,overview,suggest,trial,t
  const open=(w:Workout)=>{write(w.exercises.map(ex=>Array.from({length:Number(ex.dose?.sets.split("–").at(-1)??0)},()=>({}))));select(w);setStep(0);};
  const featured=workouts.find(w=>w.id===featuredId);
  const current=selected?.exercises[step];
+ if(trial&&featured?.id==="geral:A")return <SampleTraining workout={featured}/>;
  if(overview&&(!suggest||!featured))return null;
  return <>
  {overview&&featured?<div className={trial?"lp-training":"lp-training lp-focus"}>

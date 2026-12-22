@@ -33,6 +33,10 @@ for(const status of ["active","none","pending","unavailable"])test("LEAP+ · cat
  };
  const mod={};new Function("exports","require",code)(mod,id=>mocks[id]??require(id));
  const view=await mod.default({});
- assert.deepEqual(view.props.workouts.map(w=>w.id),status==="active"?workouts.map(w=>w.id):["casa:C"]);
- if(status!=="active")assert.ok(!JSON.stringify(view.props).includes("Supino com halteres"));
+ assert.deepEqual(view.props.workouts.map(w=>w.id),status==="active"?workouts.map(w=>w.id):["geral:A"]);
+ if(status!=="active"){
+   assert.deepEqual(view.props.workouts,workouts.filter(w=>w.id==="geral:A"));
+   assert.ok(!JSON.stringify(view.props).includes("Remada com mochila"));
+   assert.equal(view.props.workouts[0].exercises[0].name,"Supino com halteres");
+ }
 });

@@ -68,16 +68,19 @@ export function Offer({draftKey,more,enter,pending}:{draftKey?:string;more:()=>v
     <div className="lp-cover">
       <Image src="/images/nutricao/v2-p25.jpg" alt="" width={340} height={220} priority unoptimized/>
       <Image src="/images/nutricao/treino.webp" alt="" width={340} height={220} priority unoptimized/>
-      <strong>LEAP+</strong><h3>Continua a evoluir<br/>entre sessões com o teu PT</h3>
+      <strong>LEAP+</strong><h3>O que comer hoje?<br/>E que treino fazer?</h3>
     </div>
-    <ul>{["Refeições já planeadas para toda a semana","Troca receitas e a lista de compras atualiza-se logo","Planos de treino para os dias sem sessão com o teu PT","Vê cada exercício em movimento e segue ao teu ritmo"].map(t=><li key={t}><span className="nl-gold">✓　</span>{t}</li>)}</ul>
-    <button className="nl-primary" onClick={enter}>Experimenta um dia grátis</button>
-    <small className="mt-1 text-center">4 refeições e 1 treino · Sem cartão</small>
+    <ul className="lp-benefits">{([
+      [Refrigerator,"A tua semana de refeições já está planeada","Receitas para os teus objetivos, com doses e calorias. Troca as que quiseres."],
+      [ShoppingBasket,"Leva a lista de compras pronta","Trocas uma receita e a lista atualiza-se."],
+      [Dumbbell,"Vais de férias ou tens um dia sem PT?","Treina em casa ou no ginásio com os meus vídeos."]
+    ] as const).map(([Icon,title,detail])=><li key={title}><Icon className="nl-gold shrink-0" size={20}/><div><strong>{title}</strong><small>{detail}</small></div></li>)}</ul>
+    <button className="nl-primary" onClick={enter}>Experimentar um dia grátis <ArrowRight size={17}/></button>
     <Checkout draftKey={draftKey} pending={pending} trial={false}/>
     <button className="nl-tool mx-auto" onClick={more}>O que inclui?</button>
   </section>;
 }
 export function Included({enter}:{enter:()=>void}){
   return <>{benefits.map(({icon:Icon,heading,detail})=><div className="nl-line" key={heading}><Icon size={18} className="nl-gold"/><span><strong>{heading}</strong><small>{detail}</small></span></div>)}
-    <button className="nl-primary mt-3" onClick={enter}>Experimenta um dia grátis</button></>;
+    <button className="nl-primary mt-3" onClick={enter}>Experimentar um dia grátis</button></>;
 }

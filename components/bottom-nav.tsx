@@ -59,8 +59,17 @@ const adminOverflow: Item[] = [
   { href: "/admin/anunciar", label: "Vaga", icon: Megaphone },
 ];
 
-export function BottomNav({ variant, personal = false }: { variant: "client" | "admin"; personal?: boolean }) {
+export function BottomNav({ variant, invite, personal = false }: { invite?:string; variant: "client" | "admin"; personal?: boolean }) {
   const path = usePathname();
+  const [unseen,setUnseen]=useState<string>();
+  useEffect(()=>{
+    if(!invite||variant!=="client")return;
+    const key="leap:day-invite:v1:"+invite;
+    try{
+      if(path?.startsWith("/app/o-meu-dia"))localStorage.setItem(key,"1");
+      setUnseen(localStorage.getItem(key)?undefined:invite);
+    }catch{setUnseen(undefined);}
+  },[path,invite,variant]);
   const items = variant === "client" ? clientItems : personal ? adminItems.map(it => it.href === "/admin/definicoes" ? {href:"/admin/o-meu-dia",label:"O meu dia",icon:CircleCheck} : it) : adminItems;
   const [moreOpen, setMoreOpen] = useState(false);
   // Tap na nav "Agenda" quando JÁ se está na Agenda → popover com
@@ -190,6 +199,7 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
                   aria-expanded={isAdminAgenda ? viewMenuOpen : undefined}
                   className={cn(
                     "flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition",
+                    isClientDay && !active && invite && unseen===invite && "leap-invite",
                     active && isClientDay
                       ? "bg-gold-400/10 text-gold-700 dark:bg-gold-400/10 dark:text-gold-300"
                       : active
@@ -203,6 +213,7 @@ export function BottomNav({ variant, personal = false }: { variant: "client" | "
                   }
                 >
                   <Icon size={20} />
+                  {isClientDay&&invite&&unseen===invite&&!active&&<span className="sr-only">Novidade · </span>}
                   <span>{it.label}</span>
                 </Link>
               </li>

@@ -220,3 +220,14 @@
 .lp-focus details{background:var(--n-bg);color:var(--n-gold);padding:12px;font-size:14px}
 .lp-focus details p{padding:6px 0;color:var(--n-sub)}
 .lp-week-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px}
+.lp-cover img{object-fit:cover;object-position:center 32%}
+.lp-offer .lp-benefits li{display:flex;align-items:center;gap:12px;padding:10px 0;line-height:1.32}
+.lp-benefits li+li{border-top:1px solid var(--n-edge)}
+.lp-benefits small{display:block;font-size:13px;margin-top:4px;color:var(--n-sub)}
+.lp-preview{border:1px solid var(--n-edge);background:var(--n-bg);border-radius:16px;overflow:hidden;padding:0 14px 12px;margin-bottom:12px}
+.lp-preview .lp-cover img{width:100%;object-position:center 27%}
+.lp-preview .lp-cover small{display:block;margin-top:6px;font-size:14px;letter-spacing:0}
+.lp-preview video{width:100%;max-height:34dvh;background:black;border-radius:12px}
+.lp-preview .nl-line{width:100%;text-align:left;padding-block:12px}
+.lp-preview .nl-line>b{background:var(--n-tint);color:var(--n-gold);padding:9px;border-radius:9px;font-size:13px}
+.lp-preview input{min-width:0;width:100%;padding:8px 0;text-align:center;border-radius:8px;background:var(--n-bg);border:1px solid var(--n-edge);font-size:16px}

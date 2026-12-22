@@ -22,7 +22,7 @@ export default async function ClientDayPage({searchParams}:{searchParams?:Promis
     loadClientWeekActivity(today).catch(()=>({today,days,byDay:days.map(()=>[]),unavailable:true})),
     loadNutrition(days[0],owner),
   ]);
-  return <ClientDay privacy={(await searchParams)?.partilha==="1"} key={[owner,today,workspace.access.status].join(":")} activity={activity} workouts={workspace.access.status==="active"?workspace.library??workouts:workouts.filter(w=>w.id==="casa:C")} {...workspace}/>;
+  return <ClientDay privacy={(await searchParams)?.partilha==="1"} key={[owner,today,workspace.access.status].join(":")} activity={activity} workouts={workspace.access.status==="active"?workspace.library??workouts:workouts.filter(w=>w.id==="geral:A")} {...workspace}/>;
 }
 async function loadNutrition(monday:string,owner:string){
   const access=await getNutritionAccess();
