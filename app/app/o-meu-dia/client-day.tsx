@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from "react";
 import Image from "next/image";
 import {useRouter} from "next/navigation";
-import {ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, Info, RefreshCw, ShoppingBasket, SlidersHorizontal, Utensils} from "lucide-react";
+import {Settings as Gear,ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, Info, RefreshCw, ShoppingBasket, SlidersHorizontal, Utensils} from "lucide-react";
 import {RecordSubmissionModal} from "@/components/record-submission-modal";
 import type {NutritionAccess} from "@/lib/nutrition/access";
 import type {ClientWeekActivity} from "@/lib/nutrition/activity";
@@ -64,6 +64,7 @@ function useWorkspace(initial:SavedPlan, paid:boolean){
 export function ClientDay({privacy,coach,workouts,activity,access,recipes,saved}:Props){
   const router=useRouter();
   const [day,setDay]=useState(Math.max(0,activity.days.indexOf(activity.today)));
+  const [settings,setSettings]=useState(!coach?.prefs?1:privacy?3:0);
   const [area,setArea]=useState<Area>("Hoje");
   const [trial,setTrial]=useState(false);
   const [expired,setExpired]=useState(false);
@@ -84,7 +85,7 @@ export function ClientDay({privacy,coach,workouts,activity,access,recipes,saved}
   const enter=()=>{setSheet(null);setTrial(true);};
   const ready=saved&&!expired&&access.status!=="unavailable";
   return <div className="mx-auto max-w-xl">
-    <Activity activity={activity} day={day} onDay={setDay} plus={paid} overview={area==="Hoje"}>
+    <Activity settings={paid&&coach&&ready?<button aria-label="Preferências LEAP+" className="grid size-11 place-items-center text-gold-600 dark:text-gold-300" onClick={()=>setSettings(1)}><Gear size={19}/></button>:null} activity={activity} day={day} onDay={setDay} plus={paid} overview={area==="Hoje"}>
       <div className="nl"><div className="nl-tabs lp-nav" role="group" aria-label="O meu dia">
         {(["Hoje","Alimentação","Treinos"] as const).map(x=><button key={x} aria-pressed={x===area} onClick={()=>{setArea(x);if(x!=="Hoje"&&!paid)enter();}}>{x}</button>)}
       </div></div>
@@ -95,14 +96,14 @@ export function ClientDay({privacy,coach,workouts,activity,access,recipes,saved}
         <button className="nl-settings" aria-label="Preferências" onClick={()=>setSheet("prefs")}><SlidersHorizontal size={17}/></button>
       </div>}
       {!ready?<div className="nl-highlight" role="alert">Não foi possível carregar o teu plano. <button className="underline" onClick={()=>window.location.reload()}>Voltar a tentar</button></div>:
-        <Workspace privacy={privacy} coach={coach} area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
+        <Workspace settings={settings} setSettings={setSettings} coach={coach} area={area} changeArea={setArea} workouts={workouts} activity={activity} recipes={recipes} access={access} saved={saved} day={day} setDay={setDay}
           trial={activeDemo} enter={enter} back={()=>{setTrial(false);setArea("Hoje");}} sheet={sheet} open={setSheet}/>}
     </section>
   </div>;
 }
 
-function Workspace({privacy,coach,area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
-  area:Area;changeArea:(a:Area)=>void; saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
+function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity,access,recipes,saved,day,setDay,trial,enter,back,sheet,open}:Omit<Props,"saved">&{
+  settings:number;setSettings:(s:number)=>void;area:Area;changeArea:(a:Area)=>void; saved:SavedPlan;day:number;setDay:(d:number)=>void;trial:boolean;enter:()=>void;back:()=>void;sheet:Sheet;open:(s:Sheet)=>void;
 }){
   const paid=access.status==="active",pending=access.status==="pending";
   const {plan,save,status,retry}=useWorkspace(saved,paid);
@@ -137,7 +138,7 @@ function Workspace({privacy,coach,area,changeArea,workouts,activity,access,recip
     {status==="saving"&&<span role="status" className="sr-only">A guardar…</span>}
     {!paid&&!trial?<Offer more={()=>open("more")} pending={pending} enter={enter}/>:<>
       {trial&&<div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>Sair da demonstração</button><strong>O teu dia grátis</strong></div>}
-      {paid&&coach&&<Settings coach={coach} privacy={privacy} plan={plan} recipes={recipes} apply={save} reference={()=>{changeArea("Alimentação");open("reference")}}/>}
+      {paid&&coach&&<Settings coach={coach} step={settings} go={setSettings} plan={plan} recipes={recipes} apply={save} status={status} retry={retry} navigate={changeArea}/>}
       {paid&&star&&area==="Alimentação"&&<button className="nl-line" onClick={()=>openRecipe(star)}><Photo recipe={star}/><span><small>Receita da semana</small><strong>{star.name}</strong></span><ChevronRight size={16}/></button>}
       {paid&&coach&&area!=="Alimentação"&&<Guided key={area+day} {...{coach,activity,day,workouts}} overview={area==="Hoje"}/>}
       {!coach&&area!=="Alimentação"&&<Training key={area+day} workouts={workouts} trial={trial} today={activity.days[day]===activity.today} overview={area==="Hoje"}

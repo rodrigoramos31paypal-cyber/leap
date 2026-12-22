@@ -39,8 +39,8 @@ function Row({ icon: Icon, href, title, detail }: {
   return href ? <Link href={href} className={style}>{contents}</Link> : <div className={style}>{contents}</div>;
 }
 
-export function Activity({ activity, day, onDay, children, plus, overview=true }: {
-  children?: React.ReactNode; plus?:boolean; overview?:boolean; activity: ClientWeekActivity; day: number; onDay: (index: number) => void;
+export function Activity({ settings, activity, day, onDay, children, plus, overview=true }: {
+  settings?: React.ReactNode; children?: React.ReactNode; plus?:boolean; overview?:boolean; activity: ClientWeekActivity; day: number; onDay: (index: number) => void;
 }) {
   const [sheet, setSheet] = useState<"history" | "activity" | null>(null);
   const date = activity.days[day];
@@ -61,9 +61,12 @@ export function Activity({ activity, day, onDay, children, plus, overview=true }
     <header className="pt-1">
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-[clamp(24px,6.65vw,30px)] font-bold leading-tight tracking-[-0.035em]">O meu dia</h1>
+        <div className="flex items-center gap-1">
+          {plus&&<span className="rounded-md bg-gold-400 px-2 py-1 text-[13px] font-bold text-ink-900">LEAP+</span>}
+          {settings}
         <button type="button" aria-haspopup="dialog" className={`flex min-h-11 items-center gap-1.5 text-[13px] font-medium ${gold}`} onClick={() => setSheet("history")}>
-          {plus&&<span className="mr-2 rounded-md bg-gold-400 px-2 py-1 font-bold text-ink-900">LEAP+</span>}<History size={18} aria-hidden /><span className="sr-only">Histórico</span>
-        </button>
+          <History size={18} aria-hidden /><span className="sr-only">Histórico</span>
+        </button></div>
       </div>
       <p className={`text-[13px] ${muted}`} aria-live="polite">{title}</p>
       <div className="my-2 grid grid-cols-7 gap-1" role="group" aria-label="Dias da semana">

@@ -1,9 +1,13 @@
 import "server-only";
 import {requireOwner} from "@/lib/authz";
-export async function requireCoach(){
+export async function coachAccess(){
  const actor=await requireOwner();
  const {data,error}=await db().from("profiles").select("id,trainers!profile_id!inner(profile_id)").eq("role","owner").limit(2);
- if(error||data?.length!==1||data[0].id!==actor.id)throw Error("Acesso reservado ao titular com perfil de PT.");
+ return {actor,allowed:!error&&data?.length===1&&data[0].id===actor.id};
+}
+export async function requireCoach(){
+ const {actor,allowed}=await coachAccess();
+ if(!allowed)throw Error("Acesso reservado ao titular com perfil de PT.");
  return actor;
 }
 import {createAdminClient} from "@/lib/supabase/server";

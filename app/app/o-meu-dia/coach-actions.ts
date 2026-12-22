@@ -4,7 +4,7 @@ import {planOwner} from "@/lib/nutrition/saved-plan";
 import {getNutritionAccess} from "@/lib/nutrition/access";
 import {catalog,coaching,store} from "@/lib/nutrition/coach-store";
 import {lisbonToday} from "@/lib/my-day-model";
-const options=z.object({goal:z.enum(["Força","Mobilidade","Resistência"]),place:z.enum(["home","gym","both"]),equipment:z.enum(["Sem material","Material doméstico","Halteres","Elástico"]),minutes:z.number().int().min(10).max(25),count:z.number().int().min(1).max(3),history:z.boolean(),feedback:z.boolean(),reference:z.boolean(),food:z.boolean()});
+const options=z.object({experience:z.enum(["Iniciante","Intermédio","Avançado"]).optional(),goal:z.enum(["Força","Mobilidade","Resistência"]),place:z.enum(["home","gym","both"]),equipment:z.enum(["Sem material","Material doméstico","Halteres","Elástico"]),minutes:z.number().int().min(10).max(25),count:z.number().int().min(1).max(3),history:z.boolean(),feedback:z.boolean(),reference:z.boolean(),food:z.boolean()});
 export async function saveCoach(input:unknown){
  try{
  const id=await planOwner();

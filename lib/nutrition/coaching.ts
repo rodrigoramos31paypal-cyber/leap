@@ -1,7 +1,7 @@
 import type {Workout} from "@/app/app/o-meu-dia/training";
 import type {ClientWeekActivity} from "./activity";
 export const initial={goal:"Força",place:"home",equipment:"Sem material",minutes:20,count:2,history:false,feedback:false,food:false,reference:false};
-export type Prefs=typeof initial;
+export type Prefs=typeof initial & {experience?:string};
 export type Routine=Workout & {goal?:string;equipment?:string};
 export type Row<T>={slot:string;payload:T;revision:string};
 export type Assignment={workout:Routine;note:string;mode?:"manual"|"auto"|"free"};

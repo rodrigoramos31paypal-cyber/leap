@@ -15,7 +15,7 @@ export function Values({values}:{values:Omit<Reference,"goal">}){
   </div>)}</dl>;
 }
 type Props={recipes:Recipe[];plan:Plan;apply:(plan:Plan)=>void};
-export function Preferences({recipes,plan,apply,reference,expires}:{reference:()=>void;expires:string|null}&Props){
+export function Preferences({recipes,plan,apply,reference,expires,wizard}:{wizard?:boolean;reference:()=>void;expires:string|null}&Props){
   const [prefs,setPrefs]=useState(plan.prefs);
   const next=buildPlan(recipes,plan.monday,plan,{prefs});
   return <>
@@ -26,7 +26,7 @@ export function Preferences({recipes,plan,apply,reference,expires}:{reference:()
     <p className="nl-sub">Estes filtros servem para escolher receitas. Se tens alergias, confirma sempre os ingredientes e os rótulos.</p>
     {!next?<p role="alert">Não há pratos diferentes suficientes para este plano. Experimenta outra combinação.</p>:
       <><p className="nl-highlight">Mantemos as escolhas compatíveis e atualizamos a lista de compras.</p>
-      <button className="nl-primary" onClick={()=>apply(next)}>Guardar preferências</button></>}
+      <button className="nl-primary" onClick={()=>apply(next)}>{wizard?"Confirmar e continuar":"Guardar preferências"}</button></>}
     <button className="nl-line mt-4" onClick={reference}><span><strong>Referência diária</strong><small>{plan.reference?fmt(plan.reference.kcal)+" kcal · Atualizar":"Calcular uma estimativa opcional"}</small></span><ChevronRight size={17}/></button>
     {expires&&<p className="nl-sub">Acesso até {new Date(expires).toLocaleDateString("pt-PT",{timeZone:"Europe/Lisbon"})} · Sem renovação automática</p>}
   </>;

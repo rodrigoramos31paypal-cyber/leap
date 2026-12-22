@@ -4,31 +4,40 @@ import {useRouter} from "next/navigation";
 import {RecordSubmissionModal} from "@/components/record-submission-modal";
 import {initial,places,schedule,requirements,type Coach,type Prefs,type Routine} from "@/lib/nutrition/coaching";
 import type {ClientWeekActivity} from "@/lib/nutrition/activity";
-import {Preferences} from "./plan-options";
+import {Preferences,ReferenceForm} from "./plan-options";
 import type {Plan} from "@/lib/nutrition/planner";
 import type {Recipe} from "@/lib/nutrition/catalog-types";
 import {Training} from "./training";
 import {saveCoach} from "./coach-actions";
-export function Settings({coach,privacy,recipes,plan,apply,reference}:{coach:Coach;privacy?:boolean;recipes:Recipe[];plan:Plan;apply:(next:Plan)=>void;reference:()=>void}){
+export function Settings({coach,step,go,recipes,plan,apply,status,retry,navigate}:{coach:Coach;step:number;go:(n:number)=>void;recipes:Recipe[];plan:Plan;apply:(next:Plan)=>void;status:string;retry:()=>void;navigate:(area:"Treinos"|"Alimentação")=>void}){
  const router=useRouter();
- const [step,go]=useState(privacy?3:0),[p,set]=useState(coach.prefs?.payload??initial);
+ const [p,set]=useState<Prefs>(coach.prefs?.payload??initial);
+ const [calculating,calculate]=useState(false);
+ const [last,remember]=useState<Prefs>(coach.prefs?.payload??initial);
  const [busy,wait]=useState(false),[error,fail]=useState(false);
  const [rev,version]=useState(coach.prefs?.revision);
  function choice(label:string,key:keyof Prefs,values:(string|number)[]){
  return <fieldset className="mb-4"><legend className="mb-2 font-semibold">{label}</legend><div className="flex flex-wrap gap-2">{values.map(v=><button key={v} className="nl-chip" aria-pressed={p[key]===v} onClick={()=>set({...p,[key]:v})}>{places[v]??v}</button>)}</div></fieldset>}
  async function save(){
  wait(true);const revision=await saveCoach({prefs:p,revision:rev}).catch(()=>null);wait(false);fail(!revision);
- if(revision){version(revision);go(0);router.refresh()}
+ if(revision){remember(p);version(revision);go(rev?0:4);router.refresh()}
  }
- return <><div className="flex justify-between gap-2 py-2 text-sm"><button className="nl-gold" onClick={()=>go(1)}>{rev?"Preferências LEAP+":"Preparar o meu plano"} ›</button><button onClick={()=>go(3)}>Partilha com o João ›</button></div>
- {step>0&&<RecordSubmissionModal variant="sheet" compact heading={["","O meu treino","Alimentação","Partilha com o João"][step]} closeLabel="Fechar" onClose={()=>{if(!busy){set(coach.prefs?.payload??initial);go(0)}}}>
- <div className="nl nl-sheet"><p className="nl-sub mb-3">Passo {step} de 3</p>
- {step===1&&<>{choice("Objetivo","goal",["Força","Resistência","Mobilidade"])}{choice("Onde treinas?","place",Object.keys(places))}{choice("Material em casa","equipment",["Sem material","Material doméstico","Halteres","Elástico"])}{choice("Minutos disponíveis","minutes",[10,15,20,25])}{choice("Treinos extra por semana","count",[1,2,3])}<p className="nl-sub">As sugestões respeitam os teus dias de PT. Podes sempre escolher na biblioteca.</p></>}
- {step===2&&<Preferences recipes={recipes} plan={plan} apply={next=>{apply(next);go(3)}} reference={()=>{go(0);reference()}} expires={null}/>}
+ if(!step)return null;
+ return <RecordSubmissionModal key={step} variant="sheet" compact heading={["",rev?"O meu treino":"Vamos conhecer-te melhor",calculating?"Referência diária":"A tua alimentação","Partilha com o João","O teu plano está pronto!"][step]} closeLabel="Fechar" onClose={()=>{if(!busy){set(last);calculate(false);fail(false);go(0)}}}>
+ <div className="nl nl-sheet">
+ {step===4?<><p>Consulta as refeições e os treinos em «O meu dia».</p>
+ {(["Alimentação","Treinos"] as const).map(a=><button key={a} className="nl-primary mt-3" onClick={()=>{go(0);navigate(a)}}>{a==="Treinos"?"Ver treinos":"Ver refeições"}</button>)}</>:<>
+ <p className="nl-sub mb-3">Passo {step} de 3</p>
+ {step===1&&<>{choice("Objetivo","goal",["Força","Resistência","Mobilidade"])}{choice("Experiência de treino","experience",["Iniciante","Intermédio","Avançado"])}{choice("Onde treinas?","place",Object.keys(places))}{choice("Material em casa","equipment",["Sem material","Material doméstico","Halteres","Elástico"])}{choice("Minutos disponíveis","minutes",[10,15,20,25])}{choice("Treinos extra por semana","count",[1,2,3])}<p className="nl-sub">As sugestões respeitam os teus dias de PT. Podes sempre escolher na biblioteca.</p></>}
+ {step===2&&<><div hidden={calculating}><Preferences wizard recipes={recipes} plan={plan} apply={next=>{apply(next);go(3)}} reference={()=>calculate(true)} expires={null}/></div>
+ {calculating&&<><ReferenceForm current={plan.reference} apply={reference=>{apply({...plan,reference});calculate(false)}}/><button className="nl-secondary mt-2" onClick={()=>calculate(false)}>Voltar à alimentação</button></>}</>}
  {step===3&&<>{([["history","Treinos registados e datas"],["feedback","Esforço e comentários"],["food","Plano semanal de refeições"],["reference","Referência diária e macros"]] as const).map(([k,label])=><label key={k} className="flex justify-between gap-2 border-b border-neutral-500/30 py-4">{label}<input type="checkbox" className="size-5 accent-yellow-500" checked={p[k]} disabled={k==="feedback"&&!p.history} onChange={()=>set({...p,[k]:!p[k],...(k==="history"&&p.history?{feedback:false}:{})})}/></label>)}
  <p className="nl-sub my-3">Podes retirar a partilha quando quiseres. Só inclui treinos que decidiste partilhar. O João vê sempre as preferências de treino e os treinos que te atribuiu. O plano não indica o que comeste.</p></>}
  {error&&<p role="alert">Não foi possível guardar. Reabre a página e confirma as preferências.</p>}
- <div className="nl-actions">{step>1&&<button className="nl-chip" disabled={busy} onClick={()=>go(step-1)}>Voltar</button>}<button className="nl-primary" disabled={busy} onClick={()=>step===3?void save():go(step+1)}>{step===3?"Guardar preferências":step===2?"Manter alimentação atual":"Continuar"}</button></div></div></RecordSubmissionModal>}</>
+ {status!=="idle"&&<p role="status">{status==="saving"?"A guardar alimentação…":"Não foi possível guardar a alimentação."} {status==="network"&&<button onClick={retry}>Tentar novamente</button>}</p>}
+ {!calculating&&<div className="nl-actions mt-3">{step>1&&<button className="nl-chip" disabled={busy} onClick={()=>go(step-1)}>Voltar</button>}
+ {step!==2&&<button className="nl-primary" disabled={busy||status!=="idle"} onClick={()=>step===3?void save():go(2)}>{step===3?"Guardar preferências":"Continuar"}</button>}</div>}
+ </>}</div></RecordSubmissionModal>
 }
 export function Guided({coach,activity,day,overview,workouts}:{coach:Coach;activity:ClientWeekActivity;day:number;overview:boolean;workouts:Routine[]}){
  const [library,show]=useState(false),[error,fail]=useState(false),[busy,wait]=useState(false);
