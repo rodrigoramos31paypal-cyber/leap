@@ -49,7 +49,7 @@ export async function beginStripeOrder(buyer: string) {
     integration_identifier: identifier(id),
     adaptive_pricing: { enabled: false },
     line_items: [{ quantity: 1, price_data: {
-      currency: "eur", unit_amount: price, product_data: { name: "LEAP+ · 12 meses", description: "LEAP Fitness Studio · Pagamento único, sem renovação automática." },
+      currency: "eur", unit_amount: price, product_data: { name: "LEAP+", description: "LEAP Fitness Studio · Pagamento único, sem renovação automática." },
     } }],
     success_url: config.origin + checkout + "?retorno=aguardar",
     cancel_url: config.origin + checkout + "?retorno=voltar",

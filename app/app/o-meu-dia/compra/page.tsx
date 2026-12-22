@@ -34,7 +34,7 @@ export default async function NutritionCheckout({ searchParams }: { searchParams
       ) : status === "pending" && order?.payment_method === "stripe" ? (
         <section className="card space-y-3 p-4 text-sm">
           <h2 className="flex items-center gap-2 font-semibold"><Clock3 size={17} className="text-gold-500"/>{waiting ? "A confirmar o pagamento" : "Pagamento pendente"}</h2>
-          <p>12 meses · {eur(order.amount_cents)} · Pagamento único</p>
+          <p>{eur(order.amount_cents)} · Pagamento único</p>
           <p>{waiting ? "Podes fechar esta página. Recebes uma notificação quando o acesso estiver ativo. Não voltes a pagar." : "Se já pagaste, aguarda a confirmação. Se interrompeste a compra, podes retomar o mesmo pedido."}</p>
           {waiting ? <AwaitConfirmation/> : mode === "stripe" ? <StripeButton resume/> : <p>Contacta o teu PT para verificar este pedido.</p>}
           <Link className="btn-outline flex w-full justify-center" href="/app/mensagens">Falar com o meu PT</Link>
@@ -43,13 +43,13 @@ export default async function NutritionCheckout({ searchParams }: { searchParams
         <>
           <section className="card space-y-2 p-4 text-sm">
             <h2 className="flex items-center gap-2 font-semibold"><Clock3 size={17} className="text-gold-500"/> A aguardar confirmação</h2>
-            <p>12 meses · {eur(order.amount_cents)} · Pagamento único</p>
+            <p>{eur(order.amount_cents)} · Pagamento único</p>
             <p>Se já pagaste, não voltes a enviar dinheiro. Recebes uma notificação assim que o pagamento for confirmado.</p>
           </section>
           <PaymentSteps amountCents={order.amount_cents} reference={order.reference}
             ptPhone={process.env.NEXT_PUBLIC_PT_MBWAY_PHONE ?? "912 478 768"} trainerName="João"
             method={order.payment_method === "manual_revolut" ? "revolut" : "mbway"}
-            confirmationText="Assim que o João confirmar o pagamento, tens acesso ao LEAP+ em «O meu dia» durante 12 meses."/>
+            confirmationText="Assim que o João confirmar o pagamento, tens acesso ao LEAP+ em «O meu dia»."/>
           <Link className="btn-outline inline-flex w-full justify-center" href="/app/mensagens">Falar com o meu PT</Link>
         </>
       ) : mode === "unavailable" ? (
@@ -58,7 +58,7 @@ export default async function NutritionCheckout({ searchParams }: { searchParams
         <section className="card space-y-4 p-5">
           {retorno === "expirado" && <p role="status" className="text-sm">O prazo do pedido terminou. Podes iniciar uma nova compra.</p>}
           {waiting && <p role="alert" className="text-sm">Não há um pagamento confirmado nesta conta. Se o valor já saiu, fala com o teu PT antes de voltar a pagar.</p>}
-          <div className="flex items-center justify-between gap-3"><strong>12 meses de acesso</strong><strong className="text-xl">{eur(NUTRITION_PRICE_CENTS)}</strong></div>
+          <div className="flex items-center justify-end"><strong className="text-xl">{eur(NUTRITION_PRICE_CENTS)}</strong></div>
           <p className="text-sm">Planeia as refeições e treina em casa ou no ginásio. O acesso é ativado automaticamente após o pagamento.</p>
           <p className="text-sm font-medium">Um só pagamento · Sem renovação automática</p>
           <StripeButton/>
@@ -66,7 +66,7 @@ export default async function NutritionCheckout({ searchParams }: { searchParams
         </section>
       ) : (
         <section className="card space-y-4 p-5">
-          <div className="flex items-center justify-between gap-3"><strong>12 meses de acesso</strong><strong className="text-xl">{eur(NUTRITION_PRICE_CENTS)}</strong></div>
+          <div className="flex items-center justify-end"><strong className="text-xl">{eur(NUTRITION_PRICE_CENTS)}</strong></div>
           <p className="text-sm">Refeições, lista de compras e treinos em casa ou no ginásio. O acesso começa quando o estúdio confirmar o pagamento.</p>
           <p className="text-sm font-medium">Um só pagamento · Sem renovação automática</p>
           {erro && Object.hasOwn(errors, erro) && <p className="text-sm text-red-600 dark:text-red-300" role="alert">{errors[erro]}</p>}

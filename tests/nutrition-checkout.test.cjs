@@ -73,11 +73,13 @@ test("Checkout · um pedido pendente mostra apenas as instruções do método es
   assert.match(fresh,/Continuar com MB WAY/);
   assert.match(fresh,/Continuar com Revolut/);
   assert.match(fresh,/24,90/);
+  assert.doesNotMatch(fresh,/(?:12|doze) meses/i);
   assert.match(fresh,/Sem renovação automática/);
   for(const method of ["manual_mbway","manual_revolut"]){
     const html=await screen({...pending,payment_method:method});
     assert.match(html,/NL-123ABC345EF6/);
     assert.match(html,/A aguardar confirmação/);
+    assert.doesNotMatch(html,/(?:12|doze) meses/i);
     assert.match(html,method==="manual_mbway"?/Pagar por MB WAY/:/Pagar por Revolut/);
     assert.doesNotMatch(html,method==="manual_mbway"?/Pagar por Revolut/:/Pagar por MB WAY/);
     assert.doesNotMatch(html,/<form|sessões|21 Dias/);
