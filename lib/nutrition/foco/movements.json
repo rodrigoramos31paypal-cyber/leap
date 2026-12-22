@@ -1,0 +1,312 @@
+[
+  {
+    "name": "Dumbbell bench press",
+    "motion": "Dumbbell bench press",
+    "reps": "8–10"
+  },
+  {
+    "name": "Dumbbell floor press",
+    "motion": "Dumbbell floor press",
+    "reps": "8–10"
+  },
+  {
+    "name": "Incline push-up",
+    "motion": "Incline push-up",
+    "reps": "10–12"
+  },
+  {
+    "name": "Seated cable row",
+    "motion": "Seated cable row",
+    "reps": "10–12"
+  },
+  {
+    "name": "Single-arm dumbbell row",
+    "motion": "Single-arm dumbbell row",
+    "reps": "10–12/lado"
+  },
+  {
+    "name": "Supported backpack row",
+    "motion": "Supported backpack row",
+    "reps": "6–10/lado"
+  },
+  {
+    "name": "Shoulder press",
+    "motion": "Shoulder press",
+    "reps": "8–10"
+  },
+  {
+    "name": "Bottle press",
+    "motion": "Bottle press",
+    "reps": "10–15"
+  },
+  {
+    "name": "Lateral raise",
+    "motion": "Lateral raise",
+    "reps": "12–15"
+  },
+  {
+    "name": "Bottle lateral raise",
+    "motion": "Bottle lateral raise",
+    "reps": "12–15"
+  },
+  {
+    "name": "Triceps pushdown",
+    "motion": "Triceps pushdown",
+    "reps": "10–15"
+  },
+  {
+    "name": "Close-grip wall push-up",
+    "motion": "Close-grip wall push-up",
+    "reps": "10–15"
+  },
+  {
+    "name": "Cable fly",
+    "motion": "Cable fly",
+    "reps": "12–15"
+  },
+  {
+    "name": "Dumbbell fly",
+    "motion": "Dumbbell fly",
+    "reps": "12–15"
+  },
+  {
+    "name": "Goblet squat",
+    "motion": "Goblet squat",
+    "reps": "8–12"
+  },
+  {
+    "name": "Leg press",
+    "motion": "Leg press",
+    "reps": "8–12"
+  },
+  {
+    "name": "Chair squat",
+    "motion": "Chair squat",
+    "reps": "12–15"
+  },
+  {
+    "name": "Romanian deadlift",
+    "motion": "Romanian deadlift",
+    "reps": "8–10"
+  },
+  {
+    "name": "Backpack deadlift",
+    "motion": "Backpack deadlift",
+    "reps": "10–12"
+  },
+  {
+    "name": "Leg extension",
+    "motion": "Leg extension",
+    "reps": "12–15"
+  },
+  {
+    "name": "Supported split squat",
+    "motion": "Supported split squat",
+    "reps": "8–12/lado"
+  },
+  {
+    "name": "Calf raise",
+    "motion": "Calf raise",
+    "reps": "12–15"
+  },
+  {
+    "name": "Seated leg curl",
+    "motion": "Seated leg curl",
+    "reps": "10–12"
+  },
+  {
+    "name": "Heel-dig glute bridge",
+    "motion": "Heel-dig glute bridge",
+    "reps": "10–15"
+  },
+  {
+    "name": "Reverse lunge",
+    "motion": "Reverse lunge",
+    "reps": "8–10/lado"
+  },
+  {
+    "name": "Incline dumbbell press",
+    "motion": "Incline dumbbell press",
+    "reps": "8–10"
+  },
+  {
+    "name": "Lat pulldown",
+    "motion": "Lat pulldown",
+    "reps": "10–12"
+  },
+  {
+    "name": "Dumbbell pullover",
+    "motion": "Dumbbell pullover",
+    "reps": "10–12"
+  },
+  {
+    "name": "Prone pull-down",
+    "motion": "Prone pull-down",
+    "reps": "10–15"
+  },
+  {
+    "name": "Face pull",
+    "motion": "Face pull",
+    "reps": "12–15"
+  },
+  {
+    "name": "Dumbbell reverse fly",
+    "motion": "Dumbbell reverse fly",
+    "reps": "12–15"
+  },
+  {
+    "name": "Prone W raise",
+    "motion": "Prone W raise",
+    "reps": "12–15"
+  },
+  {
+    "name": "Biceps curl",
+    "motion": "Biceps curl",
+    "reps": "10–12"
+  },
+  {
+    "name": "Bottle curl",
+    "motion": "Bottle curl",
+    "reps": "10–12"
+  },
+  {
+    "name": "Hip thrust",
+    "motion": "Hip thrust",
+    "reps": "8–10"
+  },
+  {
+    "name": "Glute bridge",
+    "motion": "Glute bridge",
+    "reps": "6–10"
+  },
+  {
+    "name": "Step-up",
+    "motion": "Step-up",
+    "reps": "8–10/lado"
+  },
+  {
+    "name": "Banded hip abduction",
+    "motion": "Banded hip abduction",
+    "reps": "15–20"
+  },
+  {
+    "name": "Side-lying hip abduction",
+    "motion": "Side-lying hip abduction",
+    "reps": "15–20/lado"
+  },
+  {
+    "name": "Cable kickback",
+    "motion": "Cable kickback",
+    "reps": "12–15/lado"
+  },
+  {
+    "name": "Quadruped hip extension",
+    "motion": "Quadruped hip extension",
+    "reps": "12–15/lado"
+  },
+  {
+    "name": "Push-up no chão",
+    "motion": "Push-up no chão",
+    "reps": "10–12"
+  },
+  {
+    "name": "Backpack row",
+    "motion": "Backpack row",
+    "reps": "12–15"
+  },
+  {
+    "name": "Backpack row com maior carga",
+    "motion": "Backpack row com maior carga",
+    "reps": "12–15"
+  },
+  {
+    "name": "Shoulder press com mochila",
+    "motion": "Shoulder press com mochila",
+    "reps": "10–15"
+  },
+  {
+    "name": "Plank",
+    "motion": "Plank",
+    "reps": "20–40 s"
+  },
+  {
+    "name": "Long-lever plank",
+    "motion": "Long-lever plank",
+    "reps": "20–40 s"
+  },
+  {
+    "name": "Squat com mochila",
+    "motion": "Squat com mochila",
+    "reps": "12–15"
+  },
+  {
+    "name": "Single-leg Romanian deadlift",
+    "motion": "Single-leg Romanian deadlift",
+    "reps": "10–12"
+  },
+  {
+    "name": "Low step-up",
+    "motion": "Low step-up",
+    "reps": "10–12/lado"
+  },
+  {
+    "name": "Step-up com mochila",
+    "motion": "Step-up com mochila",
+    "reps": "10–12/lado"
+  },
+  {
+    "name": "Single-leg glute bridge",
+    "motion": "Single-leg glute bridge",
+    "reps": "12–15"
+  },
+  {
+    "name": "Side-lying hip abduction com banda",
+    "motion": "Side-lying hip abduction com banda",
+    "reps": "15–20/lado"
+  },
+  {
+    "name": "Supported reverse lunge",
+    "motion": "Supported reverse lunge",
+    "reps": "8–10/lado"
+  },
+  {
+    "name": "Bulgarian split squat",
+    "motion": "Bulgarian split squat",
+    "reps": "8–10/lado"
+  },
+  {
+    "name": "Single-arm row",
+    "motion": "Single-arm row",
+    "reps": "10–12/lado"
+  },
+  {
+    "name": "Single-arm row com maior carga",
+    "motion": "Single-arm row com maior carga",
+    "reps": "10–12/lado"
+  },
+  {
+    "name": "Bird dog",
+    "motion": "Bird dog",
+    "reps": "8–10/lado"
+  },
+  {
+    "name": "Bird dog com pausa",
+    "motion": "Bird dog com pausa",
+    "reps": "8–10/lado"
+  },
+  {
+    "name": "Sit-to-stand",
+    "motion": "Sit-to-stand",
+    "reps": "6–10"
+  },
+  {
+    "name": "Wall push-up",
+    "motion": "Wall push-up",
+    "reps": "6–10"
+  },
+  {
+    "name": "Single-leg stance com apoio",
+    "motion": "Single-leg stance com apoio",
+    "reps": "20–30 s/lado"
+  }
+]

@@ -641,7 +641,7 @@ export async function rescheduleBookingAdminAction(args: {
     await Promise.allSettled([
       notify ? dispatchBookingCreated(newId) : Promise.resolve(),
       pushBookingToCalendars(newId),
-      removeBookingFromCalendars(bookingId),
+      newId === bookingId ? Promise.resolve() : removeBookingFromCalendars(bookingId),
     ]);
 
     await logAudit("booking_reschedule_admin", {
@@ -657,7 +657,7 @@ export async function rescheduleBookingAdminAction(args: {
     revalidateAvailabilityViews();
     return { ok: true };
   } catch (e: any) {
-    logError("rescheduleBookingAdminAction", e);
+    if (!["P0098","P0099"].includes(e?.code)) logError("rescheduleBookingAdminAction", e);
     // Sinal de horário ocupado (P0098): não é erro — a UI pergunta se quer
     // reagendar por cima do "Ocupado" (depois chama outra vez com force=true).
     if (e?.code === "P0098") {

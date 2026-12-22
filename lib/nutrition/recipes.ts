@@ -1,4 +1,5 @@
 import "server-only";
+import macros from "./foco/recipes.json";
 import type { Recipe } from "./catalog-types";
 
 // Edição LEAP de «São Receitas Saudáveis?», volumes 1 e 2 (18/12/2026).
@@ -9,7 +10,7 @@ export const bookRecipes: Recipe[] = [
     id: "panquecas", name: "Panquecas de banana", title: "Panquecas Proteicas",
     photo: "/images/nutricao/panquecas.jpg",
     volume: 1, page: 8, servings: 1, portion: "1 dose",
-    kcal: 524, protein: 43, carbs: 61, fat: 14,
+    ...macros["panquecas"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten","Banana"],
     items: [
       "2 ovos",
@@ -39,7 +40,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p27", name: "Tacos de vaca com manga", title: "Tacos à Minha Maneira",
     photo: "/images/nutricao/v2-p27.jpg",
     volume: 2, page: 27, servings: 2, portion: "2 tacos",
-    kcal: 570, protein: 40, carbs: 43, fat: 27,
+    ...macros["v2-p27"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Leite"],
     minutes: 20,
     video: "https://www.instagram.com/reel/DURCythDus6/",
@@ -82,7 +83,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p14", name: "Iogurte grego com granola", title: "Iogurte Grego com Granola Fit",
     photo: "/images/nutricao/v2-p14.jpg",
     volume: 2, page: 14, servings: 1, portion: "1 taça",
-    kcal: 345, protein: 21, carbs: 43, fat: 10,
+    ...macros["v2-p14"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Amendoim","Banana"],
     minutes: 5,
     items: [
@@ -114,7 +115,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p62", name: "Salmão com batata-doce", title: "A Marmita de Salmão e Batata-Doce",
     photo: "/images/nutricao/v2-p62.jpg",
     volume: 2, page: 62, servings: 1, portion: "1 marmita",
-    kcal: 550, protein: 36, carbs: 44, fat: 25,
+    ...macros["v2-p62"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Peixe"],
     minutes: 30,
     video: "https://www.instagram.com/reel/DUBfXjFiPpz/",
@@ -147,7 +148,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p16", name: "Iogurte com banana caramelizada", title: "Iogurte Grego com Banana Caramelizada",
     photo: "/images/nutricao/v2-p16.jpg",
     volume: 2, page: 16, servings: 1, portion: "1 dose",
-    kcal: 600, protein: 65, carbs: 65, fat: 9,
+    ...macros["v2-p16"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Banana"],
     minutes: 10,
     video: "https://www.instagram.com/reel/DdBit67OOom/",
@@ -181,7 +182,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p25", name: "Taça de frango e abacate", title: "Power Bowl de Frango",
     photo: "/images/nutricao/v2-p25.jpg",
     volume: 2, page: 25, servings: 1, portion: "1 taça",
-    kcal: 520, protein: 56, carbs: 27, fat: 20,
+    ...macros["v2-p25"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango","Leite","Abacate"],
     minutes: 30,
     items: [
@@ -222,7 +223,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p12", name: "Tosta de ovo e abacate", title: "Tosta Proteica de Ovo & Abacate",
     photo: "/images/nutricao/v2-p12.jpg",
     volume: 2, page: 12, servings: 1, portion: "1 dose",
-    kcal: 395, protein: 26, carbs: 31, fat: 18,
+    ...macros["v2-p12"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Glúten","Abacate"],
     minutes: 10,
     items: [
@@ -255,7 +256,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p37", name: "Wrap de vaca e queijo cottage", title: "O Modesto Wrap Proteico",
     photo: "/images/nutricao/v2-p37.jpg",
     volume: 2, page: 37, servings: 1, portion: "1 wrap",
-    kcal: 430, protein: 32, carbs: 35, fat: 17,
+    ...macros["v2-p37"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Leite","Glúten","Abacate"],
     minutes: 10,
     items: [
@@ -289,7 +290,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p09", name: "Batido Mendes «All In»", title: "Batido Mendes «All In»",
     photo: "/images/nutricao/v1-p09.jpg",
     volume: 1, page: 9, servings: 1, portion: "1 dose",
-    kcal: 804, protein: 55, carbs: 94, fat: 23,
+    ...macros["v1-p09"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Amendoim","Banana"],
     items: [
       "1 banana",
@@ -315,7 +316,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p10", name: "Waffle com Cobertura de Chocolate", title: "Waffle Proteico",
     photo: "/images/nutricao/v1-p10.jpg",
     volume: 1, page: 10, servings: 1, portion: "1 dose",
-    kcal: 367, protein: 27, carbs: 51, fat: 7,
+    ...macros["v1-p10"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten","Banana"],
     minutes: 7,
     items: [
@@ -351,7 +352,7 @@ export const bookRecipes: Recipe[] = [
     id: "papas", name: "Papas de Aveia", title: "Papas de Aveia",
     photo: "/images/nutricao/papas.jpg",
     volume: 1, page: 11, servings: 1, portion: "1 dose",
-    kcal: 432, protein: 29, carbs: 65, fat: 6,
+    ...macros["papas"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Banana"],
     items: [
       "50 g de flocos de aveia",
@@ -379,7 +380,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p12", name: "Sumo Rubi", title: "Sumo Rubi",
     photo: "/images/nutricao/v1-p12.jpg",
     volume: 1, page: 12, servings: 1, portion: "1 copo",
-    kcal: 201, protein: 4, carbs: 46, fat: 2,
+    ...macros["v1-p12"],
     slots: ["pequeno","lanche"], autoPlan: false, exclusions: [],
     items: [
       "200 ml de água",
@@ -408,7 +409,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p13", name: "Sumo Tropical Verde", title: "Sumo Tropical Verde",
     photo: "/images/nutricao/v1-p13.jpg",
     volume: 1, page: 13, servings: 1, portion: "1 copo",
-    kcal: 250, protein: 4, carbs: 62, fat: 1,
+    ...macros["v1-p13"],
     slots: ["pequeno","lanche"], autoPlan: false, exclusions: [],
     items: [
       "3 kiwis maduros",
@@ -433,7 +434,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p15", name: "Strogonoff de Frango", title: "Strogonoff Fit",
     photo: "/images/nutricao/v1-p15.jpg",
     volume: 1, page: 15, servings: 4, portion: "¼ da receita, sem arroz",
-    kcal: 274, protein: 39, carbs: 7, fat: 9,
+    ...macros["v1-p15"],
     slots: ["almoco","jantar"], autoPlan: false, exclusions: ["Frango","Leite","Glúten"],
     items: [
       "4 peitos de frango (640 g)",
@@ -469,7 +470,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p16", name: "Pizza de Frango com Base de Couve-Flor", title: "Pizza de Frango Low Carb",
     photo: "/images/nutricao/v1-p16.jpg",
     volume: 1, page: 16, servings: 4, portion: "¼ da pizza",
-    kcal: 236, protein: 27, carbs: 17, fat: 8,
+    ...macros["v1-p16"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango","Ovos","Leite"],
     items: [
       "Massa · 1 couve-flor média (1 kg)",
@@ -511,7 +512,7 @@ export const bookRecipes: Recipe[] = [
     id: "burrito", name: "Burrito de Frango com Caril", title: "Burrito de Frango Proteico",
     photo: "/images/nutricao/burrito.webp",
     volume: 1, page: 17, servings: 1, portion: "1 burrito",
-    kcal: 620, protein: 50, carbs: 75, fat: 12,
+    ...macros["burrito"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango","Glúten"],
     items: [
       "150 g de frango cozinhado",
@@ -544,7 +545,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p18", name: "O Hambúrguer", title: "O Hambúrguer",
     photo: "/images/nutricao/v1-p18.jpg",
     volume: 1, page: 18, servings: 1, portion: "1 hambúrguer",
-    kcal: 602, protein: 62, carbs: 26, fat: 26,
+    ...macros["v1-p18"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Ovos","Leite","Glúten"],
     items: [
       "180 g de carne picada (5% de gordura) em forma de hambúrguer",
@@ -576,7 +577,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p19", name: "Os Melhores Bifes de Frango", title: "Os Melhores Bifes de Frango",
     photo: "/images/nutricao/v1-p19.jpg",
     volume: 1, page: 19, servings: 10, portion: "100 g de frango cru",
-    kcal: 118, protein: 23, carbs: 1, fat: 2,
+    ...macros["v1-p19"],
     slots: ["almoco","jantar"], autoPlan: false, exclusions: ["Frango"],
     items: [
       "1 kg de bifes de frango",
@@ -612,7 +613,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p20", name: "A Melhor Carne Picada", title: "A Melhor Carne Picada",
     photo: "/images/nutricao/v1-p20.jpg",
     volume: 1, page: 20, servings: 4, portion: "¼ da receita",
-    kcal: 260, protein: 26, carbs: 4, fat: 15,
+    ...macros["v1-p20"],
     slots: ["almoco","jantar"], autoPlan: false, exclusions: ["Carne de vaca","Leite"],
     items: [
       "500 g de carne picada (10% de gordura)",
@@ -654,7 +655,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p22", name: "Bolo de Banana e Cacau", title: "Bolo de Banana Proteico",
     photo: "/images/nutricao/v1-p22.jpg",
     volume: 1, page: 22, servings: 10, portion: "1 fatia de 50 g",
-    kcal: 83, protein: 5, carbs: 11, fat: 2,
+    ...macros["v1-p22"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Glúten","Banana"],
     items: [
       "4 ovos (220 g)",
@@ -688,7 +689,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p23", name: "Batido de Banana e Chocolate", title: "Smoothie de Chocolate Proteico",
     photo: "/images/nutricao/v1-p23.jpg",
     volume: 1, page: 23, servings: 1, portion: "1 dose",
-    kcal: 414, protein: 49, carbs: 37, fat: 9,
+    ...macros["v1-p23"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Leite","Banana"],
     items: [
       "10 g de chocolate 70% triturado",
@@ -716,7 +717,7 @@ export const bookRecipes: Recipe[] = [
     id: "overnight", name: "Aveia de Véspera com Frutos Vermelhos", title: "Overnight Oats",
     photo: "/images/nutricao/overnight.jpg",
     volume: 1, page: 24, servings: 1, portion: "1 dose",
-    kcal: 353, protein: 20, carbs: 53, fat: 6,
+    ...macros["overnight"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Glúten"],
     items: [
       "50 g de framboesas",
@@ -748,7 +749,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p25", name: "Bolo de Caneca em 5 Minutos", title: "Bolo de Caneca de Chocolate Proteico",
     photo: "/images/nutricao/v1-p25.jpg",
     volume: 1, page: 25, servings: 1, portion: "1 dose",
-    kcal: 317, protein: 28, carbs: 29, fat: 9,
+    ...macros["v1-p25"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten"],
     minutes: 5,
     items: [
@@ -784,7 +785,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p26", name: "Gelado de Banana e Baunilha", title: "Gelado de Banana & Baunilha Proteico",
     photo: "/images/nutricao/v1-p26.jpg",
     volume: 1, page: 26, servings: 1, portion: "1 dose",
-    kcal: 301, protein: 24, carbs: 49, fat: 3,
+    ...macros["v1-p26"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Leite","Banana"],
     items: [
       "2 bananas congeladas (200 g)",
@@ -807,7 +808,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p27", name: "Muffins de Banana com Barra Proteica", title: "Muffins Proteicos com Pepitas de Chocolate",
     photo: "/images/nutricao/v1-p27.jpg",
     volume: 1, page: 27, servings: 4, portion: "1 muffin",
-    kcal: 214, protein: 17, carbs: 21, fat: 7,
+    ...macros["v1-p27"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten","Amendoim","Banana"],
     items: [
       "50 g de farinha de aveia ou de trigo",
@@ -841,7 +842,7 @@ export const bookRecipes: Recipe[] = [
     id: "v1-p28", name: "Pudim de Claras", title: "Pudim Proteico",
     photo: "/images/nutricao/v1-p28.jpg",
     volume: 1, page: 28, servings: 1, portion: "1 dose",
-    kcal: 144, protein: 29, carbs: 2, fat: 2,
+    ...macros["v1-p28"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Leite"],
     items: [
       "100 g de claras de ovo",
@@ -864,7 +865,7 @@ export const bookRecipes: Recipe[] = [
     id: "iogurte", name: "Iogurte Grego com Fruta", title: "Iogurte Proteico com Fruta",
     photo: "/images/nutricao/iogurte.jpg",
     volume: 1, page: 29, servings: 1, portion: "1 dose, sem a fruta",
-    kcal: 206, protein: 39, carbs: 8, fat: 2,
+    ...macros["iogurte"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite"],
     items: [
       "150 g de iogurte grego natural sem açúcar ou quark",
@@ -886,7 +887,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p10", name: "Aveia de Cacau e Amendoim", title: "Overnight Oats de Chocolate & Amendoim",
     photo: "/images/nutricao/v2-p10.jpg", illustrative: true,
     volume: 2, page: 10, servings: 1, portion: "1 taça",
-    kcal: 400, protein: 26, carbs: 33, fat: 18,
+    ...macros["v2-p10"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Amendoim"],
     items: [
       "45 g de flocos de aveia",
@@ -914,7 +915,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p18", name: "Wrap de Cottage e Presunto", title: "Base de Cottage e Ovo com Abacate e Presunto",
     photo: "/images/nutricao/v2-p18.jpg",
     volume: 2, page: 18, servings: 1, portion: "1 dose",
-    kcal: 360, protein: 32, carbs: 5, fat: 23,
+    ...macros["v2-p18"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Abacate"],
     video: "https://www.instagram.com/reel/DcY5q0tN7dJ/",
     items: [
@@ -949,7 +950,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p20", name: "Ovos Benedict", title: "Ovos Benedict",
     photo: "/images/nutricao/v2-p20.jpg",
     volume: 2, page: 20, servings: 1, portion: "1 prato",
-    kcal: 565, protein: 38, carbs: 34, fat: 30,
+    ...macros["v2-p20"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten"],
     items: [
       "Base · 1 pão de hambúrguer, de água ou integral",
@@ -992,7 +993,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p22", name: "O Verdadeiro Batido Proteico", title: "O Verdadeiro Batido Proteico",
     photo: "/images/nutricao/v2-p22.webp",
     volume: 2, page: 22, servings: 1, portion: "1 copo",
-    kcal: 360, protein: 34, carbs: 37, fat: 10,
+    ...macros["v2-p22"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Amendoim","Banana"],
     items: [
       "250 ml de leite magro (ou bebida vegetal sem açúcar)",
@@ -1022,7 +1023,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p29", name: "A Massa que Não Parece Saudável", title: "A Massa que Não Parece Saudável",
     photo: "/images/nutricao/v2-p29.jpg",
     volume: 2, page: 29, servings: 1, portion: "1 dose",
-    kcal: 820, protein: 49, carbs: 57, fat: 44,
+    ...macros["v2-p29"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Peixe","Leite","Glúten"],
     items: [
       "150 g de salmão fresco",
@@ -1061,7 +1062,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p31", name: "Power Bowl de Salmão", title: "Power Bowl de Salmão",
     photo: "/images/nutricao/v2-p31.jpg",
     volume: 2, page: 31, servings: 1, portion: "1 taça",
-    kcal: 790, protein: 40, carbs: 68, fat: 41,
+    ...macros["v2-p31"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Peixe","Leite","Abacate"],
     items: [
       "150 g de salmão fresco",
@@ -1105,7 +1106,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p33", name: "Bowl Mexicana de Carne Picada", title: "Bowl Mexicana de Carne Picada",
     photo: "/images/nutricao/v2-p33.webp",
     volume: 2, page: 33, servings: 1, portion: "1 taça",
-    kcal: 490, protein: 38, carbs: 48, fat: 16,
+    ...macros["v2-p33"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca"],
     items: [
       "150 g de carne de vaca magra picada",
@@ -1144,7 +1145,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p35", name: "Peru Recheado com Espinafres e Queijo", title: "Peito de Peru Recheado com Espinafres e Queijo",
     photo: "/images/nutricao/v2-p35.jpg",
     volume: 2, page: 35, servings: 2, portion: "1 dose",
-    kcal: 300, protein: 55, carbs: 2, fat: 8,
+    ...macros["v2-p35"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Leite"],
     items: [
       "2 peitos de peru (≈ 180–200 g cada)",
@@ -1185,7 +1186,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p39", name: "Penne à Bolonhesa com Cottage", title: "Penne à Bolonhesa com Cottage",
     photo: "/images/nutricao/v2-p39.webp",
     volume: 2, page: 39, servings: 1, portion: "1 dose",
-    kcal: 710, protein: 53, carbs: 74, fat: 23,
+    ...macros["v2-p39"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Leite","Glúten","Abacate"],
     items: [
       "80 g de penne seco",
@@ -1226,7 +1227,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p41", name: "Almôndegas ao Molho de Pimento", title: "Almôndegas com Arroz e Molho de Pimento",
     photo: "/images/nutricao/v2-p41.jpg",
     volume: 2, page: 41, servings: 1, portion: "1 dose",
-    kcal: 620, protein: 43, carbs: 80, fat: 15,
+    ...macros["v2-p41"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Glúten"],
     items: [
       "150 g de carne de vaca picada magra (5% gordura)",
@@ -1269,7 +1270,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p43", name: "Bife com Pappardelle e Pesto", title: "Bife com Pappardelle e Pesto",
     photo: "/images/nutricao/v2-p43.webp",
     volume: 2, page: 43, servings: 1, portion: "1 dose",
-    kcal: 560, protein: 46, carbs: 51, fat: 18,
+    ...macros["v2-p43"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Ovos","Leite","Glúten"],
     items: [
       "150 g de bife de alcatra (ou vazia limpa)",
@@ -1302,7 +1303,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p45", name: "Rigatoni com Frango e Burrata", title: "Massa Cremosa Verde com Frango e Burrata",
     photo: "/images/nutricao/v2-p45.jpg",
     volume: 2, page: 45, servings: 1, portion: "1 dose",
-    kcal: 770, protein: 59, carbs: 69, fat: 28,
+    ...macros["v2-p45"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango","Ovos","Leite","Glúten","Abacate"],
     video: "https://www.instagram.com/reel/Db6DQrhtgAx/",
     items: [
@@ -1344,7 +1345,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p47", name: "Bowl de Batata-Doce Recheada", title: "Bowl de Batata-Doce Recheada",
     photo: "/images/nutricao/v2-p47.jpg",
     volume: 2, page: 47, servings: 1, portion: "1 dose",
-    kcal: 530, protein: 38, carbs: 62, fat: 15,
+    ...macros["v2-p47"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Leite","Abacate"],
     video: "https://www.instagram.com/reel/Da0i7CptvxF/",
     items: [
@@ -1381,7 +1382,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p49", name: "Carbonara Proteica", title: "Carbonara Proteica",
     photo: "/images/nutricao/v2-p49.jpg",
     volume: 2, page: 49, servings: 1, portion: "1 dose",
-    kcal: 595, protein: 33, carbs: 59, fat: 25,
+    ...macros["v2-p49"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten"],
     items: [
       "80 g de esparguete seco",
@@ -1417,7 +1418,7 @@ export const bookRecipes: Recipe[] = [
     id: "marmita-base", name: "A Marmita Base da Semana", title: "A Marmita Base da Semana",
     photo: "/images/nutricao/marmita-base.jpg",
     volume: 2, page: 52, servings: 1, portion: "1 marmita",
-    kcal: 515, protein: 46, carbs: 65, fat: 8,
+    ...macros["marmita-base"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango"],
     video: "https://www.instagram.com/reel/DUBfXjFiPpz/",
     items: [
@@ -1451,7 +1452,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p54", name: "A Marmita que Nunca Falha", title: "A Marmita que Nunca Falha",
     photo: "/images/nutricao/v2-p54.jpg",
     volume: 2, page: 54, servings: 1, portion: "1 marmita",
-    kcal: 580, protein: 39, carbs: 58, fat: 21,
+    ...macros["v2-p54"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca"],
     video: "https://www.instagram.com/reel/DUBfXjFiPpz/",
     items: [
@@ -1484,7 +1485,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p56", name: "A Marmita Leve (mas Sustenta)", title: "A Marmita Leve (mas Sustenta)",
     photo: "/images/nutricao/v2-p56.jpg",
     volume: 2, page: 56, servings: 1, portion: "1 marmita",
-    kcal: 510, protein: 49, carbs: 40, fat: 17,
+    ...macros["v2-p56"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Carne de vaca","Leite"],
     video: "https://www.instagram.com/reel/DUBfXjFiPpz/",
     items: [
@@ -1523,7 +1524,7 @@ export const bookRecipes: Recipe[] = [
     id: "marmita-longa", name: "A Marmita para Dias Longos", title: "A Marmita para Dias Longos",
     photo: "/images/nutricao/marmita-longa.jpg",
     volume: 2, page: 58, servings: 1, portion: "1 marmita",
-    kcal: 465, protein: 44, carbs: 50, fat: 10,
+    ...macros["marmita-longa"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango"],
     video: "https://www.instagram.com/reel/DUBfXjFiPpz/",
     items: [
@@ -1555,7 +1556,7 @@ export const bookRecipes: Recipe[] = [
     id: "marmita-vegetal", name: "A Marmita Vegetal que Funciona", title: "A Marmita Vegetal que Funciona",
     photo: "/images/nutricao/marmita-vegetal.jpg",
     volume: 2, page: 60, servings: 1, portion: "1 marmita",
-    kcal: 565, protein: 38, carbs: 56, fat: 21,
+    ...macros["marmita-vegetal"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Glúten"],
     video: "https://www.instagram.com/reel/DUBfXjFiPpz/",
     items: [
@@ -1591,7 +1592,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p65", name: "Brownie de Cacau e Aveia", title: "Brownie Proteico de Cacau",
     photo: "/images/nutricao/v2-p65.jpg",
     volume: 2, page: 65, servings: 8, portion: "1 fatia",
-    kcal: 80, protein: 8, carbs: 6, fat: 2,
+    ...macros["v2-p65"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten"],
     items: [
       "2 ovos",
@@ -1630,7 +1631,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p67", name: "Cheesecake de Morango sem Forno", title: "Cheesecake Proteico de Morango",
     photo: "/images/nutricao/v2-p67.webp", illustrative: true,
     volume: 2, page: 67, servings: 8, portion: "1 fatia",
-    kcal: 75, protein: 7, carbs: 7, fat: 2,
+    ...macros["v2-p67"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Amendoim"],
     items: [
       "Base · 50 g de farinha de aveia",
@@ -1666,7 +1667,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p69", name: "A Serradura Sem Culpa", title: "A Serradura Sem Culpa",
     photo: "/images/nutricao/v2-p69.webp",
     volume: 2, page: 69, servings: 1, portion: "1 copo",
-    kcal: 220, protein: 22, carbs: 24, fat: 2,
+    ...macros["v2-p69"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten"],
     items: [
       "4 bolachas Maria sem açúcar",
@@ -1696,7 +1697,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p71", name: "Panquecas que Nunca Falham", title: "Panquecas Proteicas que Nunca Falham",
     photo: "/images/nutricao/v2-p71.jpg", illustrative: true,
     volume: 2, page: 71, servings: 1, portion: "1 dose",
-    kcal: 400, protein: 20, carbs: 48, fat: 14,
+    ...macros["v2-p71"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten","Banana"],
     items: [
       "2 ovos",
@@ -1731,7 +1732,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p73", name: "Mousse de Chocolate e Iogurte", title: "Mousse Proteica de Chocolate",
     photo: "/images/nutricao/v2-p73.jpg",
     volume: 2, page: 73, servings: 1, portion: "1 taça",
-    kcal: 215, protein: 38, carbs: 9, fat: 3,
+    ...macros["v2-p73"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Ovos","Leite"],
     items: [
       "170 g de iogurte grego natural 0%",
@@ -1761,7 +1762,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p75", name: "Tiramisu de Aveia e Café", title: "Tiramisu Proteico",
     photo: "/images/nutricao/v2-p75.jpg",
     volume: 2, page: 75, servings: 4, portion: "1 dose",
-    kcal: 280, protein: 26, carbs: 25, fat: 7,
+    ...macros["v2-p75"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Leite","Glúten"],
     video: "https://www.instagram.com/reel/DfKvvOiuYAR/",
     items: [
@@ -1803,7 +1804,7 @@ export const bookRecipes: Recipe[] = [
     id: "smoothie", name: "Smoothie Bowl de Frutos Vermelhos", title: "Smoothie Bowl Proteico",
     photo: "/images/nutricao/smoothie.webp",
     volume: 2, page: 80, servings: 1, portion: "1 taça",
-    kcal: 265, protein: 34, carbs: 16, fat: 6,
+    ...macros["smoothie"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Leite","Amendoim"],
     items: [
       "150 g de iogurte grego 0%",
@@ -1830,7 +1831,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p82", name: "Muffins de Banana e Mirtilos", title: "Muffins de Banana e Mirtilos",
     photo: "/images/nutricao/v2-p82.webp",
     volume: 2, page: 82, servings: 6, portion: "1 muffin",
-    kcal: 175, protein: 12, carbs: 22, fat: 4,
+    ...macros["v2-p82"],
     slots: ["pequeno","lanche"], autoPlan: true, exclusions: ["Ovos","Leite","Glúten","Amendoim","Banana"],
     items: [
       "2 bananas maduras",
@@ -1865,7 +1866,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p84", name: "Bolinhas de Cacau e Amendoim", title: "Bolinhas Proteicas de Chocolate",
     photo: "/images/nutricao/v2-p84.jpg",
     volume: 2, page: 84, servings: 6, portion: "1 bolinha",
-    kcal: 105, protein: 8, carbs: 9, fat: 5,
+    ...macros["v2-p84"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Leite","Glúten","Amendoim"],
     items: [
       "60 g de farinha de aveia",
@@ -1892,7 +1893,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p86", name: "Café com Gelo e Whey", title: "Shake Rápido de Café Proteico",
     photo: "/images/nutricao/v2-p86.webp", illustrative: true,
     volume: 2, page: 86, servings: 1, portion: "1 copo",
-    kcal: 170, protein: 31, carbs: 7, fat: 1,
+    ...macros["v2-p86"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Leite"],
     items: [
       "150 ml de café frio",
@@ -1918,7 +1919,7 @@ export const bookRecipes: Recipe[] = [
     id: "maca", name: "Maçã com Manteiga de Amendoim", title: "Maçã com Manteiga de Amendoim",
     photo: "/images/nutricao/maca.jpg",
     volume: 2, page: 88, servings: 1, portion: "1 dose",
-    kcal: 185, protein: 4, carbs: 24, fat: 8,
+    ...macros["maca"],
     slots: ["lanche"], autoPlan: true, exclusions: ["Amendoim"],
     items: [
       "1 maçã",
@@ -1941,7 +1942,7 @@ export const bookRecipes: Recipe[] = [
     id: "v2-p90", name: "Triângulos Crocantes de Frango", title: "Triângulos Crocantes de Frango",
     photo: "/images/nutricao/v2-p90.jpg",
     volume: 2, page: 90, servings: 3, portion: "1 dose (1/3 da receita)",
-    kcal: 510, protein: 60, carbs: 38, fat: 13,
+    ...macros["v2-p90"],
     slots: ["almoco","jantar"], autoPlan: true, exclusions: ["Frango","Ovos","Leite","Glúten"],
     video: "https://www.instagram.com/reel/De6ggMROFco/",
     items: [

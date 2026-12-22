@@ -5,6 +5,7 @@ import Image from "next/image";
 import {places,requirements,type Routine,type Coach} from "@/lib/nutrition/coaching";
 import type {Recipe} from "@/lib/nutrition/catalog-types";
 import {slots,labels,avoid} from "@/lib/nutrition/planner";
+import catalogMoves from "@/lib/nutrition/foco/movements.json";
 import base from "@/lib/nutrition/leap-workouts.json";
 import {publishItem} from "./actions";
 import type {catalog} from "@/lib/nutrition/coach-store";
@@ -25,7 +26,7 @@ export function Assign({client,today,workouts,assignments}:{client:string;today:
  <p>{mode==="free"?"Neste dia, o cliente escolhe na biblioteca.":mode==="auto"?"Usar as preferências do cliente neste dia.":old?.payload.mode==="manual"?"Vai substituir "+old.payload.workout.title:"Tem prioridade sobre a sugestão automática."}</p>
  <Save label={old?"Substituir treino":"Atribuir treino"} data={{kind:"assignment",key:"",revision:old?.revision,value:{client,day,id,note,mode}}}/></div></details>
 }
-const movements=base.flatMap(w=>w.exercises);
+const movements=[...base.flatMap(w=>w.exercises),...catalogMoves].filter((m,i,all)=>all.findIndex(x=>x.motion===m.motion&&x.name===m.name)===i);
 function EditWorkout({item,revision,close}:{item?:Routine;revision?:string;close:()=>void}){
  const [w,set]=useState<Routine>({id:"",title:"",minutes:15,place:"home",exercises:[],goal:item?.id==="common:recovery"?"Mobilidade":item?.id==="common:functional"?"Resistência":"Força",equipment:item?requirements(item):"Sem material",...item});
  return <section className="card space-y-3 p-4"><h2>Treino</h2><label>Nome<input value={w.title} onChange={e=>set({...w,title:e.target.value})}/></label>
@@ -60,7 +61,7 @@ export function Library({lib,food}:{lib:Lib;food:boolean}){
  return <><button onClick={props.close}>← Biblioteca</button>{food?<EditRecipe {...props} recipes={lib.recipes} item={lib.recipes.find(x=>x.id===edit)}/>:<EditWorkout {...props} item={lib.workouts.find(x=>x.id===edit)}/>}</>}
  return <><button className="btn-gold" onClick={()=>open("")}>{food?"+ Nova receita":"+ Novo treino"}</button>
  <input placeholder="Pesquisar na biblioteca" value={q} onChange={e=>search(e.target.value)}/>
- {food?<p>{lib.recipes.length} receitas · {lib.recipes.filter(r=>r.autoPlan).length} no plano automático</p>:<div className="flex gap-2"><select aria-label="Local" onChange={e=>filter(e.target.value)}><option value="">Todos</option><option value="home">Casa</option><option value="gym">Ginásio</option></select><select aria-label="Tempo" onChange={e=>time(+e.target.value)}><option value="">Duração</option>{[10,15,20,25].map(n=><option key={n} value={n}>Até {n} min</option>)}</select></div>}
+ {food?<p>{lib.recipes.length} receitas · {lib.recipes.filter(r=>r.autoPlan).length} no plano automático</p>:<div className="flex gap-2"><select aria-label="Local" onChange={e=>filter(e.target.value)}><option value="">Todos</option><option value="home">Casa</option><option value="gym">Ginásio</option></select><select aria-label="Tempo" onChange={e=>time(+e.target.value)}><option value="">Duração</option>{[20,30,45,60].map(n=><option key={n} value={n}>Até {n} min</option>)}</select></div>}
  {(food?lib.recipes:lib.workouts).filter(x=>("photo" in x?x.name:x.title).toLowerCase().includes(q.toLowerCase())&&("photo" in x||((!place||x.place===place||x.place==="both")&&(!limit||x.minutes<=limit)))).map(x=><section className="card space-y-2 p-3" key={x.id}>
  <button onClick={()=>open(x.id)} className="flex w-full items-center gap-3 text-left">{"photo" in x&&<Image unoptimized width={64} height={64} alt="" className="size-16 rounded-lg object-cover" src={x.photo}/>}<span className="flex-1"><strong>{"photo" in x?x.name:x.title}</strong><small className="block">{"photo" in x?x.kcal+" kcal por dose":places[x.place]+" · "+x.minutes+" min"}</small></span>Editar ›</button>
  {"photo" in x&&(lib.highlight===x.id?<p>★ Receita da semana</p>:<Save label="Destacar esta semana" data={{kind:"highlight",key:x.id,revision:lib.highlightRev,value:null}}/>)}</section>)}</>

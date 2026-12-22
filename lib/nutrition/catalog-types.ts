@@ -30,6 +30,8 @@ export interface Recipe {
   shop: ShopItem[];
   steps: string[];
   alert: string;
+  diet?:string;
+  allergens?:string[];
   exclusions: string[];
   minutes?: number;
   video?: string;

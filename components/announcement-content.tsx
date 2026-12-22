@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type {ReactNode} from "react";
 import {X} from "lucide-react";
 import modal from "./modal.module.css";
@@ -9,7 +10,7 @@ export function AnnouncementContent({title,body,photo,children,onClose,closing=f
   </div>
   <div className={onClose?`${modal.body} space-y-4 px-5 pb-5 pt-2`:"space-y-4"}>
    <h2 className="text-xl font-bold">{title}</h2>
-   {photo&&<img src={photo} alt="Imagem do comunicado" className="max-h-96 w-full rounded-xl object-contain"/>}
+   {photo&&<Image width={1200} height={1200} unoptimized style={{height:"auto"}} src={photo} alt="Imagem do comunicado" className="max-h-96 w-full rounded-xl object-contain"/>}
    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed [overflow-wrap:anywhere]">{body}</p>{children}
   </div>
  </div>;

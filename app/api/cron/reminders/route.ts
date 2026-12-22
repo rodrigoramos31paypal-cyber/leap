@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
   const { data: bookings, error } = await supabase
     .from("bookings")
-    .select("id, starts_at, session_type, client_id, trainer_id")
+    .select("id, starts_at, session_type, client_id, partner_client_id, partner2_client_id, trainer_id")
     .in("status", ["booked", "confirmed"])
     .gt("starts_at", now.toISOString())
     .lte("starts_at", in24h.toISOString());
@@ -65,7 +65,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, processed: 0, emailSent: 0, inAppSent: 0 });
   }
 
-  const clientIds = Array.from(new Set(bookings.map((b: any) => b.client_id)));
+  const participants = (b: any) => Array.from(new Set<string>(
+    [b.client_id,b.partner_client_id,b.partner2_client_id].filter(Boolean)
+  ));
+  const clientIds = Array.from(new Set(bookings.flatMap(participants)));
   const trainerIds = Array.from(new Set(bookings.map((b: any) => b.trainer_id)));
   const SENTINEL = "00000000-0000-0000-0000-000000000000";
 
@@ -101,6 +104,12 @@ export async function GET(request: NextRequest) {
   let emailSent = 0;
   let inAppSent = 0;
 
+  async function release(id: string) {
+    logError("reminder/delivery",new Error("Delivery failed"));
+    const {error} = await (supabase as any).from("booking_reminders").delete().eq("id",id);
+    if(error) logError("reminder/release",error);
+  }
+
   async function claimAndSendEmail(
     bookingId: string,
     recipientId: string,
@@ -112,12 +121,15 @@ export async function GET(request: NextRequest) {
     if (!(await emailAllowed(supabase as any, recipientId, category))) return;
     const { data: claimed, error: claimErr } = await (supabase as any)
       .from("booking_reminders")
-      .insert({ booking_id: bookingId, recipient_id: recipientId, channel: "email" })
+      .upsert({ booking_id: bookingId, recipient_id: recipientId, channel: "email" },
+        { onConflict: "booking_id,recipient_id,channel", ignoreDuplicates: true })
       .select("id")
       .maybeSingle();
-    if (claimErr || !claimed) return;
-    const res = await sendEmail({ to, ...tpl });
+    if (claimErr) { logError("reminder/claim", claimErr); return; }
+    if (!claimed) return;
+    const res = await sendEmail({ to, ...tpl, timeoutMs: 8000, idempotencyKey: `session-${bookingId}-${recipientId}` });
     if (res.ok) emailSent++;
+    else await release(claimed.id);
   }
 
   async function claimAndPushInApp(
@@ -127,21 +139,11 @@ export async function GET(request: NextRequest) {
     body: string,
     link: string,
   ) {
-    const { data: claimed, error: claimErr } = await (supabase as any)
-      .from("booking_reminders")
-      .insert({ booking_id: bookingId, recipient_id: recipientId, channel: "in_app" })
-      .select("id")
-      .maybeSingle();
-    if (claimErr || !claimed) return;
-    // notifications INSERT → webhook dispara push web automaticamente.
-    await (supabase as any).from("notifications").insert({
-      user_id: recipientId,
-      type: "session_reminder",
-      title,
-      body,
-      link,
+    const {data,error} = await (supabase as any).rpc("leap_session_reminder",{
+      p_booking:bookingId,p_recipient:recipientId,p_title:title,p_body:body,p_link:link
     });
-    inAppSent++;
+    if(error) logError("reminder/in-app",error);
+    else if(data===true) inAppSent++;
   }
 
   // Data-calendário LOCAL (Europe/Lisbon) para o `?d=` do deep-link do
@@ -161,20 +163,13 @@ export async function GET(request: NextRequest) {
     const trainerProfileId = trainerToProfile.get(b.trainer_id);
     const trainerProf = trainerProfileId ? trainerProfMap.get(trainerProfileId) : null;
 
-    await claimAndSendEmail(
-      b.id,
-      b.client_id,
-      client?.email,
-      "sessions",
-      emailTemplates.sessionReminder({ clientName: client?.full_name ?? "atleta", when }),
-    );
-    await claimAndPushInApp(
-      b.id,
-      b.client_id,
-      "Leap Fitness Studio",
-      `Tens uma sessão a ${when}.`,
-      `/app/sessao/${b.id}`,
-    );
+    for (const recipient of participants(b)) {
+      const member = clientMap.get(recipient);
+      await claimAndSendEmail(b.id,recipient,member?.email,"sessions",
+        emailTemplates.sessionReminder({clientName:member?.full_name ?? "atleta",when}));
+      await claimAndPushInApp(b.id,recipient,"Leap Fitness Studio",
+        `Tens uma sessão a ${when}.`,`/app/sessao/${b.id}`);
+    }
 
     if (trainerProfileId) {
       await claimAndSendEmail(

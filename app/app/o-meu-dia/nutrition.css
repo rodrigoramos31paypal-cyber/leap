@@ -1,5 +1,6 @@
 /* Scoped to the client nutrition area, including its portal sheets. */
 .nl {
+  --n-caption:12px;--n-control:13px;--n-card:clamp(14px,3.7cqw,15px);--n-detail:18px;
   --n-gold:#786013;--n-sub:#66645d;--n-bg:#fff;--n-edge:#deddd6;
   --n-tint:#faf5dc;--n-rim:#dcca7c;--n-btn:#e2c32d;
   font-size:14px;line-height:1.35;letter-spacing:-.012em;container-type:inline-size;
@@ -13,12 +14,12 @@
 .nl img{object-fit:cover}
 .nl svg,.nl img{flex-shrink:0}
 .nl strong,.nl h4{font-weight:600}
-.nl small,.nl .nl-sub{display:block;color:var(--n-sub);line-height:1.38;font-size:clamp(11.5px,3.2cqw,13px)}
+.nl small,.nl .nl-sub{display:block;color:var(--n-sub);line-height:1.38;font-size:var(--n-caption)}
 .nl .nl-gold,.nl-tool,.nl-swap,.nl h4{color:var(--n-gold)}
 .nl-heading,.nl-tools,.nl-tool,.nl-actions,.nl-chips,.nl-price,.nl-line,.nl-tip,.nl-open,.nl-offer li,.nl-trial,.nl-meals article,.nl-filters>div,.nl-search{display:flex;align-items:center;gap:8px}
 .nl-heading{justify-content:space-between;margin:5px 0 3px;min-height:44px}
 .nl-heading h2{font-size:clamp(17px,5.3cqw,21px);font-weight:630;letter-spacing:-.035em}
-.nl-tool,.nl-demo .nl-heading{min-height:44px;gap:4px;font-size:clamp(11.5px,3.25cqw,13px);font-weight:550}
+.nl-tool,.nl-demo .nl-heading{min-height:44px;gap:4px;font-size:var(--n-control);font-weight:550}
 .nl-tools{gap:1px}
 .nl-settings{height:44px;width:42px;margin-right:-7px;display:grid;place-items:center;position:relative}
 .nl-settings:before{content:"";position:absolute;left:2px;height:17px;border-left:1px solid var(--n-edge)}
@@ -28,15 +29,15 @@
 .nl-primary,.nl-trial{background:var(--n-btn);color:#171300;border:none}
 .nl-secondary,.nl-chip[aria-pressed=true],.nl-highlight,.nl-tabs button[aria-pressed=true],.nl-tip,.nl-summary,.nl-offer li>span{background:var(--n-tint);border-color:var(--n-rim);color:var(--n-gold)}
 .nl-tabs{display:grid;grid-template-columns:1.06fr 1fr 1fr;gap:3px;padding:3px;border-radius:13px;border:1px solid var(--n-edge);margin-bottom:9px}
-.nl-tabs button{min-width:0;gap:5px;font-weight:550;font-size:clamp(11.5px,3.4cqw,13px);min-height:39px;border-radius:9px}
+.nl-tabs button{min-width:0;gap:5px;font-weight:550;font-size:var(--n-control);min-height:39px;border-radius:9px}
 .nl-tabs button[aria-pressed=true]{font-weight:650}
 .nl-summary,.nl-tip{width:100%;text-align:left;color:inherit;padding:9px 11px;border-radius:13px;border:1px solid var(--n-rim)}
-.nl-summary>span,.nl-summary>span>span{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:clamp(11px,3.1cqw,12px);color:var(--n-sub)}
+.nl-summary>span,.nl-summary>span>span{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:var(--n-caption);color:var(--n-sub)}
 .nl-summary>span .nl-gold{color:var(--n-gold);font-weight:550}
 .nl-values{display:grid;grid-template-columns:1.25fr 1fr 1fr .95fr;margin-top:6px}
 .nl-values div{display:flex;flex-direction:column-reverse;gap:1px}
 .nl-values div+div{padding-left:clamp(6px,2.4cqw,10px);border-left:1px solid var(--n-edge)}
-.nl-values dt,.nl-values small{display:inline;color:var(--n-sub);font-size:clamp(11px,3.1cqw,12.5px);font-weight:400}
+.nl-values dt,.nl-values small{display:inline;color:var(--n-sub);font-size:var(--n-caption);font-weight:400}
 .nl-values dd{font-size:clamp(14px,4.2cqw,17px);font-weight:600;letter-spacing:-.025em;white-space:nowrap}
 .nl-meals{display:grid;gap:6px;margin-top:9px}
 .nl-meals article,.nl-library article,.nl-list,.nl-line,.nl-sheet table{background:var(--n-bg);border-radius:13px;border:1px solid var(--n-edge)}
@@ -46,12 +47,11 @@
 .nl-photo i{position:absolute;bottom:4px;left:4px;display:grid;place-items:center;border-radius:50%;background:#000c;color:white;width:20px;height:20px}
 .nl-open img{border-radius:9px;width:clamp(48px,15cqw,61px);height:clamp(49px,13.3cqw,54px)}
 .nl-copy{flex:1;min-width:0}
-.nl-copy strong,.nl-trial strong,.nl-line strong{display:block;line-height:1.25;font-size:clamp(13px,3.7cqw,15px)}
-.nl-copy small{font-size:clamp(11.5px,3.06cqw,12.5px)}
-.nl-swap{width:clamp(44px,13cqw,53px);min-height:50px;flex-direction:column;gap:3px;font-size:11px;color:var(--n-gold)}
+.nl-copy strong,.nl-trial strong,.nl-line strong{display:block;line-height:1.25;font-size:var(--n-card)}
+.nl-swap{width:clamp(44px,13cqw,53px);min-height:50px;flex-direction:column;gap:3px;font-size:var(--n-caption);color:var(--n-gold)}
 .nl-heart{height:44px;min-width:40px;color:var(--n-sub)}
 .nl-heart[aria-pressed=true]{color:var(--n-gold)}
-.nl-tip{gap:10px;margin-top:9px;font-size:13px;padding:8px 10px}
+.nl-tip{gap:10px;margin-top:9px;font-size:var(--n-control);padding:8px 10px}
 .nl-tip img{width:36px;height:36px;border-radius:50%;border:1px solid var(--n-rim)}
 .nl-tip>span,.nl-line>span,.nl-trial>span:nth-child(2){flex:1;min-width:0}
 .nl-tip small{font-weight:550}
@@ -59,7 +59,7 @@
 .nl-hero img,.nl-hero:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .nl-hero img{width:72%;left:auto}
 .nl-hero:after{content:"";background:linear-gradient(90deg,#14120ffc 24%,#14120fdc 39%,#100e0b42 73%,#100e0b20)}
-.nl-hero span{color:#edd967;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:550}
+.nl-hero span{color:#edd967;text-transform:uppercase;letter-spacing:.14em;font-size:var(--n-caption);font-weight:550}
 .nl-hero h3{margin-top:7px;line-height:1.15;font-size:clamp(19px,5.75cqw,25px);font-weight:660;letter-spacing:-.04em}
 .nl-offer ul{display:grid;gap:10px;margin:14px 0}
 .nl-offer li{gap:10px;font-size:clamp(13px,3.54cqw,15px)}
@@ -71,18 +71,18 @@
 .nl-stack img{border-radius:50%;width:30px;height:30px;border:1px solid #fff9}
 .nl-stack img+img{margin-left:-11px}
 .nl-checkout{margin:13px 0 2px}
-.nl-price{gap:5px;margin-bottom:8px;align-items:baseline;font-size:13px}
+.nl-price{gap:5px;margin-bottom:8px;align-items:baseline;font-size:var(--n-control)}
 .nl-price strong{font-size:23px;letter-spacing:-.045em}
 .nl-price span{margin-left:auto;color:var(--n-sub);font-size:12px}
-.nl-checkout p{font-size:11.5px;text-align:center;color:var(--n-sub);margin-top:7px}
+.nl-checkout p{font-size:var(--n-caption);text-align:center;color:var(--n-sub);margin-top:7px}
 .nl-demo h1{font-size:26px;font-weight:650;letter-spacing:-.04em}
 .nl-demo p{margin:3px 0 12px}
 .nl-filters{display:grid;gap:7px;margin-bottom:9px}
 .nl-search input{font-size:16px;background:transparent;min-width:0;width:100%;border:0;padding:0}
-.nl-search input::placeholder{font-size:13px;color:var(--n-sub)}
+.nl-search input::placeholder{font-size:var(--n-control);color:var(--n-sub)}
 .nl-filters>div{gap:6px}
 .nl-filters select,.nl-filters>div:nth-child(3) button{flex:1;min-width:0}
-.nl-chip,.nl-filters select{font-size:12px;font-weight:500;gap:4px;line-height:1.25;min-height:40px}
+.nl-chip,.nl-filters select{font-size:var(--n-control);font-weight:500;gap:4px;line-height:1.25;min-height:40px}
 .nl-filters select{height:40px}
 .nl-filters .nl-chip[aria-pressed=true] svg:first-child{display:none}
 .nl-filters .nl-chip[aria-pressed=true]{font-weight:650}
@@ -92,7 +92,7 @@
 .nl-library button:first-child{width:100%;text-align:left;padding-bottom:10px}
 .nl-library img{width:100%;height:clamp(80px,26cqw,142px)}
 .nl-library strong,.nl-library small{display:block;padding:0 9px;margin-top:5px}
-.nl-library strong{font-size:clamp(13px,3.5cqw,15px);line-height:1.24}
+.nl-library strong{font-size:var(--n-card);line-height:1.24}
 .nl-library .nl-heart{position:absolute;right:3px;top:3px;border-radius:50%;background:#090909cf;width:38px;height:38px;min-width:0}
 .nl-library .nl-heart[aria-pressed=false]{color:white}
 .nl-library .nl-heart[aria-pressed=true]{color:#e6cc45}
@@ -109,42 +109,41 @@
 .nl-sheet{line-height:1.45}
 .nl-sheet .nl-sub{margin:8px 0 13px}
 .nl-sheet table{width:100%;margin:12px 0}
-.nl-sheet th,.nl-sheet td{padding:8px 4px;font-size:13px;border-bottom:1px solid var(--n-edge);text-align:right}
+.nl-sheet th,.nl-sheet td{padding:8px 4px;font-size:var(--n-control);border-bottom:1px solid var(--n-edge);text-align:right}
 .nl-sheet th:first-child{text-align:left}
 .nl-line{min-height:58px;gap:10px;width:100%;text-align:left;border:none;background:transparent;border-radius:0;border-top:1px solid var(--n-edge);padding:11px 0}
 .nl-line img{height:52px;width:58px;border-radius:9px}
 .nl-line small{margin-top:3px}
-.nl-week{font-size:13px;padding:8px 0}
+.nl-week{font-size:var(--n-control);padding:8px 0}
 .nl-week b{min-width:48px;font-weight:600}
 .nl-week img{width:45px;height:42px}
-.nl-week strong{font-size:13px}
+.nl-week strong{font-size:var(--n-control)}
 .nl-recipe>img{width:100%;height:clamp(140px,48cqw,208px);border-radius:13px}
-.nl-recipe h3{margin:10px 0 4px;font-size:19px;font-weight:650;letter-spacing:-.03em}
+.nl-recipe h3{margin:10px 0 4px;font-size:var(--n-detail);font-weight:650;letter-spacing:-.03em}
 .nl-recipe :is(ul,ol){padding-left:19px;margin:7px 0 15px}
 .nl-recipe ul{list-style:disc}
 .nl-recipe ol{list-style:decimal}
 .nl-recipe li{padding-left:2px;margin:6px 0}
 .nl-recipe li::marker{color:var(--n-gold)}
 .nl-actions>*{flex:1}
-.nl-actions .nl-heart{flex:0 0 auto;min-width:44px;border:1px solid var(--n-edge);border-radius:10px;padding:0 9px;font-size:13px}
-.nl-highlight{margin:12px 0;padding:12px;border-radius:11px;font-size:13px}
+.nl-actions .nl-heart{flex:0 0 auto;min-width:44px;border:1px solid var(--n-edge);border-radius:10px;padding:0 9px;font-size:var(--n-control)}
+.nl-highlight{margin:12px 0;padding:12px;border-radius:11px;font-size:var(--n-control)}
 .nl-form{display:grid;gap:13px}
-.nl-form label{font-size:13px}
+.nl-form label{font-size:var(--n-control)}
 .nl-form select,.nl-form input[type=text]{font-size:16px;display:block;width:100%;margin-top:5px}
 .nl-form input[type=checkbox]{height:20px;width:20px;flex-shrink:0;accent-color:var(--n-btn)}
 .nl-form summary{color:var(--n-gold)}
 @container (max-width:345px){
   .nl-meals .nl-heart,.nl-stack img:nth-child(3){display:none}
-  .nl-chip,.nl-filters select{padding-inline:6px;font-size:11.5px}
+  .nl-chip,.nl-filters select{padding-inline:6px;font-size:var(--n-caption)}
   .nl-filters>div{gap:4px}
   .nl-trial{gap:7px;padding-inline:8px}
   .nl-line{gap:7px}
   .nl-tabs button{gap:3px}
   .nl-tools .nl-tool{gap:2px}
-  .nl-copy small{font-size:11px}
   .nl-open{gap:7px}
-  .nl-values dd{font-size:13px}
-  .nl-values small{font-size:10.5px}
+  .nl-values dd{font-size:var(--n-control)}
+  .nl-values small{font-size:11px}
 }
 @container (min-width:505px){
   .nl-library{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -156,8 +155,8 @@
 .lp-training,.lp-offer,.lp-meals{border:1px solid var(--n-edge);background:var(--n-bg);border-radius:14px;overflow:hidden}
 .lp-training,.lp-cover{position:relative;isolation:isolate;color:white;background:#101010}
 .lp-training img{position:absolute;inset:0 0 0 auto;width:55%;height:100%;mask-image:linear-gradient(to right,transparent,#000 58%);z-index:-1}
-.lp-training>div{padding:12px 14px;font-size:13px}
-.lp-training strong{font-size:19px}
+.lp-training>div{padding:12px 14px;font-size:var(--n-control)}
+.lp-training strong{font-size:var(--n-detail)}
 .lp-training .nl-primary{width:auto;margin-top:8px;min-height:42px}
 .lp-meals button{width:100%;padding:5px 10px}
 .lp-meals button+button{border-top:1px solid var(--n-edge)}
@@ -171,5 +170,22 @@
 .lp-offer ul{line-height:1.65;margin:10px 0 14px}
 .nl .lp-training button,.nl .lp-offer button{font-weight:650}
 
-.nl .nl-actions select.nl-chip{display:block;min-height:42px;padding:5px;border:1px solid var(--n-edge);background:var(--n-bg);border-radius:10px;font-size:12px}
+.nl .nl-actions:has(select.nl-chip){display:grid;grid-template-columns:1fr 1.15fr minmax(104px,1.3fr);gap:6px}
+.nl .nl-actions:has(select.nl-chip) .nl-chip{padding-inline:3px;font-size:var(--n-control)}
+.nl .nl-actions select.nl-chip{display:block;width:100%;text-align:center;min-height:42px;padding:5px;border:1px solid var(--n-edge);background:var(--n-bg);border-radius:10px;font-size:var(--n-control)}
 .lp-training img{object-position:center 25%}
+.lq h3{text-align:center;font-size:clamp(19px,5.5cqw,21px);font-weight:700;line-height:1.2;letter-spacing:-.6px;margin:10px auto 18px;text-wrap:balance}
+.lq-hero{margin:14px auto;display:grid;place-items:center;width:56px;height:56px;color:var(--n-gold);border-radius:18px;background:#d7b62922;border:1px solid #d7b62945}
+.lq p{text-align:center;font-size:14px;margin:10px 0 16px;line-height:1.45}
+.lq-row{display:flex;align-items:center;text-align:left;gap:12px;width:100%;padding:12px 14px;min-height:55px;margin-top:8px;background:var(--n-bg);border-radius:14px;border:1px solid var(--n-edge);font-weight:600}
+.lq-row svg{color:var(--n-gold);flex:none}.lq-row span{flex:1}.lq-row small{display:block;font-weight:400;opacity:.8}
+.lq-row[aria-pressed=true]{border-color:var(--n-gold);background:#d7b62915}
+.lq input[type=number]{display:block;background:var(--n-bg);font-size:16px;width:100%;padding:10px;border:1px solid var(--n-edge);border-radius:10px}
+.lq summary{padding:12px 0;color:var(--n-gold)}
+@media(prefers-reduced-motion:no-preference){.lq{animation:lq-in .18s ease-out}@keyframes lq-in{from{opacity:.5;transform:translateY(6px)}}}
+
+.nl-meals article:has(.meal-size){flex-wrap:wrap}
+.nl-meals article .meal-size{order:5;flex:0 0 100%;position:relative;padding:4px 14px 4px 18px;min-height:44px;border-top:1px solid var(--n-edge);font-size:var(--n-control);line-height:1.4;color:var(--n-sub)}
+.nl-meals article .meal-size span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--n-gold);font-weight:500;font-size:inherit}
+.nl-meals article .meal-size select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.nl-meals article .meal-size:focus-within{outline:2px solid var(--n-gold);outline-offset:-3px;border-radius:10px}

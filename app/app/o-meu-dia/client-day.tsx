@@ -9,7 +9,7 @@ import type {NutritionAccess} from "@/lib/nutrition/access";
 import type {ClientWeekActivity} from "@/lib/nutrition/activity";
 import type {Recipe} from "@/lib/nutrition/catalog-types";
 import type {SavedPlan, SaveResult} from "@/lib/nutrition/saved-plan";
-import {alternatives, fmt, getMeals, labels, nutritionKeys, sections, shopping, spare, swap, toggle, totals, undoExtra, applySecondPortion, WEEK, type Plan} from "@/lib/nutrition/planner";
+import {resizeMeal,alternatives, fmt, getMeals, labels, nutritionKeys, sections, shopping, spare, swap, toggle, totals, undoExtra, applySecondPortion, WEEK, type Plan} from "@/lib/nutrition/planner";
 import {lisbonToday} from "@/lib/my-day-model";
 import {Guided,Settings} from "./coach";
 import type {Coach} from "@/lib/nutrition/coaching";
@@ -50,13 +50,13 @@ function useWorkspace(initial:SavedPlan, paid:boolean){
       }
       revision.current=res.revision;
     }
-    writing.current=false;setStatus("idle");
+    writing.current=false;setStatus("idle");return true;
   }
   function save(next:Plan){
-    if(next===plan)return;
+    if(next===plan)return Promise.resolve(status==="idle");
     if(paid&&status!=="idle"&&status!=="saving"&&status!=="network")return;
     setPlan(next);
-    if(paid){queue.current=next;void flush();}
+    if(paid){queue.current=next;return flush();}
   }
   return {plan,save,status,retry:flush};
 }
@@ -139,6 +139,7 @@ function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity
     {!paid&&!trial?<Offer more={()=>open("more")} pending={pending} enter={enter}/>:<>
       {trial&&<div className="nl-heading"><button className="nl-tool" onClick={()=>{back();setTab("day");}}><ArrowLeft size={17}/>Sair da demonstração</button><strong>O teu dia grátis</strong></div>}
       {paid&&coach&&<Settings coach={coach} step={settings} go={setSettings} plan={plan} recipes={recipes} apply={save} status={status} retry={retry} navigate={changeArea}/>}
+      {paid&&coach&&!coach.prefs&&!settings&&<button className="nl-primary mb-3" onClick={()=>setSettings(1)}>Retomar questionário LEAP+ →</button>}
       {paid&&star&&area==="Alimentação"&&<button className="nl-line" onClick={()=>openRecipe(star)}><Photo recipe={star}/><span><small>Receita da semana</small><strong>{star.name}</strong></span><ChevronRight size={16}/></button>}
       {paid&&coach&&area!=="Alimentação"&&<Guided key={area+day} {...{coach,activity,day,workouts}} overview={area==="Hoje"}/>}
       {!coach&&area!=="Alimentação"&&<Training key={area+day} workouts={workouts} trial={trial} today={activity.days[day]===activity.today} overview={area==="Hoje"}
@@ -146,7 +147,7 @@ function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity
         suggest={trial||(!activity.unavailable&&activity.days[day]>=activity.today&&!activity.byDay[day].length)}/>}
       {area==="Hoje"&&<>
         <div className="nl-heading"><h2>As minhas refeições</h2><button className="nl-tool" onClick={()=>{setTab("day");changeArea("Alimentação");}}>Ver plano<ChevronRight size={16}/></button></div>
-        <div className="lp-meals">{menu.map(({slot,recipe})=><button key={slot} className="nl-open" onClick={()=>openRecipe(recipe)}><Photo recipe={recipe}/><span className="nl-copy"><small>{labels[slot]}</small><strong>{recipe.name}</strong></span><ChevronRight size={15}/></button>)}</div>
+        <div className="lp-meals">{menu.map(({slot,recipe,factor})=><button key={slot} className="nl-open" onClick={()=>openRecipe(recipe)}><Photo recipe={recipe}/><span className="nl-copy"><small>{labels[slot]}{factor!==1?" · "+fmt(factor)+(factor>1?" doses":" dose"):""}</small><strong>{recipe.name}</strong></span><ChevronRight size={15}/></button>)}</div>
         <button className="nl-secondary mt-2" onClick={()=>{setTab("shopping");changeArea("Alimentação");}}><ShoppingBasket size={17}/>Lista de compras</button>
       </>}
       {area==="Alimentação"&&<>
@@ -159,18 +160,20 @@ function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity
           <span><span className="nl-gold">Total das {menu.length} refeições <Info size={13}/></span><span>{trial?"1 dose de cada":ref?"Ref. diária · "+fmt(ref.kcal)+" kcal":"Referência diária"}</span></span>
           <Values values={sum}/>
         </button>
-        <div className="nl-meals">{menu.map(({slot,recipe:r,reused})=><article key={slot}>
+        <div className="nl-meals">{menu.map(({slot,recipe:r,reused,factor})=><article key={slot}>
           <button className="nl-open" onClick={()=>openRecipe(r)}>
             <Photo recipe={r}/>
             <span className="nl-copy">
               <small className="nl-gold">{labels[slot]}{reused?" · 2.ª dose":r.minutes?" · "+r.minutes+" min":""}</small>
               <strong>{r.name}</strong>
-              <small>≈ {fmt(r.kcal)} kcal · {fmt(r.protein)} g de proteína{r.illustrative?" · Imagem ilustrativa":""}</small>
+              <small>≈ {fmt(Math.round(r.kcal*factor*10)/10)} kcal · {fmt(Math.round(r.protein*factor*10)/10)} g de proteína{r.illustrative?" · Imagem ilustrativa":""}</small>
             </span>
           </button>
+          {paid&&!reused&&plan.carry[d]?.from!==slot&&<label className="meal-size flex items-center justify-between gap-2">A minha porção<span aria-hidden="true">{fmt(factor)} {factor<=1?"dose":"doses"}<ChevronDown size={14}/></span><select aria-label={"Porção de "+r.name} value={factor} onChange={e=>save(resizeMeal(recipes,plan,d,slot,Number(e.target.value)))}>{[0.5,1,1.5,2].map(n=><option key={n} value={n}>{fmt(n)} {n<=1?"dose":"doses"}</option>)}</select></label>}
           {paid&&<Favorite recipe={r} plan={plan} save={save}/>}
           <button className="nl-swap" aria-label={"Trocar "+labels[slot].toLowerCase()} onClick={()=>open({slot})}><RefreshCw size={15}/>Trocar</button>
         </article>)}</div>
+        {paid&&<p className="nl-sub">A porção ajusta os totais do dia. A lista de compras conta receitas inteiras. As refeições com segunda dose reservada mantêm uma dose por dia.</p>}
         {paid&&<button className="nl-tip" onClick={()=>open("tip")}><Image src="/images/nutricao/joao.jpg" unoptimized alt="" width={38} height={38}/>
           <span><small className="nl-gold">Dica do João</small>{tip}</span><ChevronRight size={16}/></button>}
       </>}
@@ -197,7 +200,7 @@ function Workspace({settings,setSettings,coach,area,changeArea,workouts,activity
         {sheet==="reference"&&<ReferenceForm current={ref} apply={reference=>apply({...plan,reference})}/>}
         {sheet==="week"&&<Week recipes={recipes} plan={plan} day={day} dates={activity.days} apply={apply} goto={i=>{setDay(i);setTab("day");open(null);}}/>}
         {sheet==="info"&&<>
-          <p>Contamos uma dose de cada receita. Os valores do menu são estimativas.</p>
+          <p>{trial?"Contamos uma dose de cada receita.":"Os totais refletem as porções escolhidas para este dia."} Os valores são estimativas.</p>
           <table><thead><tr><th>Nutriente</th><th>Refeições</th>{ref&&<th>Referência</th>}</tr></thead>
           <tbody>{nutritionKeys.map(k=><tr key={k}><th>{metrics[k]}</th><td>{fmt(sum[k])} {k==="kcal"?"kcal":"g"}</td>{ref&&<td>{fmt(ref[k])} {k==="kcal"?"kcal":"g"}</td>}</tr>)}</tbody></table>
           <p className="nl-sub">As porções das receitas não se ajustam automaticamente à tua referência.</p>

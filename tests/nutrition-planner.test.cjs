@@ -13,6 +13,8 @@ function load(name, deps = {}) {
   });
   const result = {};
   new Function("exports", "require", outputText)(result, id => {
+    if(id==="./foco/compatible.cjs")return require("../lib/nutrition/foco/compatible.cjs");
+    if(id==="./foco/recipes.json")return {default:require("../lib/nutrition/foco/recipes.json")};
     if (id === "server-only") return {};
     assert.ok(Object.hasOwn(deps, id), "Unexpected planner dependency " + id);
     return deps[id];
@@ -257,4 +259,23 @@ test("week generation is deterministic, rolls the seed over, and preserves prefe
   assert.deepEqual(buildPlan(paid, "2026-12-21", following), following);
   checkWeek(next);
   checkWeek(following);
+});
+
+test("Foco · metadados originais, preferências e exclusões",()=>{
+ const catalog=require("../lib/nutrition/foco/recipes.json");
+ assert.equal(paid.length,58);
+ for(const r of paid){
+ for(const k of ["kcal","protein","carbs","fat"])assert.equal(r[k],catalog[r.id][k]);
+ for(const tag of r.allergens)assert.equal(fits(r,{...prefs,excludeTags:[tag]}),false);
+ }
+ assert.equal(buildPlan(paid,monday,undefined,{prefs:{...prefs,vegetarian:true}}),null);
+});
+test("Porções · compras por receita e proteção de sobras",()=>{
+ const {resizeMeal}=load("planner"),p=trialPlan();
+ const next=resizeMeal(trial,p,0,0,2);
+ assert.notDeepEqual(shopping(trial,next,0),shopping(trial,p,0));
+ const shared=applySecondPortion(paid,twoDays(),0);
+ assert.ok(shared.carry[0]);
+ assert.equal(resizeMeal(paid,shared,0,shared.carry[0].from,2),shared);
+ assert.equal(resizeMeal(paid,shared,1,1,2),shared);
 });

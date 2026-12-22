@@ -1,3 +1,4 @@
+import {personalize,tracks} from "@/lib/nutrition/program";
 import Link from "next/link";
 import {coachAccess} from "@/lib/nutrition/coach-store";
 import {eur} from "@/lib/utils";
@@ -23,9 +24,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{tab?:st
 }
 async function Overview({id,q,filter,section,allowed}:{allowed:boolean;id?:string;q:string;filter:string;section:number}){
  const today=lisbonToday(),days=weekDays(today),now=Date.now();
- const orders=await collect<Order>(i=>db().from("nutrition_orders").select("id,archived_at,client_id,payment_method,amount_cents,stripe_refunded_cents,status,confirmed_at,expires_at,client:profiles!client_id(full_name)").or("stripe_mode.is.null,stripe_mode.eq.live").in("status",["confirmed","pending"]).order("id").range(i,i+499));
- const paid=orders.filter(o=>o.status==="confirmed"),pending=orders.filter(o=>o.status==="pending");
- const active=paid.filter(o=>Date.parse(o.expires_at??"")>now);
+ const orders=await collect<Order>(i=>{const query=db().from("nutrition_orders").select("id,archived_at,client_id,payment_method,amount_cents,stripe_refunded_cents,status,confirmed_at,expires_at,client:profiles!client_id(full_name)").or("stripe_mode.is.null,stripe_mode.eq.live");if(id)query.eq("client_id",id);
+ if(section===0)query.or("status.eq.pending,expires_at.gt."+new Date(now).toISOString());
+ if(section===4&&filter==="Arquivo")query.or("status.eq.confirmed,status.eq.pending,archived_at.not.is.null");
+ else query.in("status",["confirmed","pending"]);
+ return query.order("id").range(i,i+499)});
+ const paid=orders.filter(o=>o.status==="confirmed"),pending=orders.filter(o=>o.status==="pending"&&!o.archived_at);
+ const active=[...new Map(paid.filter(o=>Date.parse(o.expires_at??"")>now)
+ .sort((a,b)=>Date.parse(a.expires_at!)-Date.parse(b.expires_at!)).map(o=>[o.client_id,o])).values()];
  const free=active.filter(o=>o.payment_method==="complimentary");
  const month=paid.filter(o=>o.confirmed_at&&lisbonToday(new Date(o.confirmed_at)).slice(0,7)===today.slice(0,7));
  const amount=month.reduce((n,o)=>n+Math.max(0,o.amount_cents-(o.stripe_refunded_cents??0)),0);
@@ -48,12 +54,14 @@ async function Overview({id,q,filter,section,allowed}:{allowed:boolean;id?:strin
  if(!allowed)return totals;
  const [plans,prefs,logs]=await Promise.all([
  db().rpc("leap_shared_meals",{recipient:null}).then(({data,error})=>error?null:data?.count),
- collect<{client_id:string;payload:Prefs}>(i=>db().from("leap_coaching").select("client_id,payload").eq("kind","prefs").eq("payload->>history","true").order("id").range(i,i+499)),
+ collect<{client_id:string}>(i=>db().from("leap_coaching").select("client_id").eq("kind","prefs").eq("payload->>history","true").order("id").range(i,i+499)),
  collect<{client_id:string;slot:string;full:Log["full"]}>(i=>db().from("leap_coaching").select("client_id,slot,full:payload->full").eq("kind","session").eq("payload->>share","true").gte("slot",shiftDay(today,-6)).order("id").range(i,i+499))]);
  const enabled=new Set(prefs.map(p=>p.client_id));
- const visible=logs.filter(l=>enabled.has(l.client_id)&&active.some(o=>o.client_id===l.client_id));
+ const activeIds=new Set(active.map(o=>o.client_id));
+ const visible=logs.filter(l=>enabled.has(l.client_id)&&activeIds.has(l.client_id));
+ const seen=new Set(visible.map(l=>l.client_id));
  const completed=visible.filter(l=>l.slot>=days[0]&&("full" in l&&l.full===true));
- const follow=active.filter(o=>lisbonToday(new Date(o.expires_at!))<=shiftDay(today,7)||(enabled.has(o.client_id)&&!visible.some(l=>l.client_id===o.client_id)&&o.confirmed_at&&lisbonToday(new Date(o.confirmed_at))<=shiftDay(today,-7)));
+ const follow=active.filter(o=>lisbonToday(new Date(o.expires_at!))<=shiftDay(today,7)||(enabled.has(o.client_id)&&!seen.has(o.client_id)&&o.confirmed_at&&lisbonToday(new Date(o.confirmed_at))<=shiftDay(today,-7)));
  return <><Link href={url+"?tab=Clientes"} className="card block space-y-1 bg-gradient-to-br from-gold-500/15 to-transparent p-4">Acessos ativos<h2>{active.length}</h2>{active.length-free.length} pagos · {free.length} oferecidos ›</Link>
  <div className="grid grid-cols-2 gap-3"><div className="card p-3">Treinos concluídos<h2>{completed.length}</h2>Esta semana · {new Set(completed.map(l=>l.client_id)).size} clientes</div><Link className="card p-3" href="/admin/pagamentos?tipo=leap&tab=pendentes">Pendentes<h2>{pending.length}</h2>Ver pagamentos ›</Link></div>
  <Link className="card block p-3" href={url+"?tab=Clientes"}>{typeof plans==="number"?plans+" planos de alimentação guardados":"Contagem indisponível"} · {active.length} acessos</Link>
@@ -63,18 +71,24 @@ async function Overview({id,q,filter,section,allowed}:{allowed:boolean;id?:strin
 async function Member({client,today,days,filter}:{filter:string;client:string;today:string;days:string[]}){
  const [c,lib,sessions]=await Promise.all([coaching(client,true),catalog(),pt(client,days[0],days[6])]);
  const p=c.prefs?.payload,logs=shared(p,c.logs);
- const week=schedule({...c,logs:p?.history?c.logs.filter(l=>l.payload.share&&days.includes(l.slot)):[]},{days,today,unavailable:false,byDay:days.map(d=>sessions.includes(d)?[{id:d,kind:"pt",title:"PT",detail:""}]:[])},lib.workouts);
+ const permitted={...c,logs:p?.history?c.logs.filter(l=>l.payload.share).map(l=>({...l,payload:{...l.payload,performance:l.payload.shareSets&&p.performance?l.payload.performance:undefined}})):[]};
+ const adapted=personalize(lib.workouts,permitted,today);
+ const week=schedule({...c,previous:permitted.logs.filter(l=>l.slot<days[0]),logs:p?.history?c.logs.filter(l=>l.payload.share&&days.includes(l.slot)):[]},{days,today,unavailable:false,byDay:days.map(d=>sessions.includes(d)?[{id:d,kind:"pt",title:"PT",detail:""}]:[])},adapted);
  const {data,error}=p?.food||p?.reference?await db().rpc("leap_shared_meals",{recipient:client}):{data:null,error:null};
  const plan=data?.plan as Plan|undefined,ref=p?.reference&&data?.reference;
  return <><nav className="flex gap-2">{["Acompanhamento","Plano","Histórico"].map(t=><Link className="flex-1 rounded-xl p-2 text-center text-xs" aria-current={(filter||"Acompanhamento")===t?"page":undefined} key={t} href={url+"?id="+client+"&filter="+t}>{t}</Link>)}</nav>
  {filter!=="Histórico"&&<><section className="card space-y-2 p-4"><h2>Esta semana · {sessions.length} sessões PT</h2>
+ {p?.program&&<h3>{p.program.track?tracks[p.program.track]:"Acompanhamento individual"}</h3>}
  <p>{p?[p.goal,p.experience,places[p.place],p.equipment,p.minutes+" min",p.count+" extras por semana"].filter(Boolean).join(" · "):"Preferências por definir"}</p>
  {logs&&<p>{logs.filter(l=>l.full&&days.includes(l.day)).length} extras concluídos esta semana</p>}
  {sessions.map((d,i)=><p key={i}>{date(d)} · Sessão com PT</p>)}
- {week.map((a,i)=>a&&!a.mode&&<p key={i}>{date(days[i])} · {a.workout.title} · Sugestão sujeita à atividade do cliente</p>)}
+ {week.map((a,i)=>a&&!a.mode&&<details className="py-2" key={i}><summary>{date(days[i])} · {a.workout.title}</summary>
+ <p className="text-sm">Sugestão sujeita à atividade do cliente</p>
+ {a.workout.exercises.map((ex,j)=><p key={j} className="py-1 text-sm">{ex.name} · {ex.reps}</p>)}</details>)}
  {c.assignments.filter(a=>a.slot>=days[0]&&a.payload.mode==="manual").map(a=><p key={a.slot}>{date(a.slot)} · {a.payload.workout.title} · PT {a.payload.note}</p>)}</section>
  <Assign client={client} today={today} workouts={lib.workouts} assignments={c.assignments}/></>}
- {filter!=="Plano"&&<section className="card space-y-3 p-4"><h2>{filter==="Histórico"?"Histórico · últimas 13 semanas":"Registos desta semana"}</h2>{!logs?"Histórico privado":!logs.some(l=>filter==="Histórico"||days.includes(l.day))?"Sem registos recentes":logs.filter(l=>filter==="Histórico"||days.includes(l.day)).map(l=><div key={l.day}>{date(l.day)} · {l.title}<p>{l.full?"Concluído":"Parcial"} {l.effort} {l.note}</p></div>)}</section>}
+ {filter!=="Plano"&&<section className="card space-y-3 p-4"><h2>{filter==="Histórico"?"Histórico · últimas 13 semanas":"Registos desta semana"}</h2>{!logs?"Histórico privado":!logs.some(l=>filter==="Histórico"||days.includes(l.day))?"Sem registos recentes":logs.filter(l=>filter==="Histórico"||days.includes(l.day)).map(l=><div key={l.day}>{date(l.day)} · {l.title}<p>{l.full?"Concluído":"Parcial"} {l.effort} {l.note}</p>
+ {l.performance?.map(ex=><details key={ex.key} className="py-2"><summary>{ex.name}</summary>{ex.sets.map((entry,i)=><p key={i} className="text-sm">{i+1}. {[entry.kg!=null&&entry.kg+" kg",entry.reps!=null&&entry.reps+" rep.",entry.seconds!=null&&entry.seconds+" s",entry.rir!=null&&"RIR "+entry.rir].filter(Boolean).join(" · ")||"Sem registo"}</p>)}</details>)}</div>)}</section>}
  {filter!=="Histórico"&&<section className="card space-y-2 p-4"><h2>Alimentação</h2>{error?"Leitura indisponível":<>
  {ref&&<p>{ref.kcal} kcal · Proteína {ref.protein} g · Hidratos {ref.carbs} g · Gordura {ref.fat} g</p>}
  {!p?.food?"Plano privado":plan?.monday===days[0]?<><small>Refeições planeadas, sem confirmação de consumo.</small>{days.map((d,i)=><p key={d}>{date(d)} · {getMeals(lib.recipes,plan,i).map(m=>m.recipe?.name??"Receita indisponível").join(", ")}</p>)}</>:"Sem plano guardado esta semana"}</>}</section>}</>

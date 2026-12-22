@@ -10,6 +10,8 @@ function load(file, deps = {}) {
   });
   const result = {};
   new Function("exports", "require", outputText)(result, name => {
+    if(name==="./foco/recipes.json")return {default:require("../lib/nutrition/foco/recipes.json")};
+    if(name.startsWith("./foco/"))return require("../lib/nutrition/"+name);
     if(name === "server-only") return {};
     assert.ok(Object.hasOwn(deps, name), "Unexpected dependency " + name);
     return deps[name];
@@ -131,4 +133,16 @@ test("the shop directs nutrition to the in-app plan and keeps packs and gifts",(
   assert.match(text,/href: "\/app\/comprar"/);
   assert.match(text,/href: "\/app\/oferecer"/);
   assert.doesNotMatch(text,/leap-extra|21 Dias/i);
+});
+test("Porções · conservar na semana, recalcular totais, validar e repor ao trocar",async()=>{
+ const {readPlan,persistPlan}=client(),{plan}=await readPlan(recipes,monday);
+ const initial=planner.getMeals(recipes,plan,0),one=initial[0].recipe;
+ const resized=planner.resizeMeal(recipes,plan,0,0,2);
+ assert.equal(planner.totals(planner.getMeals(recipes,resized,0)).kcal,planner.totals(initial).kcal+one.kcal);
+ assert.ok((await persistPlan({plan:resized,revision:null})).revision);
+ const saved=await readPlan(recipes,monday);assert.equal(planner.portion(saved.plan,0,0),2);
+ const changed=planner.swap(recipes,saved.plan,0,0,planner.alternatives(recipes,saved.plan,0,0)[0].id);
+ assert.equal(planner.portion(changed,0,0),1);
+ saved.plan.portions["0-0"].factor=-1;
+ assert.deepEqual(await persistPlan(saved),{error:"invalid"});
 });

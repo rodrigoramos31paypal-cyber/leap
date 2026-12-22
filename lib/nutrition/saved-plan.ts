@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { lisbonToday, weekDays, validDay } from "@/lib/my-day-model";
-import { buildPlan, avoid, type Plan } from "./planner";
+import { buildPlan, avoid, extraFoods, type Plan } from "./planner";
 import type { Recipe } from "./catalog-types";
 
 import {catalog} from "./coach-store";
@@ -12,8 +12,9 @@ import { getNutritionAccess } from "./access";
 const id=z.string().min(1).max(100);
 const planSchema=z.object({
   monday:z.string().refine(validDay),
+  portions:z.record(z.string().regex(/^[0-6]-[0-3]$/),z.object({id,factor:z.union([z.literal(0.5),z.literal(1),z.literal(1.5),z.literal(2)])})).optional(),
   seed:z.number().int().min(0).max(99999),
-  prefs:z.object({count:z.union([z.literal(3),z.literal(4)]),omit:z.array(z.string().refine(v=>avoid.includes(v))).max(avoid.length)}),
+  prefs:z.object({vegetarian:z.boolean().optional(),excludeTags:z.array(z.string().refine(k=>Object.hasOwn(extraFoods,k))).max(6).optional(),count:z.union([z.literal(3),z.literal(4)]),omit:z.array(z.string().refine(v=>avoid.includes(v))).max(avoid.length)}),
   days:z.array(z.array(z.string().max(100)).length(4)).length(7),
   favorites:z.array(id).max(500),
   reference:z.object({kcal:z.number().int().min(1200).max(5000),protein:z.number().int().positive().max(600),carbs:z.number().int().positive().max(1250),fat:z.number().int().positive().max(200),goal:z.enum(["manter","perder","ganhar"])}).nullable(),
@@ -59,4 +60,15 @@ export async function persistPlan(input:unknown):Promise<SaveResult>{
   const {error,data}=await write.select("revision").maybeSingle();
   if(error)return {error:error.code==="23505"?"conflict":error.code==="42501"?"session":"network"};
   return data?.revision===next?{revision:next}:{error:"conflict"};
+}
+
+export async function profileAge(owner:string,today:string){
+  try{
+    const client=await createClient();
+    const {data}=await (client as unknown as SupabaseClient).from("profiles").select("date_of_birth").eq("id",owner).maybeSingle();
+    const dob=data?.date_of_birth;
+    if(typeof dob!=="string"||!validDay(dob))return;
+    const age=Number(today.slice(0,4))-Number(dob.slice(0,4))-Number(today.slice(5)<dob.slice(5));
+    return age>0&&age<=110?age:undefined;
+  }catch{return}
 }

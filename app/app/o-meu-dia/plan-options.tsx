@@ -2,7 +2,7 @@ import {useState} from "react";
 import Image from "next/image";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import type {Recipe} from "@/lib/nutrition/catalog-types";
-import {avoid, buildPlan, fmt, nutritionKeys, toggle, type Plan, type Reference} from "@/lib/nutrition/planner";
+import {avoid, extraFoods, buildPlan, fmt, nutritionKeys, toggle, type Plan, type Reference} from "@/lib/nutrition/planner";
 import {estimate} from "@/lib/nutrition/reference";
 import {Chip} from "./recipes";
 
@@ -21,8 +21,12 @@ export function Preferences({recipes,plan,apply,reference,expires,wizard}:{wizar
   return <>
     <h4>Refeições por dia</h4>
     <div className="nl-chips">{([3,4] as const).map(count=><Chip key={count} on={prefs.count===count} click={()=>setPrefs({...prefs,count})}>{count===3?"3 · Sem lanche":"4 · Com lanche"}</Chip>)}</div>
+    {(prefs.vegetarian||buildPlan(recipes,plan.monday,undefined,{prefs:{...prefs,vegetarian:true,omit:[],excludeTags:[]}}))&&<>
+    <h4>Preferência alimentar</h4>
+    <div className="nl-chips"><Chip on={!prefs.vegetarian} click={()=>setPrefs({...prefs,vegetarian:false})}>Variada</Chip><Chip on={!!prefs.vegetarian} click={()=>setPrefs({...prefs,vegetarian:true})}>Vegetariana</Chip></div></>}
     <h4>O que preferes evitar?</h4>
     <div className="nl-chips">{avoid.map(food=><Chip key={food} on={prefs.omit.includes(food)} click={()=>setPrefs({...prefs,omit:toggle(prefs.omit,food)})}>{food}</Chip>)}</div>
+    <details><summary>Mais filtros · {prefs.excludeTags?.length??0} selecionados</summary><div className="nl-chips">{Object.entries(extraFoods).map(([id,label])=><Chip key={id} on={!!prefs.excludeTags?.includes(id)} click={()=>setPrefs({...prefs,excludeTags:toggle(prefs.excludeTags??[],id)})}>{label}</Chip>)}</div></details>
     <p className="nl-sub">Estes filtros servem para escolher receitas. Se tens alergias, confirma sempre os ingredientes e os rótulos.</p>
     {!next?<p role="alert">Não há pratos diferentes suficientes para este plano. Experimenta outra combinação.</p>:
       <><p className="nl-highlight">Mantemos as escolhas compatíveis e atualizamos a lista de compras.</p>
@@ -59,11 +63,11 @@ export function ReferenceForm({current,apply}:{current:Reference|null;apply:(ref
     <div className="grid grid-cols-3 gap-2">{[["age","Idade"],["height","Altura (cm)"],["weight","Peso (kg)"]].map(([key,title])=>
       <label key={key}>{title}<input type="text" inputMode={key==="age"?"numeric":"decimal"} required maxLength={6} name={key}/></label>)}</div>
     <label>Sexo para o cálculo<select name="sex" required defaultValue=""><option value="" disabled>Selecionar</option><option value="female">Feminino</option><option value="male">Masculino</option></select></label>
-    <label>Atividade diária<select name="activity" required defaultValue=""><option value="" disabled>Selecionar</option><option value="low">Baixa · sobretudo sentado</option><option value="moderate">Moderada · movimento regular</option><option value="high">Elevada · rotina exigente</option></select></label>
+    <label>Atividade diária<select name="activity" required defaultValue=""><option value="" disabled>Selecionar</option><option value="sedentary">Sedentária · sobretudo sentado</option><option value="low">Baixa · alguma caminhada</option><option value="moderate">Moderada · movimento regular</option><option value="high">Elevada · rotina exigente</option></select></label>
     <label>Objetivo<select name="goal" defaultValue={current?.goal??"manter"}><option value="manter">Manter o peso</option><option value="perder">Perder gordura</option><option value="ganhar">Ganhar massa muscular</option></select></label>
     <label className="flex items-start gap-2"><input type="checkbox" name="eligible" required/>Sou adulto e não preciso de acompanhamento nutricional específico.</label>
     <p className="nl-sub">Se estás grávida, a amamentar ou tens uma condição que exige um plano individual, fala com um nutricionista.</p>
-    <details><summary>Como calculamos</summary><p className="nl-sub">Usamos a equação de Mifflin–St Jeor e um fator de atividade de 1,4, 1,6 ou 1,8. Para perder gordura aplicamos −10% e para ganhar massa muscular +5%. Estimamos 1,6 g de proteína por kg, 30% da energia em gordura e o restante em hidratos. São valores indicativos.</p></details>
+    <details><summary>Como calculamos</summary><p className="nl-sub">Usamos a equação de Mifflin–St Jeor e um fator de atividade de 1,2, 1,4, 1,6 ou 1,8. Para perder gordura aplicamos −10% e para ganhar massa muscular +5%. Estimamos 1,6 g de proteína por kg, 30% da energia em gordura e o restante em hidratos. São valores indicativos.</p></details>
     {preview===null&&<p role="alert">Não conseguimos estimar uma referência adequada. Confirma os dados ou fala com um nutricionista.</p>}
     {preview?<><Values values={preview}/><p className="nl-sub">Guardamos apenas o objetivo e as estimativas. As medidas ficam neste dispositivo até fechares o formulário.</p>
       <button type="button" className="nl-primary" onClick={()=>apply(preview)}>Guardar referência</button></>:<button className="nl-primary" type="submit">Calcular referência</button>}

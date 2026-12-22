@@ -1,10 +1,11 @@
+import {personalize} from "@/lib/nutrition/program";
 import {catalog,coaching} from "@/lib/nutrition/coach-store";
 import { redirect } from "next/navigation";
 import { getNutritionAccess } from "@/lib/nutrition/access";
 import { loadClientWeekActivity } from "@/lib/nutrition/activity";
 import { getNutritionCatalog } from "@/lib/nutrition/catalog";
 import { buildPlan } from "@/lib/nutrition/planner";
-import { planOwner, readPlan } from "@/lib/nutrition/saved-plan";
+import { planOwner, profileAge, readPlan } from "@/lib/nutrition/saved-plan";
 import { lisbonToday, weekDays } from "@/lib/my-day-model";
 import { ClientDay } from "./client-day";
 import workouts from "@/lib/nutrition/leap-workouts.json";
@@ -29,9 +30,9 @@ async function loadNutrition(monday:string,owner:string){
   const recipes=getNutritionCatalog(paid);
   if(paid){
     try{
-      const [lib,week]=await Promise.all([catalog(),coaching(owner)]);
+      const [lib,week,age]=await Promise.all([catalog(),coaching(owner),profileAge(owner,lisbonToday())]);
       const saved=await readPlan(lib.recipes,monday);
-      return {access,recipes:lib.recipes,saved,library:lib.workouts,coach:{...week,highlight:lib.highlight}};
+      return {access,recipes:lib.recipes,saved,library:personalize(lib.workouts,week,lisbonToday()),coach:{...week,age,draftKey:"leap-plus:v1:"+owner,previous:week.previous?.map(l=>({...l,payload:{...l.payload,performance:undefined,note:"",effort:""}})),highlight:lib.highlight}};
     }catch{return {access,recipes:[],saved:null}}
   }
   const plan=buildPlan(recipes,monday,undefined,{demo:true});

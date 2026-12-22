@@ -1,0 +1,509 @@
+{
+  "program": {
+    "geral:A": [
+      {
+        "name": "Dumbbell bench press",
+        "reps": "8–10",
+        "role": "P"
+      },
+      {
+        "name": "Seated cable row",
+        "reps": "10–12",
+        "role": "P"
+      },
+      {
+        "name": "Shoulder press",
+        "reps": "8–10",
+        "role": "A"
+      },
+      {
+        "name": "Lateral raise",
+        "reps": "12–15",
+        "role": "A"
+      },
+      {
+        "name": "Triceps pushdown",
+        "reps": "10–15",
+        "role": "A"
+      },
+      {
+        "name": "Cable fly",
+        "reps": "12–15",
+        "role": "X"
+      }
+    ],
+    "geral:B": [
+      {
+        "name": "Goblet squat",
+        "reps": "8–12",
+        "role": "P"
+      },
+      {
+        "name": "Romanian deadlift",
+        "reps": "8–10",
+        "role": "P"
+      },
+      {
+        "name": "Leg extension",
+        "reps": "12–15",
+        "role": "A"
+      },
+      {
+        "name": "Calf raise",
+        "reps": "12–15",
+        "role": "A"
+      },
+      {
+        "name": "Seated leg curl",
+        "reps": "10–12",
+        "role": "X"
+      }
+    ],
+    "geral:C": [
+      {
+        "name": "Reverse lunge",
+        "reps": "8–10/lado",
+        "role": "P"
+      },
+      {
+        "name": "Incline dumbbell press",
+        "reps": "8–10",
+        "role": "P"
+      },
+      {
+        "name": "Single-arm dumbbell row",
+        "reps": "10–12/lado",
+        "role": "P"
+      },
+      {
+        "name": "Lat pulldown",
+        "reps": "10–12",
+        "role": "A"
+      },
+      {
+        "name": "Face pull",
+        "reps": "12–15",
+        "role": "A"
+      },
+      {
+        "name": "Biceps curl",
+        "reps": "10–12",
+        "role": "X"
+      }
+    ],
+    "gluteos:A": [
+      {
+        "name": "Hip thrust",
+        "reps": "10–12",
+        "role": "P"
+      },
+      {
+        "name": "Goblet squat",
+        "reps": "8–12",
+        "role": "P"
+      },
+      {
+        "name": "Step-up",
+        "reps": "8–10/lado",
+        "role": "A"
+      },
+      {
+        "name": "Banded hip abduction",
+        "reps": "15–20",
+        "role": "A"
+      },
+      {
+        "name": "Calf raise",
+        "reps": "12–15",
+        "role": "A"
+      },
+      {
+        "name": "Seated leg curl",
+        "reps": "10–12",
+        "role": "X"
+      }
+    ],
+    "gluteos:B": [
+      {
+        "name": "Lat pulldown",
+        "reps": "10–12",
+        "role": "P"
+      },
+      {
+        "name": "Seated cable row",
+        "reps": "10–12",
+        "role": "P"
+      },
+      {
+        "name": "Dumbbell bench press",
+        "reps": "8–10",
+        "role": "A"
+      },
+      {
+        "name": "Shoulder press",
+        "reps": "8–10",
+        "role": "A"
+      },
+      {
+        "name": "Face pull",
+        "reps": "12–15",
+        "role": "A"
+      }
+    ],
+    "gluteos:C": [
+      {
+        "name": "Romanian deadlift",
+        "reps": "8–10",
+        "role": "P"
+      },
+      {
+        "name": "Hip thrust",
+        "reps": "8–10",
+        "role": "P"
+      },
+      {
+        "name": "Reverse lunge",
+        "reps": "8–10/lado",
+        "role": "A"
+      },
+      {
+        "name": "Cable kickback",
+        "reps": "12–15/lado",
+        "role": "A"
+      },
+      {
+        "name": "Banded hip abduction",
+        "reps": "15–20",
+        "role": "A"
+      }
+    ],
+    "casa:A": [
+      {
+        "name": "Incline push-up",
+        "reps": "8–12",
+        "role": "P",
+        "hard": "Push-up no chão"
+      },
+      {
+        "name": "Backpack row",
+        "reps": "12–15",
+        "role": "P",
+        "hard": "Backpack row com maior carga"
+      },
+      {
+        "name": "Bottle press",
+        "reps": "10–15",
+        "role": "A",
+        "hard": "Shoulder press com mochila"
+      },
+      {
+        "name": "Plank",
+        "reps": "20–40 s",
+        "role": "A",
+        "hard": "Long-lever plank"
+      }
+    ],
+    "casa:B": [
+      {
+        "name": "Chair squat",
+        "reps": "12–15",
+        "role": "P",
+        "hard": "Squat com mochila"
+      },
+      {
+        "name": "Backpack deadlift",
+        "reps": "10–12",
+        "role": "P",
+        "hard": "Single-leg Romanian deadlift"
+      },
+      {
+        "name": "Low step-up",
+        "reps": "10–12/lado",
+        "role": "A",
+        "hard": "Step-up com mochila"
+      },
+      {
+        "name": "Glute bridge",
+        "reps": "15–20",
+        "role": "A",
+        "hard": "Single-leg glute bridge"
+      },
+      {
+        "name": "Side-lying hip abduction",
+        "reps": "15–20/lado",
+        "role": "G",
+        "hard": "Side-lying hip abduction com banda"
+      }
+    ],
+    "casa:C": [
+      {
+        "name": "Supported reverse lunge",
+        "reps": "8–10/lado",
+        "role": "P",
+        "hard": "Bulgarian split squat"
+      },
+      {
+        "name": "Glute bridge",
+        "reps": "12–15",
+        "role": "P",
+        "hard": "Single-leg glute bridge"
+      },
+      {
+        "name": "Incline push-up",
+        "reps": "10–12",
+        "role": "A",
+        "hard": "Push-up no chão"
+      },
+      {
+        "name": "Single-arm row",
+        "reps": "10–12/lado",
+        "role": "A",
+        "hard": "Single-arm row com maior carga"
+      },
+      {
+        "name": "Bird dog",
+        "reps": "8–10/lado",
+        "role": "A",
+        "hard": "Bird dog com pausa"
+      },
+      {
+        "name": "Side-lying hip abduction",
+        "reps": "15–20/lado",
+        "role": "G",
+        "hard": "Side-lying hip abduction com banda"
+      }
+    ],
+    "inicio:A": [
+      {
+        "name": "Sit-to-stand",
+        "reps": "6–10",
+        "role": "I"
+      },
+      {
+        "name": "Wall push-up",
+        "reps": "6–10",
+        "role": "I"
+      },
+      {
+        "name": "Supported backpack row",
+        "reps": "6–10/lado",
+        "role": "I"
+      },
+      {
+        "name": "Glute bridge",
+        "reps": "6–10",
+        "role": "I"
+      },
+      {
+        "name": "Single-leg stance com apoio",
+        "reps": "20–30 s/lado",
+        "role": "I"
+      }
+    ]
+  },
+  "titles": {
+    "geral:A": "Tronco",
+    "geral:B": "Pernas",
+    "geral:C": "Corpo inteiro",
+    "gluteos:A": "Pernas e glúteos · quadríceps",
+    "gluteos:B": "Tronco",
+    "gluteos:C": "Pernas e glúteos · posteriores",
+    "casa:A": "Tronco",
+    "casa:B": "Pernas e glúteos",
+    "casa:C": "Corpo inteiro",
+    "inicio:A": "Força de corpo inteiro",
+    "inicio:recovery": "Movimento leve",
+    "common:core": "Core curto",
+    "common:recovery": "Mobilidade e recuperação",
+    "common:functional": "Circuito funcional",
+    "common:hiit": "HIIT opcional · bicicleta"
+  },
+  "alternatives": {
+    "Goblet squat": [
+      {
+        "name": "Leg press",
+        "requires": [
+          [
+            "leg_press"
+          ]
+        ]
+      },
+      {
+        "name": "Chair squat",
+        "reps": "10–15",
+        "note": "Usa uma cadeira firme."
+      }
+    ],
+    "Dumbbell bench press": [
+      {
+        "name": "Dumbbell floor press",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ]
+      },
+      {
+        "name": "Incline push-up",
+        "note": "Usa um apoio firme ou faz a flexão à parede."
+      }
+    ],
+    "Incline dumbbell press": [
+      {
+        "name": "Dumbbell bench press",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench",
+            "incline_bench"
+          ]
+        ]
+      },
+      {
+        "name": "Dumbbell floor press",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ]
+      },
+      {
+        "name": "Incline push-up",
+        "note": "Usa um apoio firme ou faz a flexão à parede."
+      }
+    ],
+    "Seated cable row": [
+      {
+        "name": "Single-arm dumbbell row",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "reps": "10–12/lado"
+      },
+      {
+        "name": "Supported backpack row",
+        "reps": "10–12/lado",
+        "note": "Usa uma mochila fechada e apoia a mão numa superfície firme."
+      }
+    ],
+    "Single-arm dumbbell row": [
+      {
+        "name": "Supported backpack row",
+        "note": "Usa uma mochila fechada e apoia a mão numa superfície firme."
+      }
+    ],
+    "Shoulder press": [
+      {
+        "name": "Bottle press",
+        "note": "Usa duas garrafas iguais ou halteres leves."
+      }
+    ],
+    "Lateral raise": [
+      {
+        "name": "Bottle lateral raise",
+        "note": "Usa duas garrafas iguais e controla a descida."
+      }
+    ],
+    "Romanian deadlift": [
+      {
+        "name": "Backpack deadlift",
+        "note": "Mantém a mochila fechada e próxima do corpo."
+      }
+    ],
+    "Hip thrust": [
+      {
+        "name": "Glute bridge",
+        "note": "Faz a ponte no chão. Se tiveres um halter leve, podes apoiá-lo na anca."
+      }
+    ],
+    "Lat pulldown": [
+      {
+        "name": "Dumbbell pullover",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "reps": "10–12",
+        "note": "Faz no chão e usa apenas uma amplitude confortável para os ombros."
+      },
+      {
+        "name": "Prone pull-down",
+        "reps": "10–15",
+        "note": "De barriga para baixo, puxa os cotovelos em direção às costelas, com controlo."
+      }
+    ],
+    "Triceps pushdown": [
+      {
+        "name": "Close-grip wall push-up",
+        "reps": "10–15",
+        "note": "Coloca as mãos à largura dos ombros e aproxima os cotovelos do tronco."
+      }
+    ],
+    "Face pull": [
+      {
+        "name": "Dumbbell reverse fly",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ]
+      },
+      {
+        "name": "Prone W raise",
+        "note": "De barriga para baixo, forma um W com os braços e eleva-os devagar."
+      }
+    ],
+    "Biceps curl": [
+      {
+        "name": "Bottle curl",
+        "note": "Usa duas garrafas iguais e mantém os cotovelos junto ao tronco."
+      }
+    ],
+    "Cable fly": [
+      {
+        "name": "Dumbbell fly",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench",
+            "incline_bench"
+          ]
+        ]
+      }
+    ],
+    "Cable kickback": [
+      {
+        "name": "Quadruped hip extension",
+        "reps": "12–15/lado",
+        "note": "Estende a anca sem arquear a lombar."
+      }
+    ],
+    "Leg extension": [
+      {
+        "name": "Supported split squat",
+        "reps": "8–12/lado",
+        "note": "Usa um apoio firme para equilibrar o corpo."
+      }
+    ],
+    "Seated leg curl": [
+      {
+        "name": "Heel-dig glute bridge",
+        "reps": "10–15",
+        "note": "Pressiona os calcanhares contra o chão ao subir a anca."
+      }
+    ],
+    "Banded hip abduction": [
+      {
+        "name": "Side-lying hip abduction",
+        "note": "Faz a abdução deitada de lado, com controlo."
+      }
+    ]
+  }
+}

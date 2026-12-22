@@ -1,3 +1,4 @@
+import {compatible} from "./foco/compatible.cjs";
 import type { MealSlot, Recipe, ShopItem } from "./catalog-types";
 
 export const slots: MealSlot[] = ["pequeno","almoco","lanche","jantar"];
@@ -7,8 +8,10 @@ export const pantry = ["Banana","Ovos","Iogurte","Frango","Salmão","Batata-doce
 export const WEEK = 7;
 export const nutritionKeys = ["kcal","protein","carbs","fat"] as const;
 export type Reference = Record<typeof nutritionKeys[number], number> & { goal: "ganhar"|"manter"|"perder" };
-export type Preferences = { count: 3|4; omit: string[] };
+export const extraFoods={"soja":"Soja","sesamo":"Sésamo","mostarda":"Mostarda","frutos-casca":"Frutos de casca rija","aipo":"Aipo","sulfitos":"Sulfitos"};
+export type Preferences = { vegetarian?:boolean;excludeTags?:string[];count: 3|4; omit: string[] };
 export type Plan = {
+  portions?:Record<string,{id:string;factor:number}>;
   monday: string;
   prefs: Preferences;
   reference: Reference|null;
@@ -24,6 +27,9 @@ export function toggle<T>(values:T[], item:T) {
   return values.includes(item) ? values.filter(v=>v!==item) : [...values,item];
 }
 export function fits(r:Recipe,prefs:Preferences) {
+  if(prefs.vegetarian||prefs.excludeTags?.length){
+    if(!r.diet||!r.allergens||!compatible(r,{diet:prefs.vegetarian?"vegetariano":"todos",allergies:prefs.excludeTags},undefined))return false;
+  }
   return !prefs.omit.some(k=>r.exclusions.includes(k));
 }
 export function canPlan(r:Recipe,slot:number,prefs:Preferences) {
@@ -68,22 +74,32 @@ export function buildPlan(recipes:Recipe[], monday:string, old?:Plan, options?:{
     for(const id of row)uses.set(id,(uses.get(id)??0)+1);
   }
   const plan:Plan={
-    monday,prefs,days,seed,reference:old?.reference??null,
+    ...(keep&&old?.portions?{portions:{...old.portions}}:{}),monday,prefs,days,seed,reference:old?.reference??null,
     favorites:old?.favorites.filter(id=>recipes.some(r=>r.id===id))??[],
     checks:old?.monday===monday?old.checks:Array.from({length:8},()=>[]),
     carry:keep?{...old.carry}:{},
   };
   return reconcile(recipes,plan);
 }
+export function portion(plan:Plan,day:number,slot:number){
+  const value=plan.portions?.[day+"-"+slot];
+  return value&&value.id===plan.days[day]?.[slot]?value.factor:1;
+}
+export function resizeMeal(recipes:Recipe[],plan:Plan,day:number,slot:number,factor:number){
+  const id=plan.days[day]?.[slot];
+  if(!id||![0.5,1,1.5,2].includes(factor)||plan.carry[day]?.from===slot||(slot===1&&plan.carry[day-1]))return plan;
+  const portions={...plan.portions,[day+"-"+slot]:{id,factor}};
+  return reconcile(recipes,{...plan,portions,carry:{...plan.carry}});
+}
 export function getMeals(recipes:Recipe[],plan:Plan,day:number) {
   return activeSlots(plan.prefs.count).map(slot=>({
-    slot,recipe:recipes.find(r=>r.id===plan.days[day][slot])!,
+    slot,factor:portion(plan,day,slot),recipe:recipes.find(r=>r.id===plan.days[day][slot])!,
     reused:slot===1&&!!plan.carry[day-1],
   }));
 }
 export function totals(menu:ReturnType<typeof getMeals>) {
   const sum={kcal:0,carbs:0,protein:0,fat:0};
-  for(const key of nutritionKeys)sum[key]=Math.round(menu.reduce((n,{recipe})=>n+recipe[key],0)*10)/10;
+  for(const key of nutritionKeys)sum[key]=Math.round(menu.reduce((n,{recipe,factor})=>n+recipe[key]*(factor??1),0)*10)/10;
   return sum;
 }
 export function alternatives(recipes:Recipe[],plan:Plan,day:number,slot:number) {
@@ -97,7 +113,7 @@ export function swap(recipes:Recipe[],plan:Plan,day:number,slot:number,id:string
 export function spare(recipes:Recipe[],plan:Plan,d:number) {
   if(d>=6||plan.carry[d]||plan.carry[d+1]?.from===1)return;
   return getMeals(recipes,plan,d).find(({slot,recipe,reused})=>
-    [1,3].includes(slot)&&!reused&&recipe.servings>=2&&recipe.slots.includes("almoco")&&!plan.days[d+1].includes(recipe.id));
+    [1,3].includes(slot)&&portion(plan,d,slot)===1&&!reused&&recipe.servings>=2&&recipe.slots.includes("almoco")&&!plan.days[d+1].includes(recipe.id));
 }
 export function applySecondPortion(recipes:Recipe[],plan:Plan,d:number) {
   const extra=spare(recipes,plan,d);
@@ -142,9 +158,13 @@ function quantity(item:ShopItem) {
 export function shopping(recipes:Recipe[],plan:Plan,range:number) {
   const map=new Map<string,{name:string;group:number;parts:Map<string,ShopItem>}>();
   for(const d of range===WEEK?[0,1,2,3,4,5,6]:[range]){
-    for(const {recipe,reused} of getMeals(recipes,plan,d)){
+    for(const {recipe,reused,factor} of getMeals(recipes,plan,d)){
       if(reused)continue;
-      for(const ing of recipe.shop){
+      const batches=Math.ceil(factor/recipe.servings);
+      for(const source of recipe.shop){
+        const ing={...source};
+        if(ing.qty!=null)ing.qty*=batches;
+        if(ing.maximum!=null)ing.maximum*=batches;
         const id=normalize(ing.name)+"|"+ing.optional;
         const entry=map.get(id)??{name:ing.name,group:section(ing.name,ing.optional),parts:new Map<string,ShopItem>()};
         map.set(id,entry);
@@ -168,6 +188,12 @@ function reconcile(recipes:Recipe[],plan:Plan) {
     const d=Number(key),id=plan.days[d]?.[c.from];
     const r=recipes.find(r=>r.id===id);
     if(!r||r.servings<2||![1,3].includes(c.from)||plan.days[d+1]?.[1]!==id||c.from===1&&plan.carry[d-1])delete plan.carry[key];
+  }
+  if(plan.portions){
+    plan.portions=Object.fromEntries(Object.entries(plan.portions).filter(([key,v])=>{
+      const [d,k]=key.split("-").map(Number);
+      return v.factor!==1&&plan.days[d]?.[k]===v.id&&plan.carry[d]?.from!==k&&!(k===1&&plan.carry[d-1]);
+    }));
   }
   plan.checks=plan.checks.map((checks,d)=>{
     if(!checks.length)return checks;

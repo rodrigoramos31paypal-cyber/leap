@@ -1,4 +1,3 @@
-// Projeto 21 Dias · demonstrações locais sem vídeo experimental.
 // Referências do treino guiado, utilizadas na ausência de uma execução associada.
 (()=>{'use strict';
 const key=s=>s.trim().toLowerCase().replace(/[-‑– ]+/g,' ');
@@ -20,7 +19,87 @@ function lookup(name){
  const k=key(name);
  return library.get(synonyms.get(k)||k);
 }
-function mount(root,name){const item=lookup(name);return item?illustration(root,item):null}
+const codecs={mp4:['avc1.42E01E','avc1.640028'],webm:['vp8','vp9']};
+function mount(root,name){
+ const item=lookup(name);
+ if(!item)return null;
+ const art=illustration(root,item);
+ if(item.name!==original[0]||!art)return art;
+ const formats=Object.keys(codecs);
+
+ // Só trocar a ilustração quando se conseguir descodificar o primeiro fotograma.
+ const canvas=root.firstElementChild,media=root.parentElement;
+ let video,playing=false,disposed=false;
+ function describe(){
+  if(disposed)return;
+  const clip=root.firstElementChild===video;
+  const label=media.querySelector('.gw-example');
+  const control=media.querySelector('#guidedMotion');
+  if(!label||!control)return;
+  label.textContent=clip?'Vídeo de teste · IA':'Ilustração de teste';
+  // Manter a zona dos pés livre durante toda a repetição.
+  label.classList.toggle('gw-ai',clip);
+  control.setAttribute('aria-label',(playing?'Pausar ':'Reproduzir ')+(clip?'vídeo':'ilustração'));
+ }
+ function release(){
+  if(!video)return;
+  video.onerror=video.onloadeddata=null;
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  video=null;
+ }
+ function playClip(clip){
+  clip.play().catch(error=>{
+   if(clip!==video||!playing||error.name==='AbortError')return;
+   if(error.name==='NotAllowedError')media.querySelector('#guidedMotion')?.click();
+   else fallback();
+  });
+ }
+ function fallback(){
+  release();
+  root.replaceChildren(canvas);
+  if(playing)art.play();
+  describe();
+  load();
+ }
+ function load(){
+  const format=formats.shift();
+  if(!format)return;
+  const clip=document.createElement('video');
+  if(!codecs[format].some(codec=>clip.canPlayType('video/'+format+'; codecs="'+codec+'"')))return load();
+  video=clip;
+  clip.muted=clip.defaultMuted=clip.loop=clip.playsInline=true;
+  clip.preload='auto';
+  clip.style.cssText=canvas.style.cssText;
+  clip.onerror=()=>{if(clip===video)fallback()};
+  clip.onloadeddata=()=>{
+   if(clip!==video)return;
+   art.pause();
+   root.replaceChildren(clip);
+   describe();
+   if(playing)playClip(clip);
+  };
+  clip.src='/assets/treino/videos/flexao-inclinada.'+format;
+ }
+ load();
+ // O botão do treino é atualizado pelo próprio treino logo após play/pause.
+ // Sincronizar o texto acessível depois, incluindo quando o descanso termina.
+ return {
+  play(){
+   playing=true;
+   if(video&&video.parentNode===root)playClip(video);else art.play();
+   queueMicrotask(describe);
+  },
+  pause(){
+   playing=false;
+   art.pause();
+   video?.pause();
+   queueMicrotask(describe);
+  },
+  destroy(){disposed=true;release();art.destroy();root.replaceChildren()}
+ };
+}
 function illustration(root,item){
  const type=item.name==='Backpack row com maior carga'?1:original.indexOf(item.name);
  const canvas=document.createElement('canvas');
@@ -194,6 +273,7 @@ function illustration(root,item){
 window.FocoWorkoutMotion={mount,register,has:name=>Boolean(lookup(name))};
 })();
 
+;
 // Treino de tronco. As posições dos apoios, polias e eixos dos membros são fixas.
 (()=>{
 'use strict';
@@ -439,6 +519,7 @@ register(['Dumbbell reverse fly'],(d,name,p)=>{
 });
 })();
 
+;
 // Vistas laterais, com os pontos de contacto fixos no chão ou no aparelho.
 (()=>{'use strict';
 const {register}=window.FocoWorkoutMotion;
@@ -669,6 +750,7 @@ register(['Banded hip abduction'],(d,name,p)=>{
 });
 })();
 
+;
 // Demonstrações de perfil e, para os braços em decúbito ventral, vistas de cima.
 (()=>{'use strict';
 const register=(names,draw)=>window.FocoWorkoutMotion.register(names,draw);
@@ -892,6 +974,7 @@ register(['Dead bug','Dead bug com pernas estendidas'],(d,name,p,t)=>{
 });
 })();
 
+;
 // Recuperação, movimento contínuo e fases da bicicleta.
 (()=>{'use strict';
 const {register}=window.FocoWorkoutMotion;

@@ -437,16 +437,18 @@ export async function rescheduleBookingAdmin(args: {
   force?: boolean;
 }): Promise<string> {
   const supabase = await createClient();
-  const { data, error } = await (supabase as any).rpc("reschedule_booking_admin", {
+  const { data, error } = await (supabase as any).rpc("leap_admin_move", {
     p_old_booking_id: args.oldBookingId,
     p_starts_at: args.startsAt.toISOString(),
     p_duration_min: args.durationMin,
     p_notify_client: args.notifyClient,
     p_force: args.force ?? false,
-    ...(args.message ? { p_message: args.message } : {}),
+    p_message: args.message || null,
   });
   if (error) throw error;
-  return data as unknown as string;
+  if (data?.conflict === "P0098" || data?.conflict === "P0099") throw {code:data.conflict};
+  if (!data?.id) throw Error("Reagendamento sem confirmação");
+  return data.id;
 }
 
 export async function confirmAttendance(bookingId: string) {

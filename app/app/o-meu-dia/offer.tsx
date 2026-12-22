@@ -7,7 +7,7 @@ import {NUTRITION_PRICE_CENTS} from "@/lib/nutrition/price";
 const price=(amount:number)=>(amount/100).toLocaleString("pt-PT",{style:"currency",currency:"EUR"});
 const benefits=[
   {icon:Dumbbell,heading:"Treinos em casa e no ginásio",short:"",detail:"Escolhe o tempo disponível e segue as séries, repetições e demonstrações animadas."},
-  {icon:CalendarDays,heading:"Uma semana ao teu gosto",short:"Refeições ao teu gosto, com calorias e nutrientes por dose.",detail:"Escolhe três ou quatro refeições por dia, indica o que preferes evitar e troca qualquer prato."},
+  {icon:CalendarDays,heading:"Uma semana ao teu gosto",short:"Refeições ao teu gosto, com calorias e nutrientes por dose.",detail:"Escolhe três ou quatro refeições por dia, indica o que preferes evitar e troca qualquer prato. As porções são as da receita e não se ajustam automaticamente à tua referência calórica."},
   {icon:BookOpen,heading:"Receitas dos dois livros do João",short:"Receitas dos dois livros do João, com vídeos e ideias para o que tens em casa.",detail:"Guarda as tuas favoritas, vê os vídeos disponíveis e pesquisa por ingrediente ou tempo de preparação."},
   {icon:ShoppingBasket,heading:"Compras por dia ou por semana",short:"A lista de compras da semana acompanha cada troca.",detail:"Consulta as quantidades por secção e assinala o que já tens."},
   {icon:Refrigerator,heading:"Aproveita o que tens",short:"",detail:"Escolhe ingredientes para encontrar receitas e aproveita a segunda dose no dia seguinte."},

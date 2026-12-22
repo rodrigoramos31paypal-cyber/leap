@@ -31,7 +31,7 @@ export async function catalog(){
  const revisions:Record<string,string>={};
  function merge<T extends {id:string}>(kind:string,base:T[]){
  const map=new Map(base.map(v=>[v.id,v]));
- for(const r of rows)if(r.kind===kind){map.set(r.slot,r.payload as unknown as T);revisions[kind+r.slot]=r.revision}
+ for(const r of rows)if(r.kind===kind){map.set(r.slot,{...r.payload,...(kind==="workout"?{custom:true}:{})} as unknown as T);revisions[kind+r.slot]=r.revision}
  return [...map.values()];
  }
  const monday=weekDays(lisbonToday())[0];
@@ -41,9 +41,9 @@ export async function catalog(){
 export async function coaching(client:string,history=false):Promise<Coach>{
  const days=weekDays(lisbonToday());
  const {data,error}=await db().from("leap_coaching").select("kind,slot,payload,revision").eq("client_id",client)
- .or("kind.eq.prefs,and(slot.gte."+(history?shiftDay(days[0],-84):days[0])+",slot.lte."+(history?shiftDay(days[6],90):days[6])+")").order("slot",{ascending:false});
+ .or("kind.eq.prefs,and(slot.gte."+(shiftDay(days[0],-84))+",slot.lte."+(history?shiftDay(days[6],90):days[6])+")").order("slot",{ascending:false});
  if(error)throw error;
- return {prefs:data.find(r=>r.kind==="prefs"),logs:data.filter(r=>r.kind==="session"),assignments:data.filter(r=>r.kind==="assignment")};
+ return {prefs:data.find(r=>r.kind==="prefs"),previous:history?[]:data.filter(r=>r.kind==="session"&&r.slot<days[0]),logs:data.filter(r=>r.kind==="session"&&(history||r.slot>=days[0])),assignments:data.filter(r=>r.kind==="assignment")};
 }
 export async function pt(client:string,start:string,end:string){
  const {data,error}=await db().from("bookings").select("starts_at").or("client_id.eq."+client+",partner_client_id.eq."+client+",partner2_client_id.eq."+client)

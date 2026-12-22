@@ -5,6 +5,7 @@ import {z} from "zod";
 import {catalog,store,db,pt} from "@/lib/nutrition/coach-store";
 import {lisbonToday,shiftDay,validDay,weekDays} from "@/lib/my-day-model";
 import {slots,avoid,buildPlan} from "@/lib/nutrition/planner";
+import catalogMoves from "@/lib/nutrition/foco/movements.json";
 import exercises from "@/lib/nutrition/leap-workouts.json";
 import type {Recipe} from "@/lib/nutrition/catalog-types";
 const text=z.string().trim().min(1).max(500);
@@ -28,7 +29,7 @@ export async function publishItem(raw:unknown){
  await store(null,kind,monday,{id:key},revision);
  }else if(kind==="workout"){
  const w=z.object({title:text,minutes:count,place:z.enum(["home","gym","both"]),goal:z.enum(["Força","Resistência","Mobilidade"]),equipment:z.enum(["Sem material","Material doméstico","Halteres","Elástico","Ginásio"]),exercises:z.array(z.object({name:text,motion:text,reps:text,note:z.string().max(500).optional()})).min(1).max(40)}).parse(value);
- if(w.exercises.some(e=>!exercises.some(t=>t.exercises.some(a=>a.name===e.name&&a.motion===e.motion))))return "Seleciona exercícios da biblioteca.";
+ if(w.exercises.some(e=>!catalogMoves.some(a=>a.motion===e.motion&&a.name===e.name)&&!exercises.some(t=>t.exercises.some(a=>a.name===e.name&&a.motion===e.motion))))return "Seleciona exercícios da biblioteca.";
  const id=key||crypto.randomUUID();
  await store(null,kind,id,{...w,id},revision);
  }else{
@@ -37,6 +38,9 @@ export async function publishItem(raw:unknown){
  if(!lib.recipes.some(x=>x.photo===r.photo))return "Escolhe uma fotografia da biblioteca.";
  const id=key||crypto.randomUUID(),old=lib.recipes.find(x=>x.id===id);
  const recipe:Recipe={volume:0,page:0,...old,...r,id,title:r.name,illustrative:old?.photo!==r.photo||old.illustrative};
+ if(old&&(JSON.stringify(old.items)!==JSON.stringify(r.items)||JSON.stringify(old.exclusions)!==JSON.stringify(r.exclusions))){
+ delete recipe.diet;delete recipe.allergens;
+ }
  if(!buildPlan([...lib.recipes.filter(x=>x.id!==id),recipe],monday))return "Ficariam refeições sem opções.";
  await store(null,kind,id,recipe,revision);
  }
