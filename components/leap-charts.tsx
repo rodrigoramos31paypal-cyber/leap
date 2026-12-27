@@ -7,13 +7,13 @@ export function Ring({value,label,green=false}:{value:number;label:string;green?
  return <span className="relative mx-auto my-2 grid aspect-square w-full max-w-[74px] place-items-center text-sm font-bold tabular-nums">
  <svg viewBox="0 0 42 42" aria-hidden="true" className="absolute inset-0 w-full -rotate-90" fill="none" strokeWidth="3">
  <circle r="18" cx="21" cy="21" stroke="currentColor" opacity=".12"/>
- <circle r="18" cx="21" cy="21" pathLength="100" stroke={green?"#47ba93":"#d4b333"} strokeDasharray={Math.max(0,Math.min(value,100))+" 100"} strokeLinecap="round"/></svg>{label}</span>
+ <circle r="18" cx="21" cy="21" pathLength="100" stroke={green?"#47ba93":"#d4b333"} strokeDasharray={Math.max(0,Math.min(value,100))+" 100"} strokeLinecap={value>0?"round":"butt"}/></svg>{label}</span>
 }
 const short=(day:string)=>day.slice(8)+"/"+day.slice(5,7);
 export function WeekStrip({days,events,today}:{days:string[];events:Record<string,string[]>;today:string}){
  const [week,set]=useState(1),[chosen,pick]=useState(days.indexOf(today)%7);
  const dates=days.slice(week*7,week*7+7),date=dates[chosen];
- return <section className="card p-3"><div className="flex items-center justify-between text-center">
+ return <section className="client-week card p-3"><div className="flex items-center justify-between text-center">
  <button aria-label="Semana anterior" disabled={!week} onClick={()=>set(0)} className="grid size-11 place-items-center disabled:opacity-20"><ChevronLeft size={18}/></button>
  <div><b>{week?"Esta semana":"Semana anterior"}</b><p className="text-xs opacity-70">{short(dates[0])} – {short(dates[6])}</p></div>
  <button aria-label="Semana seguinte" disabled={!!week} onClick={()=>set(1)} className="grid size-11 place-items-center disabled:opacity-20"><ChevronRight size={18}/></button></div>

@@ -184,15 +184,15 @@ export function ActivityButtons() {
           onClick={() => open("cardio")}
           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-ink-900/10 bg-bone-50 px-3 py-3 text-sm font-medium text-ink-900 transition hover:bg-ink-900/5 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-bone-50 dark:hover:bg-white/10"
         >
-          <span aria-hidden="true">🏃</span> Fiz cardio hoje
+          <span aria-hidden="true">🏃</span> Fiz cardio
         </button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ink-900/5 pt-2 dark:border-white/10">
         <Link href="/app/leaderboard" className="inline-flex min-h-11 items-center justify-center gap-1 text-xs font-semibold text-gold-700 hover:underline sm:text-sm dark:text-gold-300">
-          <Trophy size={16} aria-hidden="true" /> Ver Ranking LEAP <ChevronRight size={14} aria-hidden="true" />
+          <Trophy size={16} aria-hidden="true" /> Ranking <ChevronRight size={14} aria-hidden="true" />
         </Link>
         <Link href="/app/recordes" className="inline-flex min-h-11 items-center justify-center gap-1 text-xs font-semibold text-gold-700 hover:underline sm:text-sm dark:text-gold-300">
-          <Medal size={16} aria-hidden="true" /> Ver Recordes LEAP <ChevronRight size={14} aria-hidden="true" />
+          <Medal size={16} aria-hidden="true" /> Recordes <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </div>
     </div>

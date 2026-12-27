@@ -56,6 +56,14 @@ export async function updateSession(
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("x-pathname", request.nextUrl.pathname);
 
+  let rotated = false;
+  function redirectWithSession(url: URL) {
+    const redirect = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  }
+
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -65,10 +73,14 @@ export async function updateSession(
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
+          rotated = true;
+          const previousCookies = response.cookies.getAll();
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           requestHeaders.set("cookie", request.cookies.toString());
           response = NextResponse.next({ request: { headers: requestHeaders } });
           response.headers.set("x-pathname", request.nextUrl.pathname);
+          response.headers.set("Cache-Control", "private, no-store");
+          for (const cookie of previousCookies) response.cookies.set(cookie);
           // H2: re-aplica nonce também aqui — `NextResponse.next` reseta
           // os response headers, portanto temos de re-setar tudo.
           if (extraRequestHeaders?.["x-nonce"]) {
@@ -123,8 +135,10 @@ export async function updateSession(
     } else {
       const { data: claimsData } = await supabase.auth.getClaims();
       user = claimsData?.claims ?? null;
-      if (user) {
-        claimsCache.set(key, { claims: user, expiresAt: now + CLAIMS_TTL_MS });
+      if (user && !rotated) {
+        // Nunca prolongar a validação para lá da expiração da sessão.
+        const expiresAt = Math.min(now + CLAIMS_TTL_MS, Number(user.exp) * 1000);
+        if (expiresAt > now) claimsCache.set(key, { claims: user, expiresAt });
         pruneClaimsCache(now);
       }
     }
@@ -168,7 +182,7 @@ export async function updateSession(
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
-    return NextResponse.redirect(url);
+    return redirectWithSession(url);
   }
 
   // M1 (0141): defesa em profundidade — enforce de role no BOUNDARY do
@@ -188,11 +202,16 @@ export async function updateSession(
       : { data: null };
 
     // Conta bloqueada → força logout (rota same-origin, ver force-logout).
-    if (!prof || (prof as any).access_blocked) {
+    if (!prof) {
+      const failure = new NextResponse("Não foi possível validar o perfil. Tenta novamente.", { status: 503, headers: { "Cache-Control": "no-store" } });
+      for (const cookie of response.cookies.getAll()) failure.cookies.set(cookie);
+      return failure;
+    }
+    if ((prof as any).access_blocked) {
       const url = request.nextUrl.clone();
       url.pathname = "/auth/force-logout";
       url.search = "";
-      return NextResponse.redirect(url);
+      return redirectWithSession(url);
     }
     // Não-staff a tentar /admin → manda para a app de cliente.
     // 'viewer' (só-consulta) é permitido na área de admin; as escritas são
@@ -201,7 +220,7 @@ export async function updateSession(
       const url = request.nextUrl.clone();
       url.pathname = "/app/dashboard";
       url.search = "";
-      return NextResponse.redirect(url);
+      return redirectWithSession(url);
     }
   }
 

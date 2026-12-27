@@ -40,7 +40,7 @@ export default async function LojaPage() {
   if ((count ?? 0) > 0) categories.push({ title: "Roupa LEAP", detail: "Vestuário do estúdio", href: "/app/loja/roupa", icon: Shirt });
 
   return (
-    <div className="space-y-5">
+    <div className="client-store space-y-5">
       <header>
         <p className="text-xs font-semibold uppercase tracking-widest text-gold-700 dark:text-gold-300">Mais para o teu treino</p>
         <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Loja LEAP</h1>

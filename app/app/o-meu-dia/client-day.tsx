@@ -102,7 +102,7 @@ export function ClientDay({renewal,draftKey,privacy,coach,workouts,activity,acce
   },[paid,area,trial]);
   const enter=()=>{setSheet(null);setTrial(true);};
   const ready=saved&&!expired&&access.status!=="unavailable";
-  return <div className="mx-auto max-w-xl">
+  return <div data-client-area={area} className="mx-auto max-w-xl">
     <Activity settings={paid&&coach&&ready?<button aria-label="Preferências LEAP+" className="grid size-11 place-items-center text-gold-600 dark:text-gold-300" onClick={()=>setSettings(1)}><Gear size={19}/></button>:null} activity={activity} day={day} onDay={setDay} plus={paid} overview={area==="Hoje"}>
       <div className="nl"><div className="nl-tabs lp-nav" role="group" aria-label="O meu dia">
         {(["Hoje","Alimentação","Treinos"] as const).map(x=><button key={x} aria-pressed={x===area} onClick={()=>{setArea(x);if(!paid){setTrial(x!=="Hoje");setSheet(null);}}}>{x}</button>)}

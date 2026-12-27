@@ -17,13 +17,16 @@ function urlBase64ToUint8Array(base64String: string) {
 // (o servidor já apaga a linha na BD em /auth/logout). Sem isto, o browser de
 // um dispositivo partilhado ficava com uma subscrição órfã pendurada. Best-
 // effort e nunca lança — o logout não pode ficar preso por causa do push.
-export async function unsubscribePush(): Promise<void> {
+export async function unsubscribePush(): Promise<string | undefined> {
   if (typeof window === "undefined") return;
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
   try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (sub) await sub.unsubscribe();
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub) {
+      await sub.unsubscribe().catch(() => false);
+      return sub.endpoint;
+    }
   } catch {
     // ignora — a linha na BD já foi apagada server-side
   }

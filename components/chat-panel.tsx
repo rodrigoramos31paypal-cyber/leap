@@ -233,6 +233,7 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
           {prospectEmail && <p className="text-xs font-semibold text-gold-700 dark:text-gold-300">Este convite será enviado no chat e por email.</p>}
           {booking && <p className="text-xs font-semibold">Sobre o treino de {formatDateTime(booking.starts_at)}</p>}
           <div className="flex items-end gap-2">
+            {pending&&<span role="status" className="sr-only">A enviar…</span>}
             <label htmlFor="chat-body" className="sr-only">Mensagem</label>
             <textarea ref={composer} id="chat-body" rows={1} required maxLength={2000}
               className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-ink-900/10 bg-white px-3 py-2.5 text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500 dark:border-white/10 dark:bg-ink-800"
@@ -242,11 +243,11 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
             <button type="submit" onPointerDown={event=>{touchSend.current=document.activeElement===composer.current;if(touchSend.current)event.preventDefault();}} onPointerUp={event=>{if(touchSend.current){touchSend.current=false;event.preventDefault();event.currentTarget.form?.requestSubmit();}}} onPointerCancel={()=>{touchSend.current=false;}} aria-label={pending ? "A enviar…" : "Enviar mensagem"}
               className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-400 text-ink-900 hover:bg-gold-300 disabled:opacity-45"
               disabled={pending || !body.trim()}>
-              <Send size={18} aria-hidden="true" />
+              <Send size={18} aria-hidden="true" className={pending?"motion-safe:animate-pulse":undefined} />
             </button>
           </div>
           {connection&&<p role="status" className="px-2 text-xs text-ink-500">{connection} <button type="button" className="min-h-9 font-semibold text-gold-700 dark:text-gold-300" onClick={()=>refreshFeed.current()}>Tentar agora</button></p>}
-          {pending&&<p role="status" className="px-2 text-xs text-ink-500">A enviar…</p>}
+
           {error && <p role="alert" className="px-2 text-sm text-red-600 dark:text-red-300">{error}</p>}
         </form>
       )}

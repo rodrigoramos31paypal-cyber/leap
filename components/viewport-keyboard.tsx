@@ -12,6 +12,8 @@ export function ViewportKeyboard() {
     let restingHeight = Math.max(window.innerHeight, viewport.height);
     let frame = 0;
 
+    const composer = '[data-chat-composer="full"] textarea';
+    let settle = 0;
     function update() {
       if (!viewport) return;
       const writing = document.activeElement?.matches(editable);
@@ -21,7 +23,9 @@ export function ViewportKeyboard() {
       // Compare against the height measured before the keyboard opened.
       // A stale iOS offset must not latch keyboard mode after the editor loses focus.
       const open=keyboardIsOpen(restingHeight,viewport.height,!!writing);
-      if(!writing)restingHeight=Math.max(window.innerHeight,viewport.height);
+      const chat = open && document.activeElement?.matches(composer);
+      root.classList.toggle("chat-writing", !!chat);
+      if(chat)root.style.setProperty("--chat-page-top", Math.max(0, window.scrollY + viewport.offsetTop)+"px");
 
       root.style.setProperty("--keyboard-viewport-height", `${viewport.height}px`);
       root.style.setProperty("--keyboard-viewport-top", `${Math.max(0, viewport.offsetTop)}px`);
@@ -32,20 +36,41 @@ export function ViewportKeyboard() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(update);
     };
+    // WebKit can pan again after focus or send without a final resize.
+    const remeasure = () => {
+      schedule();
+      window.clearTimeout(settle);
+      if (document.activeElement?.matches(composer)) settle=window.setTimeout(schedule,320);
+    };
+    const chatEvent = () => {
+      if(document.activeElement?.matches(composer))remeasure();
+    };
+    window.addEventListener("scroll",chatEvent);
+    window.addEventListener("pageshow",remeasure);
+    document.addEventListener("visibilitychange",remeasure);
+    document.addEventListener("input",chatEvent);
+    document.addEventListener("submit",chatEvent,true);
     update();
     viewport.addEventListener("resize", schedule);
     viewport.addEventListener("scroll", schedule);
     window.addEventListener("resize", schedule);
-    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusin", remeasure);
     document.addEventListener("focusout", schedule);
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", schedule);
       viewport.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      document.removeEventListener("focusin", schedule);
+      document.removeEventListener("focusin", remeasure);
       document.removeEventListener("focusout", schedule);
-      root.classList.remove("kb-open");
+      window.clearTimeout(settle);
+      window.removeEventListener("scroll",chatEvent);
+      window.removeEventListener("pageshow",remeasure);
+      document.removeEventListener("visibilitychange",remeasure);
+      document.removeEventListener("input",chatEvent);
+      document.removeEventListener("submit",chatEvent,true);
+      root.classList.remove("kb-open","chat-writing");
+      root.style.removeProperty("--chat-page-top");
       root.style.removeProperty("--keyboard-viewport-height");
       root.style.removeProperty("--keyboard-viewport-top");
     };

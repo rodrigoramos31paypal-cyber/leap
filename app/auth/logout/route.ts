@@ -22,15 +22,18 @@ export async function POST(request: NextRequest) {
   // com a sessão ainda válida). O unsubscribe no browser é feito no cliente
   // (components/logout-button.tsx). Best-effort: nunca bloqueia o logout.
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) {
+  const body = await request.json().catch(() => null);
+  const endpoint = body?.endpoint;
+  if (user && typeof endpoint === "string" && endpoint.startsWith("https://")) {
     await (supabase as any)
       .from("push_subscriptions")
       .delete()
       .eq("user_id", user.id)
+      .eq("endpoint", endpoint)
       .then(() => {}, () => {});
   }
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   // M2: o "confiar neste dispositivo" não deve sobreviver ao logout num
   // computador partilhado — limpamos cookie + registo na BD.
   await clearTrustedDevice().catch(() => {});

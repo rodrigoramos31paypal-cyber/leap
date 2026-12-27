@@ -399,7 +399,7 @@ export function BookingFlow({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="client-booking space-y-5">
       {vaga && picked && !vagaMissed && (
         <div className="rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm text-ink-800 dark:border-gold-400/40 dark:bg-gold-400/10 dark:text-bone-100">
           Vaga de <strong>{fullDate(vaga.day)} · {vaga.hhmm}</strong> pré-selecionada. Confirma em baixo para marcares.

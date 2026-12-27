@@ -21,13 +21,15 @@ export function LogoutButton() {
     // ACH-1: remove a subscrição de push do browser antes de sair (o
     // servidor apaga a linha na BD). Evita subscrição órfã num dispositivo
     // partilhado. Best-effort — não bloqueia o logout.
-    await unsubscribePush();
+    const endpoint = await unsubscribePush();
     try {
       // `redirect: "manual"` → não seguimos o 303 para "/"; só precisamos
       // que o POST corra (signOut + Set-Cookie a limpar a sessão). Os
       // cookies são aplicados pelo browser mesmo numa resposta opaca.
       await fetch("/auth/logout", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
         credentials: "same-origin",
         redirect: "manual",
       });

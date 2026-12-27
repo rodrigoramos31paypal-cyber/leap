@@ -275,3 +275,140 @@ input[type="date"]::-webkit-date-and-time-value {
 .leap-invite:after{content:"";position:absolute;top:5px;left:calc(50% + 15px);width:6px;height:6px;border-radius:50%;background:#d7ad17}
 @media(prefers-reduced-motion:no-preference){.leap-invite svg{animation:invite-rise 1.15s ease-in-out .45s 2}}
 @keyframes invite-rise{45%{transform:translateY(-5px) scale(1.17) rotate(30deg);filter:drop-shadow(0 0 7px #ffcd30)}}
+
+/* Keep the focused editor in document coordinates during iOS keyboard panning. */
+@media(max-width:767px){
+  html.chat-writing.kb-open :is(#admin-app-shell,#client-app-shell){
+    position:absolute;
+    top:var(--chat-page-top,0px);
+  }
+  html.chat-writing :is(#admin-app-shell,#client-app-shell) > .overflow-y-auto:has([data-chat-composer="full"]){
+    overflow:clip;
+  }
+  html.chat-writing main:has([data-chat-composer="full"]){
+    min-height:0;
+    padding-bottom:0;
+  }
+}
+
+/* Cliente móvel — a densidade varia com a altura útil; o teclado não altera a escala. */
+@media (max-width: 639px) {
+  #client-app-shell {
+    --client-gap: clamp(10px, 2svh - 3px, 16px);
+    --client-pad: clamp(8px, 1.6svh - 2px, 14px);
+    --client-small: clamp(4px, 1svh - 2px, 8px);
+  }
+  #client-app-shell > #app-top-bar > div:first-child {
+    padding-block: clamp(6px, 1svh, 10px);
+    padding-inline: .75rem;
+  }
+  #client-app-shell > main { padding-inline: clamp(10px, 3.5vw, 16px); }
+  #client-app-shell main h1:is(.text-2xl,.text-3xl),
+  #client-app-shell header:has([aria-label="Dias da semana"]) h1 {
+    font-size: clamp(1.25rem, 5.2vw, 1.4375rem);
+    line-height: 1.25;
+  }
+  #client-app-shell main > :is(.space-y-6,.space-y-5,.client-home,.client-profile)>:not([hidden])~:not([hidden]) {
+    margin-top: var(--client-gap);
+  }
+  .client-balance, #atividade-extra {
+    padding: var(--client-pad) clamp(10px, 3vw, 14px);
+    border-radius: 14px;
+  }
+  .client-balance strong { font-size: 1.375rem; line-height: 1.25; }
+  .client-balance>div+div, #atividade-extra>div { margin-top: var(--client-small); gap: .375rem; padding-top: 0; }
+  .client-balance a, #atividade-extra>div>button { padding: .375rem .125rem; min-height: 44px; gap: .25rem; }
+  #atividade-extra>span { display: block; }
+  #atividade-extra { padding-bottom: calc(var(--client-pad) - 6px); }
+  .client-progress { padding: var(--client-small); }
+  .client-progress>a { padding-block: .375rem; overflow-wrap: anywhere; }
+  .client-progress .aspect-square { max-width: clamp(56px, 7.1svh, 64px); margin-block: .25rem; font-size: .8125rem; }
+  .client-week { padding: var(--client-small) .25rem; }
+  .client-week>.grid { margin-block: var(--client-small); }
+  .client-week>a { display: grid; place-items: center; min-height: 44px; margin-top: 0; }
+  .client-home section:has(>.client-progress)>div:first-child { margin-bottom: 0; }
+  .client-home a[href="/app/progresso"] { display: inline-flex; align-items: center; min-height: 44px; }
+  /* A loja ocupa o espaço livre apenas quando os cartões cabem sem scroll. */
+  #client-app-shell .client-store {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: min(100%, 850px);
+    gap: var(--client-gap);
+  }
+  #client-app-shell main>.client-store.space-y-5>:not([hidden])~:not([hidden]) { margin-top: 0; }
+  #client-app-shell .client-store>ul { gap: var(--client-gap); grid-auto-rows: auto; }
+  #client-app-shell .client-store li:last-child:nth-child(even) { grid-column: 1 / -1; }
+  #client-app-shell .client-store li:last-child:nth-child(even)>.card { min-height: 5rem; }
+  #client-app-shell .client-store li>.card {
+    min-height: 6.5rem;
+    gap: .375rem;
+    justify-content: center;
+    padding: clamp(10px, 1.5svh, 14px);
+  }
+  #client-app-shell .client-store li>.card h2 { font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; }
+  #client-app-shell .client-store li.col-span-2>a { min-height: clamp(9rem, 19svh, 11rem); padding: .75rem; }
+  #client-app-shell .client-store li.col-span-2 a span.inline-flex { margin-top: .5rem; }
+  #client-app-shell .client-booking>div+div { margin-top: var(--client-gap); }
+  #client-app-shell .client-booking .card:has(.grid-cols-7) { padding: clamp(6px, 2svh - 6px, 14px); }
+  #client-app-shell .client-booking .card:has(.grid-cols-7)>div:first-child { margin-bottom: var(--client-small); }
+  #client-app-shell .client-booking .grid-cols-7 { column-gap: 0; row-gap: var(--client-small); }
+  #client-app-shell .client-booking .card:has(.grid-cols-7)>div:first-child button { height: 44px; width: 44px; }
+  #client-app-shell .client-booking .grid-cols-3>button { min-height: 44px; }
+  #client-app-shell .client-booking .grid-cols-7>button {
+    width: clamp(36px, 4.7svh, 44px);
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  #client-app-shell .client-profile header.p-6 { padding: var(--client-gap); }
+  #client-app-shell .client-profile header.p-6 .text-3xl { font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
+  #client-app-shell .client-profile header.p-6 .flex-wrap>div.min-w-0 { flex: 1; }
+  #client-app-shell .client-profile a[href*="partilha=1"] { display: flex; align-items: center; min-height: 44px; }
+  #client-app-shell .client-profile .grid-cols-3>.card { padding: var(--client-pad); overflow-wrap: anywhere; }
+  #client-app-shell .nl .lp-offer>.lp-cover { height: clamp(120px, min(40cqw, 17svh), 162px); }
+  #client-app-shell .nl .lp-offer>.lp-cover h3 { font-size: clamp(18px, 5cqw, 21px); }
+  #client-app-shell .nl .lp-offer .lp-benefits { margin-block: var(--client-small); }
+  #client-app-shell .nl .lp-offer .lp-benefits li { padding-block: min(10px, var(--client-pad)); gap: .5rem; }
+  #client-app-shell header:has([aria-label="Dias da semana"]) button[aria-haspopup]:not(.w-full) { min-width: 44px; justify-content: center; }
+}
+/* Distribuir só a altura que sobra. O conteúdo longo mantém a altura natural. */
+@media (max-width: 639px) and (min-height: 700px) {
+  #client-app-shell :is(.client-agenda:has(.client-booking),[data-client-area="Treinos"]:has(>section>.lp-focus)) {
+    display: flex;
+    flex-direction: column;
+    min-height: min(100%, 860px);
+  }
+  .client-agenda .client-booking,
+  .client-booking>div:has(>.card>.grid-cols-7),
+  .client-booking .card:has(>.grid-cols-7) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .client-agenda .client-booking { justify-content: space-evenly; }
+  .client-booking>div:has(>.card>.grid-cols-7) { flex-grow: .6; }
+  .client-booking .card>.grid-cols-7:last-child {
+    flex: 1 0 auto;
+    align-content: space-around;
+  }
+  #client-app-shell .client-booking .card:has(.grid-cols-7) { justify-content: center; }
+  #client-app-shell .client-booking .grid-cols-3:has(>button:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #client-app-shell .client-booking .grid-cols-3:has(>button:only-child) { grid-template-columns: 1fr; }
+  #client-app-shell [data-client-area="Treinos"]>section:has(>.lp-focus),
+  #client-app-shell [data-client-area="Treinos"]>section>.lp-focus {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  #client-app-shell [data-client-area="Treinos"]>section:has(>.lp-focus) { justify-content: space-evenly; }
+  #client-app-shell [data-client-area="Treinos"]>section>.lp-focus { flex-grow: .65; }
+  #client-app-shell [data-client-area="Treinos"]>section>.lp-focus>div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    flex: 1 0 auto;
+    gap: var(--client-small);
+  }
+
+}

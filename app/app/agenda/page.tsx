@@ -143,7 +143,7 @@ export default async function AgendaPage(
   const trainerName = currentTrainer?.full_name?.trim();
 
   return (
-    <div className="space-y-5">
+    <div className="client-agenda space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight">Marcar sessão</h1>
         <p className="text-sm text-ink-500">

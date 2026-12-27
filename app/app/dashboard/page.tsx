@@ -60,20 +60,20 @@ export default async function ClientDashboard() {
     : null;
 
   return (
-    <div className="space-y-4">
+    <div className="client-home space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">
             Olá, {profile?.full_name?.split(" ")[0] ?? "atleta"}.
           </h1>
-          <p className="text-sm text-ink-500">Pronto para mais uma sessão?</p>
+          
         </div>
       </div>
 
       <PushSubscribeCard />
 
       {/* Sessões disponíveis */}
-      <div className="rounded-[18px] border border-[#EBD98F] bg-[#FBF4DE] p-3.5 dark:border-gold-400/30 dark:bg-gold-400/10">
+      <div className="client-balance rounded-[18px] border border-[#EBD98F] bg-[#FBF4DE] p-3.5 dark:border-gold-400/30 dark:bg-gold-400/10">
         <div className="flex items-baseline gap-2 text-[#3d3100] dark:text-gold-100">
           <strong className="font-display text-3xl tabular-nums">{credits.total}</strong>
           <span className="text-sm font-medium">{pluralize(credits.total, "sessão disponível", "sessões disponíveis")}</span>
@@ -81,7 +81,7 @@ export default async function ClientDashboard() {
         <div className="mt-2.5 flex gap-2.5">
           <Link
             href="/app/agenda"
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gold-400 px-3 py-3 text-sm font-semibold text-ink-900 transition hover:bg-gold-300 dark:text-bone-50"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gold-400 px-3 py-3 text-sm font-semibold text-ink-900 transition hover:bg-gold-300 dark:text-ink-900"
           >
             <Calendar size={16} /> Marcar sessão
           </Link>
@@ -260,7 +260,7 @@ async function BelowFold({
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-500">O teu progresso</h2>
           <Link href="/app/progresso" className="text-xs font-medium text-gold-700 dark:text-gold-300">Ver detalhes →</Link>
         </div>
-        <div className="card grid grid-cols-3 gap-1 p-2 text-center text-xs">
+        <div className="client-progress card grid grid-cols-3 gap-1 p-2 text-center text-xs">
           <Link className="rounded-xl py-3 hover:bg-gold-500/10" href="/app/historico?tab=compras">O teu pack
             {packTotal>0?<><Ring value={100*packRemaining/packTotal} label={packRemaining+"/"+packTotal}/>Restantes</>:<span className="block py-6">Sem pack ativo</span>}
           </Link>
