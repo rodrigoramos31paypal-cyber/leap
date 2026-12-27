@@ -276,17 +276,34 @@ input[type="date"]::-webkit-date-and-time-value {
 @media(prefers-reduced-motion:no-preference){.leap-invite svg{animation:invite-rise 1.15s ease-in-out .45s 2}}
 @keyframes invite-rise{45%{transform:translateY(-5px) scale(1.17) rotate(30deg);filter:drop-shadow(0 0 7px #ffcd30)}}
 
-/* Keep the focused editor in document coordinates during iOS keyboard panning. */
+/* Keep page scrolling separate from the transcript and the editor on iOS. */
 @media(max-width:767px){
+  html.chat-writing, html.chat-writing body {
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
   html.chat-writing.kb-open :is(#admin-app-shell,#client-app-shell){
-    position:absolute;
-    top:var(--chat-page-top,0px);
+    position:fixed;
+    top:var(--chat-viewport-top,0px);
+  }
+  /* Keep the conversation name and back link, free the toolbar space for
+     messages, and retain the header's safe-area padding under the notch. */
+  html.chat-writing #app-top-bar > div:first-child {
+    display:none;
+  }
+  html.chat-writing main:has([data-chat-composer="full"]) section {
+    max-height:calc(var(--keyboard-viewport-height, 100dvh) * .17);
+    overflow-y:auto;
+  }
+  html.chat-writing [data-chat-composer="full"] textarea {
+    max-height:clamp(46px, calc(var(--keyboard-viewport-height, 100dvh) * .22), 7rem) !important;
   }
   html.chat-writing :is(#admin-app-shell,#client-app-shell) > .overflow-y-auto:has([data-chat-composer="full"]){
     overflow:clip;
   }
   html.chat-writing main:has([data-chat-composer="full"]){
     min-height:0;
+    padding-top:4px;
     padding-bottom:0;
   }
 }

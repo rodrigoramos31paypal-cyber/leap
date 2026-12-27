@@ -4,11 +4,27 @@ test('real chat in WebKit/Chromium: keyboard, receive while typing, send, retry,
  const me='00000000-0000-4000-8000-000000000001',them='00000000-0000-4000-8000-000000000002',seed=[{id:'00000000-0000-4000-8000-000000000003',sender_id:them,body:'Mensagem de demonstração',created_at:'2026-12-10T09:00:00Z',read_at:null,booking_id:null,kind:'message',booking_starts_at:null,rescheduled_from:null}];let incoming=[];
  const nav="export function useRouter(){return {replace:u=>window.replaced=u,refresh:()=>window.fullRefreshes=(window.fullRefreshes||0)+1}}";
  const actions="export async function sendChatMessage(form){const result=await fetch('/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(form))});return result.json()}export async function sendGroupChatMessage(groupId,id,body){const form=new FormData();form.set('requestId',id);form.set('body',body);form.set('group',groupId);return sendChatMessage(form)}export const markChatRead=async()=>{};export const markGroupRead=async()=>{};";
- const entry="import React from'react';import{createRoot}from'react-dom/client';import{ChatPanel}from "+JSON.stringify(path.resolve('components/chat-panel.tsx'))+";import{ViewportKeyboard}from "+JSON.stringify(path.resolve('components/viewport-keyboard.tsx'))+";import{AppHeight}from "+JSON.stringify(path.resolve('components/app-height.tsx'))+";import{AppUpdater}from "+JSON.stringify(path.resolve('components/app-updater.tsx'))+";const messages="+JSON.stringify(seed)+";createRoot(document.getElementById('root')).render(<><AppHeight/><ViewportKeyboard/><AppUpdater/><div id={location.search.includes('admin')?'admin-app-shell':'client-app-shell'} className='flex h-[var(--app-height,100dvh)] flex-col overflow-hidden'><header className='shrink-0 p-4'>LEAP · Conversa de teste</header><div className='flex min-h-0 flex-1 overflow-y-auto overflow-x-hidden'><main className='min-w-0 flex-1 px-4 py-5 pb-6'><div className='flex h-full min-h-0 flex-col gap-3'><h1 className='shrink-0 py-2'>PT — demonstração</h1><ChatPanel messages={messages} reviewLinks={{}} userId='"+me+"' recipientId='"+them+"' groupId={location.search.includes('group')?'00000000-0000-4000-8000-000000000009':undefined} latest fill/></div></main></div><nav id='app-bottom-nav' className='shrink-0 p-4'>Início · Agenda · Perfil</nav></div></>);";
- const bundle=await esbuild.build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'mock-boundaries',setup(b){
+ const entry="import React from'react';import{createRoot}from'react-dom/client';import{ChatPanel}from "+JSON.stringify(path.resolve('components/chat-panel.tsx'))+";import{ViewportKeyboard}from "+JSON.stringify(path.resolve('components/viewport-keyboard.tsx'))+";import{AppHeight}from "+JSON.stringify(path.resolve('components/app-height.tsx'))+";import{AppUpdater}from "+JSON.stringify(path.resolve('components/app-updater.tsx'))+";const messages="+JSON.stringify(seed)+";";
+ const frame=`function Frame({children}){return location.search.includes('admin')?
+  <div className='flex min-h-0 flex-1 overflow-y-auto overflow-x-hidden'><main className='min-w-0 flex-1 px-4 py-5 pb-6'>{children}</main></div>:
+  <main className='min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden px-4 pt-1 pb-6'>{children}</main>}
+createRoot(document.getElementById('root')).render(<><AppHeight/><ViewportKeyboard/><AppUpdater/><div id={location.search.includes('admin')?'admin-app-shell':'client-app-shell'} className='flex h-[var(--app-height,100dvh)] flex-col overflow-hidden'>
+ <header id="app-top-bar" className="safe-top sticky top-0"><div className="p-4">LEAP · Conversa de teste</div></header>
+ <Frame>
+   <div className="flex h-full min-h-0 flex-col gap-3">
+    <a className="shrink-0 text-sm">← Conversas</a>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <h2 className="shrink-0 text-xl">PT — demonstração</h2>
+      <a className="shrink-0 text-sm">Ver mensagens anteriores</a>
+      <ChatPanel messages={messages} reviewLinks={{}} userId='${me}' recipientId='${them}' groupId={location.search.includes('group')?'00000000-0000-4000-8000-000000000009':undefined} latest fill/>
+    </div>
+   </div>
+ </Frame>
+ <nav id='app-bottom-nav' className='shrink-0 p-4'>Início · Agenda · Perfil</nav></div></>);`;
+ const bundle=await esbuild.build({stdin:{contents:entry+frame,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'mock-boundaries',setup(b){
  b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'mock'}));b.onResolve({filter:/\/mensagens\/(group-)?actions$/},()=>({path:'actions',namespace:'mock'}));b.onResolve({filter:/^@\/lib\/supabase\/client$/},()=>({path:'supabase',namespace:'mock'}));
  b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:a.path==='next/navigation'?nav:a.path==='next/link'?"import React from'react';export default function Link({children,...p}){return <a {...p}>{children}</a>}":a.path==='supabase'?"export function createClient(){return {from:()=>({select:()=>({maybeSingle:async()=>({data:{force_reload_at:'initial'}})})}),channel:()=>{const c={on:()=>c,subscribe:()=>c};return c},removeChannel:()=>{}}}":actions,loader:'tsx',resolveDir:process.cwd()}));
- }}]});const css=fs.existsSync('.next/static/css')?fs.readdirSync('.next/static/css').filter(x=>x.endsWith('.css')).map(x=>fs.readFileSync('.next/static/css/'+x,'utf8')).join(''):fs.readFileSync('/tmp/leap-private-preview.css','utf8');
+ }}]});const css=process.env.LEAP_CHAT_CSS?fs.readFileSync(process.env.LEAP_CHAT_CSS,'utf8'):fs.existsSync('.next/static/css')?fs.readdirSync('.next/static/css').filter(x=>x.endsWith('.css')).map(x=>fs.readFileSync('.next/static/css/'+x,'utf8')).join(''):fs.readFileSync('/tmp/leap-private-preview.css','utf8');
  try{server=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://localhost');if(u.pathname==='/bundle.js'){res.setHeader('content-type','text/javascript');return res.end(bundle.outputFiles[0].text)}if(u.pathname==='/api/chat'){feedCalls++;activeReads++;maxReads=Math.max(activeReads,maxReads);await new Promise(r=>setTimeout(r,60));activeReads--;res.setHeader('content-type','application/json');res.statusCode=feedError?503:200;return res.end(JSON.stringify(feedError?{error:'test error'}:{messages:[...seed,...accepted.values(),...incoming],reviewLinks:{}}))}if(u.pathname==='/send'){let raw='';for await(const c of req)raw+=c;const form=JSON.parse(raw);attempts.push(form);if(!accepted.has(form.requestId))accepted.set(form.requestId,{id:form.requestId,sender_id:me,body:form.body,created_at:new Date().toISOString(),read_at:null,kind:'message'});await new Promise(r=>setTimeout(r,500));res.setHeader('content-type','application/json');return res.end(JSON.stringify({ok:true}))}res.setHeader('content-type','text/html');res.end('<html class="dark"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+css+'</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>')});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  for(const engine of[chromium,webkit]){accepted.clear();attempts.length=0;incoming=[];feedError=false;maxReads=0;browser=await engine.launch(engine===chromium&&process.env.LEAP_BROWSER?{executablePath:process.env.LEAP_BROWSER}:{});const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{
  const viewport=new EventTarget();Object.assign(viewport,{offsetTop:0,offsetLeft:0,width:390,height:844});Object.defineProperty(window,'visualViewport',{value:viewport,configurable:true});window.viewportTest=values=>{Object.assign(viewport,values);viewport.dispatchEvent(new Event('resize'));viewport.dispatchEvent(new Event('scroll'))};
@@ -39,6 +55,43 @@ test('real chat in WebKit/Chromium: keyboard, receive while typing, send, retry,
  await input.fill('Outra mensagem');await aligned();
  await page.evaluate(()=>{window.visualViewport.height=470;window.dispatchEvent(new Event('pageshow'))});
  await aligned();
+ // Simulate iOS reporting page scroll during focus, followed by a stale pan after send.
+ for(const [width,height,visible,route] of [[440,956,572,'?admin=1'],[320,568,294,'?group=1'],[390,844,446,'']]){
+   await page.setViewportSize({width,height});
+   await page.goto(url+'/'+route);
+   await page.evaluate(({width,height})=>window.viewportTest({width,height,pageTop:0,offsetTop:0}),{width,height});
+   await page.waitForTimeout(100);
+   await input.fill('Rascunho\nsegunda linha');
+   const check=async (scroll,offsetTop,pageTop,expected)=>{
+     await page.evaluate(({scroll,offsetTop,pageTop,visible})=>{
+       Object.defineProperty(window,'scrollY',{value:scroll,configurable:true});
+       window.viewportTest({height:visible,offsetTop,pageTop});
+     },{scroll,offsetTop,pageTop,visible});
+     await page.waitForTimeout(120);
+     const metrics=await input.evaluate(e=>{
+       const shell=e.closest('[id$="-app-shell"]');
+       const button=e.form.querySelector('button[aria-label^="Enviar"]');
+       return [shell.getBoundingClientRect().top,e.getBoundingClientRect().bottom,button.getBoundingClientRect().bottom,
+         document.querySelector('[aria-label="Histórico da conversa"]').clientHeight,document.documentElement.scrollHeight];
+     });
+     const [top,bottom,send,history,doc]=metrics;
+     const label=engine.name()+' '+width+' '+route+' '+JSON.stringify(metrics);
+     assert.ok(Math.abs(top-expected)<1,'displaced chat '+label);
+     assert.ok(bottom<=visible+expected+1 && bottom>visible+expected-32 && send<=visible+expected+1,'hidden editor '+label);
+     assert.ok(history>0 && doc<=height+1,'outer scroll '+label);
+     assert.equal(await input.inputValue(),'Rascunho\nsegunda linha');
+   };
+   await check(height-visible,0,height-visible,0);
+   await check(0,height-visible,0,0);
+   await check(0,90,90,90);
+   await check(0,0,0,0);
+   await input.blur();
+   await page.evaluate(height=>window.viewportTest({height,offsetTop:0,pageTop:0}),height);
+   await page.waitForFunction(()=>!document.documentElement.classList.contains('chat-writing'));
+   await input.focus();
+   await check(0,0,0,0);
+   assert.deepEqual(errors,[]);
+ }
  assert.equal(await page.getByRole('textbox',{name:'Mensagem',exact:true}).evaluate(e=>e===document.activeElement),true);await page.getByRole('textbox',{name:'Mensagem',exact:true}).blur();await page.waitForFunction(()=>!document.documentElement.classList.contains('kb-open'));await browser.close();browser=null;}
  }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));}
 });

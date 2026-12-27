@@ -25,7 +25,18 @@ export function ViewportKeyboard() {
       const open=keyboardIsOpen(restingHeight,viewport.height,!!writing);
       const chat = open && document.activeElement?.matches(composer);
       root.classList.toggle("chat-writing", !!chat);
-      if(chat)root.style.setProperty("--chat-page-top", Math.max(0, window.scrollY + viewport.offsetTop)+"px");
+      if (chat) {
+        // A fixed shell is relative to the layout viewport. Page scroll must
+        // never move it. During keyboard transitions WebKit can leave a stale
+        // offsetTop, so only follow pan also present in the page coordinates.
+        const pan = Number.isFinite(viewport.pageTop)
+          ? viewport.pageTop - window.scrollY
+          : viewport.offsetTop;
+        const top = Math.max(0, Math.min(viewport.offsetTop, pan, window.innerHeight - viewport.height));
+        root.style.setProperty("--chat-viewport-top", top + "px");
+      } else {
+        root.style.removeProperty("--chat-viewport-top");
+      }
 
       root.style.setProperty("--keyboard-viewport-height", `${viewport.height}px`);
       root.style.setProperty("--keyboard-viewport-top", `${Math.max(0, viewport.offsetTop)}px`);
@@ -70,7 +81,7 @@ export function ViewportKeyboard() {
       document.removeEventListener("input",chatEvent);
       document.removeEventListener("submit",chatEvent,true);
       root.classList.remove("kb-open","chat-writing");
-      root.style.removeProperty("--chat-page-top");
+      root.style.removeProperty("--chat-viewport-top");
       root.style.removeProperty("--keyboard-viewport-height");
       root.style.removeProperty("--keyboard-viewport-top");
     };
