@@ -38,8 +38,8 @@ export default async function ClientDashboard() {
     supabase
       .from("bookings")
       .select("id, starts_at, session_type, status")
-      // DUO: inclui as sessões partilhadas em que sou o parceiro.
-      .or(`client_id.eq.${user.id},partner_client_id.eq.${user.id}`)
+      // Inclui todos os participantes de DUO e TRIO.
+      .or(`client_id.eq.${user.id},partner_client_id.eq.${user.id},partner2_client_id.eq.${user.id}`)
       .in("status", ["booked", "confirmed"])
       .gte("starts_at", nowIso)
       .order("starts_at", { ascending: true })
@@ -106,15 +106,16 @@ export default async function ClientDashboard() {
           </div>
           <Link
             href={`/app/sessao/${nextSession.id}`}
-            className="card flex items-center gap-3 p-3.5 transition hover:border-gold-400"
+            className="card relative isolate flex items-center gap-3 overflow-hidden p-3.5 transition hover:border-gold-400"
           >
+            <Image unoptimized fill src="/images/studio/treino-cordas.webp" alt="" className="-z-10 object-cover object-center opacity-[0.08] dark:opacity-[0.15]" />
             <div className="flex h-[46px] w-[46px] shrink-0 flex-col items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               <span className="text-base font-bold leading-none">{nextBadge?.day}</span>
               <span className="text-[8px] font-semibold uppercase tracking-wide">{nextBadge?.mon}</span>
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-display text-[15px] font-bold text-ink-900 dark:text-bone-50">{formatDateTime(nextSession.starts_at)}</div>
-              <div className="text-xs capitalize text-ink-500">{nextSession.session_type}</div>
+              <div className="text-xs capitalize text-ink-500">{nextSession.session_type === "tripla" ? "TRIO" : nextSession.session_type === "dupla" ? "DUO" : nextSession.session_type}</div>
             </div>
             <span className="chip-ok shrink-0">Confirmada</span>
             <ChevronRight size={16} className="shrink-0 text-ink-300 dark:text-white/25" />

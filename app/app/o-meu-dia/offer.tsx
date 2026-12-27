@@ -67,7 +67,7 @@ export function Offer({draftKey,more,enter,pending}:{draftKey?:string;more:()=>v
   return <section className="lp-offer" aria-label="Conhece o LEAP+">
     <div className="lp-cover">
       <Image src="/images/nutricao/v2-p25.jpg" alt="" width={340} height={220} priority unoptimized/>
-      <Image src="/images/nutricao/treino.webp" alt="" width={340} height={220} priority unoptimized/>
+      <Image src="/images/studio/treino-cordas.webp" alt="" width={340} height={220} priority unoptimized/>
       <strong>LEAP+</strong><h3>O que comer hoje?<br/>E que treino fazer?</h3>
     </div>
     <ul className="lp-benefits">{([

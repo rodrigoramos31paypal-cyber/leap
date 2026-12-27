@@ -7,7 +7,7 @@ export function SampleTraining({workout:w}:{workout:Workout}){
  const [summary,report]=useState("");
  return <section className="lp-preview">
   <div className="lp-cover">
-   <Image src="/images/nutricao/treino.webp" unoptimized width={420} height={240} alt=""/>
+   <Image src="/images/studio/treino-cordas.webp" unoptimized width={420} height={240} alt=""/>
    <h3>Treino A · {w.title}<small>No ginásio · {w.minutes} min · {w.exercises.length} exercícios</small></h3>
   </div>
   <button className="nl-line" aria-expanded={open} onClick={()=>toggle(!open)}>

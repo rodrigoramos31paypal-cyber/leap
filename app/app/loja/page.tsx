@@ -15,7 +15,7 @@ function NutritionFeature({ href }: { href: string }) {
         <div className="max-w-[65%]">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-300">O meu dia</p>
           <h2 className="mt-2 font-display text-xl font-bold tracking-tight sm:text-2xl">LEAP+</h2>
-          <p className="mt-1.5 max-w-[25ch] text-sm leading-5 text-bone-100">Planeia as refeições e treina em casa ou no ginásio.</p>
+          <p className="mt-1.5 max-w-[25ch] text-sm leading-5 text-bone-100">Refeições e treinos para o teu dia.</p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gold-300">
             Abrir em O meu dia <ArrowRight size={16} aria-hidden="true" />
           </span>
@@ -34,7 +34,7 @@ export default async function LojaPage() {
     { title: "Packs", detail: "Escolhe as tuas sessões", href: "/app/comprar", icon: Package },
     { title: "Oferece saúde", detail: "Oferece um pack a alguém especial", href: "/app/oferecer", icon: Gift },
     { href: "/app/o-meu-dia", featured: true } as const,
-    { title: "Suplementos", detail: "Proteína, creatina e mais", href: "/app/loja/suplementos", icon: Pill },
+    { title: "Produtos Prozis", detail: "Alimentação e suplementos", href: "/app/loja/suplementos", icon: Pill },
     { title: "E-books", detail: "João Pedro Mendes", href: "https://joaopedromendes.com", icon: BookOpen, external: true },
   ];
   if ((count ?? 0) > 0) categories.push({ title: "Roupa LEAP", detail: "Vestuário do estúdio", href: "/app/loja/roupa", icon: Shirt });

@@ -1,3 +1,4 @@
+import { lisbonToday, lisbonInstant, shiftDay } from "@/lib/my-day-model";
 import {BookingRequests} from "@/components/booking-requests";
 import { AnnouncementAdminLink } from "@/components/announcement-admin-link";
 import { pendingRecordCount } from "@/lib/record-admin";
@@ -111,7 +112,8 @@ async function Kpis({ year, month }: { year: number; month: number }) {
   // vazio devolve zeros. FALLBACK: se a RPC falhar (ex.: codigo deployed
   // antes da migracao 0084 ser aplicada), corre o caminho antigo para o
   // dashboard nao partir.
-  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords, plus] = await Promise.all([
+  const today = lisbonToday();
+  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords, plus, todayResult] = await Promise.all([
     (supabase as any).rpc("get_dashboard_kpis", {
       p_trainer_ids: trainerIds,
       p_month_start: monthStart.toISOString(),
@@ -142,7 +144,11 @@ async function Kpis({ year, month }: { year: number; month: number }) {
       });
       return result.error ? null : result.data;
     }) : Promise.resolve(undefined),
+    trainerIds.length ? supabase.from("bookings").select("id", { count: "exact", head: true })
+      .in("trainer_id", trainerIds).in("status", ["confirmed", "booked"])
+      .gte("starts_at", lisbonInstant(today)).lt("starts_at", lisbonInstant(shiftDay(today, 1))) : null,
   ]);
+  const activeProspects = prospects?.filter(row => row.disposition === "active");
   const pendingTotal = pendingActivities === null || pendingRecords === null ? null : pendingActivities + pendingRecords;
   const pendingApprovalCount = (pendingApprovalRes as any)?.count ?? 0;
 
@@ -223,12 +229,16 @@ async function Kpis({ year, month }: { year: number; month: number }) {
 
   return (
     <>
+      {todayResult?.count != null && <Link href="/admin/agenda" className="card flex items-center justify-between gap-2 p-4">
+        <strong>Hoje no estúdio</strong><span className="text-sm">{todayResult.count} {todayResult.count === 1 ? "sessão" : "sessões"} ›</span>
+      </Link>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={<TrendingUp size={16} />} label="Receita do mês" value={plus === null ? "—" : eur(revenue)} href="/admin/pagamentos?tab=confirmados" />
-        <Stat icon={<Users size={16} />} label="Novos clientes" value={prospects === null ? "—" : String(prospects.filter(row => row.disposition === "active").length)} href="/admin/novos-clientes" />
+        <Stat icon={<Users size={16} />} label="Novos clientes" value={activeProspects?.length ?? "—"} hint={activeProspects?.length ? activeProspects.filter(p => p.completed_sessions > 0).length + " com sessão realizada" : undefined} href="/admin/novos-clientes" />
         <Stat
           icon={<Activity size={16} />}
           label="Atividades por validar"
+          hint={pendingTotal ? pendingActivities + " de atividade · " + pendingRecords + (pendingRecords === 1 ? " recorde" : " recordes") : undefined}
           value={pendingTotal == null ? "—" : String(pendingTotal)}
           accent={pendingTotal && pendingTotal > 0 ? "gold" : undefined}
           href="/admin/leaderboard?tab=atividades&atab=pendentes"
@@ -246,6 +256,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
         <Stat
           icon={<Users size={16} />}
           label="Total de clientes"
+          hint={pendingApprovalCount ? pendingApprovalCount + " por aprovar" : undefined}
           value={String(totalClientsInScope)}
           // Highlight amarelo quando há contas por aprovar — mesmo padrão
           // visual de "Pagamentos pendentes". Deep-link à fila de aprovação.
@@ -253,7 +264,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
           href={pendingApprovalCount > 0 ? "/admin/clientes?tab=pendentes" : "/admin/clientes?tab=todos"}
         />
         <ReactivationDashboard />
-        <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente activo" value={plus === null ? "—" : eur(avgRevenuePerClient)} />
+        <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente ativo" value={plus === null ? "—" : eur(avgRevenuePerClient)} />
         <ProductInterestsShortcut />
       </div>
     </>
@@ -261,9 +272,9 @@ async function Kpis({ year, month }: { year: number; month: number }) {
 }
 
 function Stat({
-  icon, label, value, accent, href,
+  icon, label, value, accent, href, hint,
 }: {
-  icon: React.ReactNode; label: string; value: React.ReactNode; accent?: "gold"; href?: string;
+  icon: React.ReactNode; label: string; value: React.ReactNode; accent?: "gold"; href?: string; hint?: string;
 }) {
   // Cartões alinhados (mesma altura mesmo quando o label ocupa 2 linhas).
   // • h-full + flex column → todos os cards numa linha esticam ao mais alto.
@@ -282,6 +293,7 @@ function Stat({
         <span className="shrink-0">{icon}</span>
       </div>
       <div className="mt-auto pt-1.5 font-display text-xl font-bold sm:pt-2 sm:text-2xl">{value}</div>
+      {hint && <div className="mt-1 text-xs text-ink-500 dark:text-bone-200">{hint}</div>}
     </div>
   );
   return href ? <Link href={href} className="block h-full">{inner}</Link> : inner;

@@ -41,7 +41,7 @@ export function Guided({coach,activity,day,overview,workouts,onDay}:{onDay:(day:
  </>}
  {!library&&!overview&&pt&&<div className="lp-pt"><strong>{today?"Hoje tens sessão com o João":"Sessão com o João"}</strong><small>Sem treino extra neste dia.</small></div>}
  {!library&&!overview&&!pick&&!log&&upcoming&&<div className="lp-training lp-focus">
- <Image unoptimized src="/images/nutricao/treino.webp" width={340} height={240} alt=""/>
+ <Image unoptimized src="/images/studio/treino-cordas.webp" width={340} height={240} alt=""/>
  <div><p>Próximo treino</p><strong>{upcoming.title}</strong>
  <p>{stamp(nextIndex)} · {places[upcoming.place]} · {upcoming.minutes} min</p>
  <button className="nl-primary" onClick={()=>onDay(nextIndex)}>Ver treino →</button></div></div>}
@@ -67,7 +67,7 @@ export function Guided({coach,activity,day,overview,workouts,onDay}:{onDay:(day:
  const title=logged?.title??(session?"Sessão com o João":a?.workout.title);
  const sub=logged?(logged.full?"✓ Concluído":"Parcial"):session?"Estúdio":a?places[a.workout.place]+" · "+a.workout.minutes+" min":"";
  return <button type="button" className="nl-week-pick" key={i} aria-pressed={i===day} onClick={()=>onDay(i)}>
- <Image unoptimized width={64} height={48} alt="" src={session?"/images/studio/treino-cordas.webp":a?.workout.place==="gym"?"/images/studio/zona-forca.webp":"/images/nutricao/treino.webp"}/>
+ <Image unoptimized width={64} height={48} alt="" src={session?"/images/studio/treino-cordas.webp":a?.workout.place==="gym"?"/images/studio/zona-forca.webp":"/images/studio/treino-cordas.webp"}/>
  <span><strong>{title}</strong><small>{stamp(i)} · {sub}</small></span><span aria-hidden="true">›</span></button>
  })}
  {coach.logs.length+Number(coach.previous?.length??0)>0&&<details className="my-4"><summary>Histórico de treinos</summary>

@@ -164,7 +164,7 @@
 .lp-offer{padding:0 14px}
 .lp-cover{height:clamp(135px,43cqw,184px);display:flex;margin:0 -14px}
 .lp-cover img{width:55%;height:100%}
-.lp-cover img+img{margin-left:-10%;mask-image:linear-gradient(to right,transparent,#000 36%)}
+.lp-cover img+img{width:60%;margin-left:-15%;object-position:30% center;mask-image:linear-gradient(to right,transparent,#000 25%)}
 .lp-cover strong{position:absolute;right:12px;top:10px;font-size:20px;font-style:italic;color:#ffdb45;text-shadow:0 1px 5px #000}
 .lp-cover h3{position:absolute;bottom:0;left:0;right:0;font-size:clamp(21px,6cqw,26px);font-weight:700;letter-spacing:-.03em;line-height:1.1;padding:44px 14px 10px;background:linear-gradient(transparent,#090909eb 72%)}
 .lp-offer ul{line-height:1.65;margin:10px 0 14px}

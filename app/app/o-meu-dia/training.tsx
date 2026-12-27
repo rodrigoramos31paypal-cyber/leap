@@ -42,7 +42,7 @@ export function Training({partial=false,record,workouts,overview,suggest,trial,t
  if(overview&&(!suggest||!featured))return null;
  return <>
  {overview&&featured?<div className={trial?"lp-training":"lp-training lp-focus"}>
-   <Image src="/images/nutricao/treino.webp" alt="" width={340} height={240} unoptimized/>
+   <Image src="/images/studio/treino-cordas.webp" alt="" width={340} height={240} unoptimized/>
    <div><p>{partial?"Treino parcial":trial?"Treino grátis":today?"Treino de hoje":"Treino planeado"}</p><strong>{featured.title}</strong>
    <p>≈ {featured.minutes} min · {featured.place==="gym"?"Ginásio":featured.place==="both"?"Casa ou ginásio":"Em casa"}</p>
    {featured.exercises.some(x=>x.dose)&&featured.exercises.some(x=>!x.dose)&&<small>Inclui recuperação opcional no final.</small>}
