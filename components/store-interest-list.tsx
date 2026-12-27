@@ -1,10 +1,11 @@
+import { resolveInterest } from "@/app/app/loja/actions";
 import Link from "next/link";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/authz";
 import { formatDateTime } from "@/lib/utils";
 
 type Interest = {
-  id: string;
+  id: string; handled:boolean;
   created_at: string;
   client_id: string;
   product: { name: string } | null;
@@ -21,8 +22,8 @@ export async function StoreInterestList({ page, clientId }: { page?: number; cli
   await requireStaff();
   const supabase = await createClient();
   const query = (supabase as any).from("store_product_interests")
-    .select("id, created_at, client_id, product:store_products(name), client:profiles(full_name)")
-    .order("created_at", { ascending: false })
+    .select("id, handled, created_at, client_id, product:store_products(name), client:profiles(full_name)")
+    .order("handled").order("created_at", { ascending: false })
     .order("id", { ascending: false });
   if (clientId) query.eq("client_id", clientId);
   const offset = ((page ?? 1) - 1) * PAGE_SIZE;
@@ -45,12 +46,13 @@ export async function StoreInterestList({ page, clientId }: { page?: number; cli
       ) : (
         <ul className="divide-y divide-ink-900/10 dark:divide-white/10">
           {visible.map(interest => (
-            <li key={interest.id} className="grid items-baseline gap-1 py-3 sm:flex sm:justify-between sm:gap-4">
+            <li key={interest.id} className="grid flex-wrap items-baseline gap-1 py-3 sm:flex sm:justify-between sm:gap-4">
               {!clientId && <Link href={`/admin/clientes/${interest.client_id}`} className="break-words text-sm font-semibold text-gold-700 underline dark:text-gold-300">
                 {interest.client?.full_name ?? "Ver cliente"}
               </Link>}
               <p className="break-words text-sm">{interest.product?.name ?? "Produto"}</p>
               <time dateTime={interest.created_at} className="text-xs text-ink-500">{formatDateTime(interest.created_at)}</time>
+              {interest.handled ? <span className="text-sm text-emerald-600 dark:text-emerald-300">Tratado</span> : <form action={resolveInterest}><input type="hidden" name="id" value={interest.id}/><span className="mr-2 text-xs">Por responder</span><button className="btn-outline text-xs">Marcar como tratado</button></form>}
             </li>
           ))}
         </ul>

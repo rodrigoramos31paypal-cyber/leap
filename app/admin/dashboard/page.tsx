@@ -1,3 +1,6 @@
+import {Income} from "./income";
+import {Studio} from "./studio";
+import {Ring} from "@/components/leap-charts";
 import { lisbonToday, lisbonInstant, shiftDay } from "@/lib/my-day-model";
 import {BookingRequests} from "@/components/booking-requests";
 import { AnnouncementAdminLink } from "@/components/announcement-admin-link";
@@ -19,10 +22,10 @@ const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","A
 function parseMonth(param?: string): { year: number; month: number } {
   if (param && /^\d{4}-\d{2}$/.test(param)) {
     const [y, m] = param.split("-").map(Number);
-    return { year: y, month: m - 1 };
+    if(y>=2000&&y<=2100&&m>=1&&m<=12)return { year: y, month: m - 1 };
   }
-  const now = new Date();
-  return { year: now.getFullYear(), month: now.getMonth() };
+  const [year,month]=lisbonToday().split("-").map(Number);
+  return {year,month:month-1};
 }
 
 function monthParam(year: number, month: number) {
@@ -35,9 +38,11 @@ function monthParam(year: number, month: number) {
 // em <Suspense>, com fallback proprio
 // que cabe na mesma "shape" final - sem layout shift.
 // ════════════════════════════════════════════════════════════════
-export default async function AdminDashboard(props: { searchParams: Promise<{ m?: string }> }) {
+export default async function AdminDashboard(props: { searchParams: Promise<{ m?: string;vista?:string;w?:string }> }) {
   const searchParams = await props.searchParams;
   const { year, month } = parseMonth(searchParams.m);
+  if(searchParams.vista==="estudio")return <Studio offset={Math.max(-520,Math.min(520,parseInt(searchParams.w??"0",10)||0))}/>;
+  const chart=searchParams.vista==="receita"||searchParams.vista==="media";
   const prev = new Date(year, month - 1, 1);
   const next = new Date(year, month + 1, 1);
   const isCurrentMonth = (() => {
@@ -54,7 +59,7 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
         </div>
         <div className="flex items-center gap-1">
           <Link
-            href={`/admin/dashboard?m=${monthParam(prev.getFullYear(), prev.getMonth())}`}
+            href={`/admin/dashboard?m=${monthParam(prev.getFullYear(), prev.getMonth())}${chart?"&vista="+searchParams.vista:""}`}
             className="btn-outline px-2"
             aria-label="Mês anterior"
           >
@@ -64,7 +69,7 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
             {MONTHS[month]} {year} {isCurrentMonth && <span className="ml-1 text-xs text-ink-500">(actual)</span>}
           </div>
           <Link
-            href={`/admin/dashboard?m=${monthParam(next.getFullYear(), next.getMonth())}`}
+            href={`/admin/dashboard?m=${monthParam(next.getFullYear(), next.getMonth())}${chart?"&vista="+searchParams.vista:""}`}
             className="btn-outline px-2"
             aria-label="Mês seguinte"
           >
@@ -80,9 +85,11 @@ export default async function AdminDashboard(props: { searchParams: Promise<{ m?
 
       <Suspense fallback={null}><BookingRequests staff dashboard/></Suspense>
       <Suspense fallback={<KpisSkeleton />}>
-        <Kpis year={year} month={month} />
+        <Kpis year={year} month={month} chart={chart} average={searchParams.vista==="media"} />
       </Suspense>
 
+      <Link href="/admin/dashboard?vista=estudio" className="card flex justify-between p-4 text-sm font-semibold">Ocupação e renovações <span>›</span></Link>
+      <Link href="/admin/relatorios" className="card flex justify-between p-4 text-sm font-semibold">Relatórios do estúdio <span>›</span></Link>
       <Suspense fallback={null}><AnnouncementAdminLink /></Suspense>
 
     </div>
@@ -98,9 +105,10 @@ function KpisSkeleton() {
   );
 }
 
-async function Kpis({ year, month }: { year: number; month: number }) {
-  const monthStart = new Date(year, month, 1);
-  const monthEnd = new Date(year, month + 1, 1);
+async function Kpis({ year, month,chart,average }: { year: number; month: number;chart:boolean;average:boolean }) {
+  const first=(i:number)=>new Date(Date.UTC(year,month+i,1)).toISOString().slice(0,10);
+  const monthStart=new Date(lisbonInstant(first(0))),monthEnd=new Date(lisbonInstant(first(1)));
+  const period=first(0).slice(0,7);
 
   const supabase = await createClient();
   const [trainerIds, actor] = await Promise.all([getAccessibleTrainerIds(), getCurrentProfile()]);
@@ -113,7 +121,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
   // antes da migracao 0084 ser aplicada), corre o caminho antigo para o
   // dashboard nao partir.
   const today = lisbonToday();
-  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords, plus, todayResult] = await Promise.all([
+  const [kpiRes, totalClientsInScope, pendingActivities, pendingApprovalRes, prospects, pendingRecords, plus, todayResult, prior, priorPlan] = await Promise.all([
     (supabase as any).rpc("get_dashboard_kpis", {
       p_trainer_ids: trainerIds,
       p_month_start: monthStart.toISOString(),
@@ -147,6 +155,8 @@ async function Kpis({ year, month }: { year: number; month: number }) {
     trainerIds.length ? supabase.from("bookings").select("id", { count: "exact", head: true })
       .in("trainer_id", trainerIds).in("status", ["confirmed", "booked"])
       .gte("starts_at", lisbonInstant(today)).lt("starts_at", lisbonInstant(shiftDay(today, 1))) : null,
+    (supabase as any).rpc("get_dashboard_kpis",{p_trainer_ids:trainerIds,p_month_start:lisbonInstant(first(-1)),p_month_end:monthStart.toISOString()}),
+    actor?.role==="owner"?requireOwner().then(async owner=>(createAdminClient() as any).rpc("owner_leap_kpis",{p_actor:owner.id,p_trainers:trainerIds,p_month:first(-1)})):null,
   ]);
   const activeProspects = prospects?.filter(row => row.disposition === "active");
   const pendingTotal = pendingActivities === null || pendingRecords === null ? null : pendingActivities + pendingRecords;
@@ -225,16 +235,22 @@ async function Kpis({ year, month }: { year: number; month: number }) {
     pendingPaymentsCount = Number(plus.pending);
     revenue += Number(plus.revenue);
   }
+  const last=prior.data?.[0];
+  const previous=!last||priorPlan?.error||plus===null||(actor?.role==="owner"&&!priorPlan?.data)?null:Number(last.revenue_cents)+Number(priorPlan?.data?.revenue??0);
+  const delta=(v:number,base:number|null)=>base==null||base===0?"Sem comparação":((v>base?"+":"")+((v-base)*100/base).toLocaleString("pt-PT",{maximumFractionDigits:1})+"% vs. mês anterior");
+  const converted=activeProspects?.filter(p=>p.completed_sessions>0).length??0;
   const avgRevenuePerClient = activeClients > 0 ? Math.round(revenue / activeClients) : 0;
 
   return (
     <>
-      {todayResult?.count != null && <Link href="/admin/agenda" className="card flex items-center justify-between gap-2 p-4">
+      {chart&&<><Link className="btn-outline" href={"/admin/dashboard?m="+period}>← Dashboard</Link>
+      {plus===null?<p>Receita indisponível</p> :average?<section className="card space-y-3 p-4"><h2>Receita média por cliente ativo</h2><strong className="block text-3xl">{activeClients?eur(avgRevenuePerClient):"—"}</strong><p>Receita recebida · {eur(revenue)}</p><p>Clientes ativos no mês · {activeClients}</p><Link className="btn-outline" href={"/admin/dashboard?m="+period+"&vista=receita"}>Ver receita do mês</Link></section>:<Income active={activeClients} ids={trainerIds} start={monthStart.toISOString()} end={monthEnd.toISOString()} owner={actor?.role==="owner"} total={revenue} previous={previous} month={period}/>}</>}
+      {todayResult?.count != null && <Link href="/admin/dashboard?vista=estudio" className="card flex items-center justify-between gap-2 p-4">
         <strong>Hoje no estúdio</strong><span className="text-sm">{todayResult.count} {todayResult.count === 1 ? "sessão" : "sessões"} ›</span>
       </Link>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={<TrendingUp size={16} />} label="Receita do mês" value={plus === null ? "—" : eur(revenue)} href="/admin/pagamentos?tab=confirmados" />
-        <Stat icon={<Users size={16} />} label="Novos clientes" value={activeProspects?.length ?? "—"} hint={activeProspects?.length ? activeProspects.filter(p => p.completed_sessions > 0).length + " com sessão realizada" : undefined} href="/admin/novos-clientes" />
+        <Stat icon={<TrendingUp size={16} />} label="Receita do mês" value={plus === null ? "—" : eur(revenue)} hint={plus===null?undefined:<>{!chart&&trainerIds.length>0&&<Suspense fallback={null}><Income mini active={activeClients} ids={trainerIds} start={monthStart.toISOString()} end={monthEnd.toISOString()} owner={actor?.role==="owner"} total={revenue} previous={previous} month={period}/></Suspense>}{delta(revenue,previous)}</>} href={"/admin/dashboard?m="+period+"&vista=receita"} />
+        <Stat icon={<Users size={16} />} label="Novos clientes" value={activeProspects?.length ? <span className="flex items-center justify-between">{activeProspects.length}<span className="w-12"><Ring label={Math.round(100*converted/activeProspects.length)+"%"} value={100*converted/activeProspects.length}/></span></span>:activeProspects?.length??"—"} hint={activeProspects?.length ? activeProspects.filter(p => p.completed_sessions > 0).length + " com sessão realizada" : undefined} href="/admin/novos-clientes" />
         <Stat
           icon={<Activity size={16} />}
           label="Atividades por validar"
@@ -264,7 +280,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
           href={pendingApprovalCount > 0 ? "/admin/clientes?tab=pendentes" : "/admin/clientes?tab=todos"}
         />
         <ReactivationDashboard />
-        <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente ativo" value={plus === null ? "—" : eur(avgRevenuePerClient)} />
+        <Stat icon={<TrendingUp size={16} />} label="Receita média por cliente ativo" href={"/admin/dashboard?m="+period+"&vista=media"} hint={activeClients?delta(avgRevenuePerClient,previous!==null&&Number(last?.active_clients)?Math.round(previous/Number(last.active_clients)):null):undefined} value={plus === null ? "—" : eur(avgRevenuePerClient)} />
         <ProductInterestsShortcut />
       </div>
     </>
@@ -274,7 +290,7 @@ async function Kpis({ year, month }: { year: number; month: number }) {
 function Stat({
   icon, label, value, accent, href, hint,
 }: {
-  icon: React.ReactNode; label: string; value: React.ReactNode; accent?: "gold"; href?: string; hint?: string;
+  icon: React.ReactNode; label: string; value: React.ReactNode; accent?: "gold"; href?: string; hint?: React.ReactNode;
 }) {
   // Cartões alinhados (mesma altura mesmo quando o label ocupa 2 linhas).
   // • h-full + flex column → todos os cards numa linha esticam ao mais alto.
@@ -304,12 +320,12 @@ async function ProductInterestsShortcut() {
   if (!profile || !["owner", "trainer"].includes(profile.role)) return null;
   const supabase = await createClient();
   const { count, error } = await (supabase as any).from("store_product_interests")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true }).eq("handled", false);
   const hasInterests = !error && (count ?? 0) > 0;
   return (
     <Stat
       icon={<span className="inline-flex items-center gap-1.5"><Package size={16} aria-hidden="true" />{hasInterests && <span className="size-2 rounded-full bg-gold-500"><span className="sr-only">Interesses por consultar</span></span>}</span>}
-      label="Produtos de interesse"
+      label="Produtos de interesse" hint="Por responder"
       value={error ? "—" : String(count ?? 0)}
       accent={hasInterests ? "gold" : undefined}
       href="/admin/produtos-de-interesse"

@@ -67,7 +67,7 @@ export function ReactivationPanel({ week, rows, summary }: {
           </span>
         </span>
         <strong className="mt-auto pt-1.5 font-display text-xl sm:text-2xl">{current.length}</strong>
-        <span className="text-xs text-ink-500">{summary.recovered} recuperados este mês</span>
+        <span className="text-xs text-ink-500">{current.filter(row => !row.sent).length} por tratar · {summary.recovered} recuperados este mês</span>
       </button>
       <dialog ref={dialog} aria-labelledby="reactivation-title" className="m-auto w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-ink-900/10 bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-black/70 dark:border-white/10 dark:bg-ink-800 dark:text-bone-50">
         <div className="flex max-h-[82dvh] flex-col">

@@ -19,7 +19,7 @@ export default async function ProductInterestsPage({ searchParams }: {
       </Link>
       <header>
         <h1 className="font-display text-2xl font-bold">Produtos de interesse dos clientes</h1>
-        <p className="text-sm text-ink-500">Consulta quem declarou interesse em cada produto da loja.</p>
+        <p className="text-sm text-ink-500">Os pedidos por responder aparecem primeiro. Marca como tratado depois de responderes ao cliente.</p>
       </header>
       <StoreInterestList page={page} />
     </div>

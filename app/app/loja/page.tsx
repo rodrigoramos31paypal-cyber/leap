@@ -64,6 +64,7 @@ export default async function LojaPage() {
           );
         })}
       </ul>
+      <Link href="/app/loja/pedidos" className="card flex items-center justify-between p-4 font-semibold">Os meus pedidos <ChevronRight size={18}/></Link>
     </div>
   );
 }

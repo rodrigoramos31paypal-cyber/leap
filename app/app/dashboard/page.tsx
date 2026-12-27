@@ -1,3 +1,5 @@
+import { Ring, WeekStrip } from "@/components/leap-charts";
+import { lisbonInstant, lisbonToday, weekDays, shiftDay } from "@/lib/my-day-model";
 import {monthlyPrizes} from "@/lib/monthly-prizes-data";
 import Image from "next/image";
 import Link from "next/link";
@@ -210,7 +212,9 @@ async function BelowFold({
       .lt("starts_at", nowIso)
       .eq("status", status);
 
-  const [attended, missed, streakRes, lbRows] = await Promise.all([
+  const today=lisbonToday(new Date(nowIso));
+  const days=[...weekDays(shiftDay(today,-7)),...weekDays(today)];
+  const [attended, missed, streakRes, lbRows, sessions, extras] = await Promise.all([
     countAttendance("confirmed"),
     countAttendance("no_show"),
     // Sequência LEAP (0149): sequência atual + estado da semana em curso.
@@ -228,7 +232,16 @@ async function BelowFold({
       });
       return (data as any[] | null) ?? null;
     })(),
+    supabase.from("bookings").select("starts_at").or(`client_id.eq.${userId},partner_client_id.eq.${userId},partner2_client_id.eq.${userId}`)
+      .in("status",["confirmed","booked"]).gte("starts_at",lisbonInstant(days[0])).lt("starts_at",lisbonInstant(shiftDay(days[13],1))).order("starts_at"),
+    (supabase as any).from("activities").select("activity_date,type").eq("client_id",userId).eq("status","validated").gte("activity_date",days[0]).lte("activity_date",days[13])
   ]);
+  const events:Record<string,string[]>={};
+  for(const entry of sessions.data??[]){
+    const date=new Date(entry.starts_at);
+    (events[lisbonToday(date)]??=[]).push("PT · "+date.toLocaleTimeString("pt-PT",{timeZone:"Europe/Lisbon",hour:"2-digit",minute:"2-digit"}));
+  }
+  for(const entry of extras.data??[]) (events[entry.activity_date]??=[]).push(entry.type==="cardio"?"Cardio":"Treino");
 
   const streakRow = ((streakRes as any)?.data as any[] | null)?.[0];
   const streakWeeks = Number(streakRow?.current_streak ?? 0);
@@ -239,13 +252,6 @@ async function BelowFold({
   const total = present + (missed.count ?? 0);
   const presenca = !attendanceError && total ? Math.round((present / total) * 100) : null;
 
-  // Barra agregada: proporção de sessões já usadas (marcadas/decrementadas)
-  // sobre o total atribuído nos packs activos. Consistente com "X/Y".
-  const packPct =
-    packTotal > 0
-      ? Math.min(100, Math.round(((packTotal - packRemaining) / packTotal) * 100))
-      : 0;
-
   return (
     <>
       {/* O teu progresso */}
@@ -254,48 +260,20 @@ async function BelowFold({
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-500">O teu progresso</h2>
           <Link href="/app/progresso" className="text-xs font-medium text-gold-700 dark:text-gold-300">Ver detalhes →</Link>
         </div>
-        <div className="card p-4">
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-lg bg-bone-50 p-2.5 dark:bg-white/[0.03]">
-              <div className="text-[11px] font-semibold text-ink-600 dark:text-bone-100">O teu pack</div>
-              {packTotal > 0 ? (
-                <>
-                  <div className="mt-1 font-display text-lg font-bold tabular-nums">{packRemaining}/{packTotal}</div>
-                  <div className="text-[11px] text-ink-500">sessões restantes</div>
-                </>
-              ) : <p className="mt-1 text-xs text-ink-500">Sem pack ativo</p>}
-            </div>
-            <div className="rounded-lg bg-bone-50 p-2.5 dark:bg-white/[0.03]">
-              <div className="text-[11px] font-semibold text-ink-600 dark:text-bone-100">Taxa de presença</div>
-              <div className="mt-1 font-display text-lg font-bold tabular-nums">
-                {presenca !== null && `${presenca}%`}
-              </div>
-              <div className="text-[11px] text-ink-500">
-                {attendanceError ? "Indisponível" : presenca === null ? "Ainda sem presenças registadas" : "No histórico"}
-              </div>
-            </div>
-            <Link
-              href="/app/leaderboard"
-              className="block rounded-lg bg-bone-50 p-2.5 transition hover:bg-bone-100 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
-            >
-              <div className="text-[11px] font-semibold text-ink-600 dark:text-bone-100">Ranking</div>
-              <div className="mt-1 flex items-center gap-1">
-                <Trophy size={15} className="shrink-0 text-gold-500" />
-                <span className="font-display text-lg font-bold tabular-nums">{myRank ? `${myRank}º` : "—"}</span>
-              </div>
-              <div className="truncate text-[11px] font-medium text-gold-700 dark:text-gold-300">
-                {LEVEL_LABEL[levelForStreak(streakWeeks)]} · ver ›
-              </div>
-            </Link>
-          </div>
-          {packTotal > 0 && (
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink-900/10 dark:bg-white/10">
-              <div className="h-full rounded-full bg-gold-400 transition-all" style={{ width: `${packPct}%` }} />
-            </div>
-          )}
+        <div className="card grid grid-cols-3 gap-1 p-2 text-center text-xs">
+          <Link className="rounded-xl py-3 hover:bg-gold-500/10" href="/app/historico?tab=compras">O teu pack
+            {packTotal>0?<><Ring value={100*packRemaining/packTotal} label={packRemaining+"/"+packTotal}/>Restantes</>:<span className="block py-6">Sem pack ativo</span>}
+          </Link>
+          <Link className="rounded-xl py-3 hover:bg-gold-500/10" href="/app/historico?tab=sessoes">Presença
+            <Ring green value={presenca??0} label={presenca===null?"—":presenca+"%"}/>{attendanceError?"Indisponível":total?present+" em "+total:"Sem registos"}
+          </Link>
+          <Link href="/app/leaderboard" className="rounded-xl py-3 hover:bg-gold-500/10">Ranking
+            <span className="mx-auto my-2 flex aspect-square max-w-[74px] flex-col items-center justify-center gap-1 text-base font-bold"><Trophy size={20} className="text-gold-500"/>{myRank?myRank+".º":"—"}</span>
+            {LEVEL_LABEL[levelForStreak(streakWeeks)]} ›
+          </Link>
         </div>
       </section>
-
+      {sessions.error||extras.error?<p role="alert">Não foi possível carregar a semana.</p>:<WeekStrip days={days} today={today} events={events}/>}
     </>
   );
 }

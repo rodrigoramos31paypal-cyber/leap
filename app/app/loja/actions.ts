@@ -22,5 +22,20 @@ export async function declareInterestAction(productId: string): Promise<{ error?
   if (error && error.code !== "23505") return { error: "Não foi possível guardar o interesse. Tenta novamente." };
   revalidatePath("/app/loja/suplementos");
   revalidatePath("/admin/loja");
+  revalidatePath("/app/loja/pedidos");
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/produtos-de-interesse");
   return { ok: true };
+}
+
+export async function resolveInterest(form: FormData) {
+  const { requireStaff } = await import("@/lib/authz");
+  await requireStaff();
+  const id = String(form.get("id"));
+  if (!/^[\da-f-]{36}$/i.test(id)) throw new Error("Pedido inválido");
+  const db = await createClient();
+  const { error, data } = await (db as any).from("store_product_interests")
+    .update({ handled: true }).eq("id",id).select("id").single();
+  if (error || !data) throw new Error("Não foi possível atualizar o pedido.");
+  for(const path of ["/admin/dashboard","/admin/produtos-de-interesse","/app/loja","/app/loja/suplementos","/app/loja/pedidos"]) revalidatePath(path);
 }
