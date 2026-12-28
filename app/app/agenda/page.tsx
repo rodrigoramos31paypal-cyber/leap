@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getClientCredits } from "@/lib/credits";
 import { getDuoPartner } from "@/lib/duo";
 import { getTrioPartners } from "@/lib/trio";
 import { BookingFlow } from "./booking-flow";
+import { lisbonToday } from "@/lib/my-day-model";
+import type { ActivityDays } from "@/components/month-calendar";
 import { getActiveTrainersPublic, getTrainerForClient } from "@/lib/trainer";
 import { formatDateTime } from "@/lib/utils";
 import {
@@ -141,6 +144,12 @@ export default async function AgendaPage(
 
   const currentTrainer = actives.find((t) => t.id === trainerId);
   const trainerName = currentTrainer?.full_name?.trim();
+  const [bookedDays, activityDays] = credits.total === 0 && !reschedule
+    ? [undefined, undefined]
+    : await Promise.all([
+        fetchMyBookingDays(supabase, user.id),
+        fetchMyActivityDays(supabase, user.id),
+      ]);
 
   return (
     <div className="client-agenda space-y-5">
@@ -189,7 +198,8 @@ export default async function AgendaPage(
               ? trioPartners.map((p) => p.full_name.split(" ")[0]).join(" e ")
               : null
           }
-          bookedDays={await fetchMyBookingDays(supabase, user.id)}
+          bookedDays={bookedDays}
+          activityDays={activityDays}
           preselectVaga={reschedule ? undefined : searchParams.vaga}
         />
       )}
@@ -198,11 +208,37 @@ export default async function AgendaPage(
 }
 
 // ════════════════════════════════════════════════════════════════
+// O calendário começa no mês atual. Atividades validadas são apenas
+// indicadores visuais e não entram no cálculo de vagas ou de créditos.
+async function fetchMyActivityDays(db: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<ActivityDays> {
+  const today = lisbonToday();
+  const days: ActivityDays = {};
+  try {
+    // The generated Database type predates the activities table.
+    const { data, error } = await (db as SupabaseClient).from("activities")
+      .select("activity_date,type")
+      .eq("client_id", userId)
+      .eq("status", "validated")
+      .gte("activity_date", today.slice(0, 7) + "-01")
+      .lte("activity_date", today)
+      .returns<Array<{ activity_date: string; type: string }>>();
+    if (error) return days;
+    for (const { activity_date, type } of data ?? []) {
+      if (type !== "autonomous" && type !== "cardio") continue;
+      const items = days[activity_date] ??= [];
+      if (!items.includes(type)) items.push(type);
+    }
+  } catch {
+    // O calendário de marcação continua utilizável se o histórico falhar.
+    return {};
+  }
+  return days;
+}
+
 // Dias (YYYY-MM-DD, fuso de Lisboa) em que ESTE cliente já tem sessão
 // futura (próximos ~6 meses). Alimenta o azul-claro do calendário de
 // marcação, para o cliente ver quando já tem sessões e planear melhor.
-// Inclui as sessões DUO em que o utilizador é o parceiro (partner_client_id),
-// tal como o histórico/dashboard — senão o parceiro não via o dia a azul.
+// Inclui também o segundo e o terceiro participantes de DUO/TRIO.
 // Só as marcações dele — a RLS garante o isolamento por cliente.
 // ════════════════════════════════════════════════════════════════
 async function fetchMyBookingDays(db: any, userId: string): Promise<string[]> {
@@ -213,7 +249,7 @@ async function fetchMyBookingDays(db: any, userId: string): Promise<string[]> {
   const { data } = await db
     .from("bookings")
     .select("starts_at")
-    .or(`client_id.eq.${userId},partner_client_id.eq.${userId}`)
+    .or(`client_id.eq.${userId},partner_client_id.eq.${userId},partner2_client_id.eq.${userId}`)
     .in("status", ["booked", "confirmed"])
     .gte("starts_at", from.toISOString())
     .lt("starts_at", to.toISOString());

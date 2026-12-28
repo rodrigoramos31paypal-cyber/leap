@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { cn, formatTime, formatDateTime } from "@/lib/utils";
 import { Repeat, MessageCircle } from "lucide-react";
 import { bookAction, bookRecurringAction, rescheduleAction } from "./actions";
-import { MonthCalendar } from "@/components/month-calendar";
+import { MonthCalendar, type ActivityDays } from "@/components/month-calendar";
 import type { SessionType } from "@/types/database";
 
 // Tempo de vida do cache de slots em memória. Curto o suficiente para que
@@ -34,6 +34,7 @@ export function BookingFlow({
   hasTrio = false,
   trioPartnerName,
   bookedDays,
+  activityDays,
   preselectVaga,
 }: {
   trainerId: string;
@@ -49,6 +50,7 @@ export function BookingFlow({
   trioPartnerName?: string | null;
   /** Dias (YYYY-MM-DD) em que o cliente já tem sessão → azul no calendário. */
   bookedDays?: string[];
+  activityDays?: ActivityDays;
   /** Vaga anunciada (datetime-local "YYYY-MM-DDTHH:mm"): abre nesse dia e
    *  pré-seleciona o slot exato, pronto a confirmar. */
   preselectVaga?: string;
@@ -486,6 +488,7 @@ export function BookingFlow({
             maxDate={maxDate}
             markToday
             bookedDays={bookedDays}
+            activityDays={activityDays}
             availableDays={availableDays}
           />
         )}

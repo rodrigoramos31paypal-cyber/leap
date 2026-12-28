@@ -6,7 +6,7 @@ import {getAvailableSlots} from "./availability";
 import {removeBookingFromCalendars,pushBookingToCalendars} from "./calendar-sync";
 import {revalidateBookingViews,revalidateAvailabilityViews} from "./revalidate";
 import {changeEmail} from "./change-requests";
-import {validDay} from "./my-day-model";
+import {lisbonToday,validDay} from "./my-day-model";
 import {revalidatePath} from "next/cache";
 
 export async function alternatives(id:string,day:string):Promise<string[]>{
@@ -20,9 +20,22 @@ export async function alternatives(id:string,day:string):Promise<string[]>{
 export async function respondChange(id:string,action:string,start?:string,note=""){
  const user=await groupViewer(),profile=await getCurrentProfile();
  if(!profile||!user||!isChatId(id)||!["ask","accept","decline","withdraw","counter"].includes(action))return "Pedido inválido.";
- if(action==="counter"&&(!start||!(await alternatives(id,start.slice(0,10))).includes(start)))return "Escolhe outro horário disponível.";
+ if((action==="ask"&&!user.staff) || (action==="counter"&&user.staff))return "Ação não permitida.";
+ if(typeof note!=="string"||note.length>700)return "A mensagem do pedido pode ter até 700 caracteres.";
+ if(action==="ask"||action==="counter"){
+   if(typeof start!=="string"||!Number.isFinite(Date.parse(start)))return "Escolhe uma data e hora válidas.";
+   if(Date.parse(start)<=Date.now()+300000)return "O novo horário tem de começar daqui a mais de 5 minutos.";
+   if(action==="counter"&&!(await alternatives(id,lisbonToday(new Date(start)))).includes(start))return "Escolhe outro horário disponível.";
+ }
  const {data,error}=await groupDb().rpc("booking_change",{p_id:id,p_action:action,p_actor:profile.id,p_staff:user.staff?user.id:null,p_start:start??null,p_note:note});
- if(error||!data)return error?.code==="23505"?"Já existe um pedido para esta sessão.":"Pedido indisponível. Confirma o horário e atualiza a página.";
+ if(error?.code==="23505")return "Já existe um pedido para esta sessão. Podes retirá-lo na conversa.";
+ if(error?.code==="P0002"||error?.message==="stale")return "O pedido expirou, já teve resposta ou a sessão mudou. Atualiza a agenda.";
+ if(error?.message==="incomplete")return "Falta associar o grupo da sessão. Confirma os participantes antes de enviar.";
+ if(error?.message==="invalid_time")return "Escolhe uma hora diferente, sem passar da meia-noite. O pedido exige mais de 5 minutos de antecedência nos dois horários.";
+ if(error?.message==="session_conflict")return "Há outra sessão neste horário. Escolhe outra hora.";
+ if(error?.message==="unavailable")return "O horário está bloqueado ou reservado. Escolhe outra hora.";
+ if(error?.message==="denied")return "Não tens permissão para esta ação.";
+ if(error||!data)return "Não foi possível confirmar a operação. Consulta a conversa antes de tentar novamente.";
  await Promise.allSettled([changeEmail(data,action),...(action==="accept"?[removeBookingFromCalendars(data.booking).then(()=>pushBookingToCalendars(data.booking))]:[])]);
  revalidateBookingViews();revalidateAvailabilityViews();
  for(const path of ["/admin/dashboard","/app/mensagens","/admin/mensagens"])revalidatePath(path);

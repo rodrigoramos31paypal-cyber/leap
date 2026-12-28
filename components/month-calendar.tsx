@@ -19,6 +19,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const activityKinds = [
+  { type: "autonomous", label: "Treino extra", color: "bg-emerald-500" },
+  { type: "cardio", label: "Cardio", color: "bg-gold-500" },
+] as const;
+export type ActivityDays = Record<string, (typeof activityKinds[number]["type"])[]>;
 const MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
@@ -48,6 +53,7 @@ export function MonthCalendar({
   maxDate,
   markToday = false,
   bookedDays,
+  activityDays,
   availableDays,
 }: {
   selected: Date;
@@ -59,6 +65,7 @@ export function MonthCalendar({
   markToday?: boolean;
   /** Dias (YYYY-MM-DD) em que o cliente já tem sessão → azul-claro. */
   bookedDays?: string[];
+  activityDays?: ActivityDays;
   /** Se fornecido, só estes dias (YYYY-MM-DD) ficam seleccionáveis. */
   availableDays?: Set<string> | null;
 }) {
@@ -99,6 +106,9 @@ export function MonthCalendar({
   const cursorMs = new Date(year, month, 1).getTime();
   const canPrev = cursorMs > minMonthMs;
   const canNext = cursorMs < maxMonthMs;
+  const visibleKinds = activityDays ? activityKinds.filter(({ type }) =>
+    cells.some(d => d && activityDays[ymd(d)]?.includes(type))
+  ) : [];
 
   return (
     <div className="card p-4">
@@ -144,6 +154,7 @@ export function MonthCalendar({
           const active = sameDay(d, selected);
           const isToday = markToday && sameDay(d, today);
           const isBooked = bookedSet.has(ymd(d));
+          const markers = visibleKinds.filter(({ type }) => activityDays?.[ymd(d)]?.includes(type));
 
           // Prioridade de cor:
           //   hoje (preto, + anel azul se também tiver sessão)
@@ -172,17 +183,35 @@ export function MonthCalendar({
               key={d.toISOString()}
               type="button"
               disabled={disabled}
+              aria-label={markers.length ? [d.getDate(), MONTHS[month], isBooked ? "com sessão" : "", ...markers.map(m => m.label)].filter(Boolean).join(" ") : undefined}
               onClick={() => onSelect(d)}
               className={cn(
                 "mx-auto grid h-9 w-9 place-items-center rounded-full text-sm tabular-nums transition",
+                markers.length > 0 && "relative",
                 cls,
               )}
             >
               {d.getDate()}
+              {markers.length > 0 && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[3px] flex justify-center gap-0.5">
+                  {markers.map(({ type, color }) => (
+                    <span key={type} className={cn("size-[5px] rounded-full", color)} />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+      {visibleKinds.length > 0 && (
+        <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+          {visibleKinds.map(({ type, label, color }) => (
+            <span key={type} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("size-1.5 rounded-full", color)} />{label}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

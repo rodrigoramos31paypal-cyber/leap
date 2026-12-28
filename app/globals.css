@@ -278,9 +278,19 @@ input[type="date"]::-webkit-date-and-time-value {
 
 /* Keep page scrolling separate from the transcript and the editor on iOS. */
 @media(max-width:767px){
-  html.chat-writing, html.chat-writing body {
+  /* Lock before focus. Changing from a scrolling page to a fixed shell
+     during keyboard animation can leave iOS panned by a keyboard height. */
+  html:has([data-chat-composer="full"]),
+  body:has([data-chat-composer="full"]) {
+    height:100%;
     overflow: hidden;
     overscroll-behavior-y: none;
+  }
+  :is(#admin-app-shell,#client-app-shell):has([data-chat-composer="full"]) {
+    position:fixed;
+    inset-inline:0;
+    top:0;
+    overflow-anchor:none;
   }
   html.chat-writing.kb-open :is(#admin-app-shell,#client-app-shell){
     position:fixed;
@@ -296,6 +306,8 @@ input[type="date"]::-webkit-date-and-time-value {
     overflow-y:auto;
   }
   html.chat-writing [data-chat-composer="full"] textarea {
+    overscroll-behavior-y:contain;
+    overflow-y:auto;
     max-height:clamp(46px, calc(var(--keyboard-viewport-height, 100dvh) * .22), 7rem) !important;
   }
   html.chat-writing :is(#admin-app-shell,#client-app-shell) > .overflow-y-auto:has([data-chat-composer="full"]){
@@ -340,9 +352,6 @@ input[type="date"]::-webkit-date-and-time-value {
   .client-progress { padding: var(--client-small); }
   .client-progress>a { padding-block: .375rem; overflow-wrap: anywhere; }
   .client-progress .aspect-square { max-width: clamp(56px, 7.1svh, 64px); margin-block: .25rem; font-size: .8125rem; }
-  .client-week { padding: var(--client-small) .25rem; }
-  .client-week>.grid { margin-block: var(--client-small); }
-  .client-week>a { display: grid; place-items: center; min-height: 44px; margin-top: 0; }
   .client-home section:has(>.client-progress)>div:first-child { margin-bottom: 0; }
   .client-home a[href="/app/progresso"] { display: inline-flex; align-items: center; min-height: 44px; }
   /* A loja ocupa o espaço livre apenas quando os cartões cabem sem scroll. */
@@ -404,7 +413,7 @@ input[type="date"]::-webkit-date-and-time-value {
   }
   .client-agenda .client-booking { justify-content: space-evenly; }
   .client-booking>div:has(>.card>.grid-cols-7) { flex-grow: .6; }
-  .client-booking .card>.grid-cols-7:last-child {
+  .client-booking .card>.grid-cols-7 + .grid-cols-7 {
     flex: 1 0 auto;
     align-content: space-around;
   }

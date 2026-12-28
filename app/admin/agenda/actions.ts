@@ -598,7 +598,7 @@ export async function rescheduleBookingAdminAction(args: {
   const { bookingId, startsAtIso, durationMin, notify, force } = args;
   const message = notify && typeof args.message === "string" ? args.message.trim() : "";
   if (message.length > 1000) return { error: "A mensagem pode ter até 1000 caracteres." };
-  if (!bookingId || !startsAtIso || !durationMin) {
+  if (!bookingId || !startsAtIso || !Number.isInteger(durationMin) || durationMin<5 || durationMin>600) {
     return { error: "Dados em falta para reagendar." };
   }
   const startsAt = new Date(startsAtIso);
@@ -626,6 +626,12 @@ export async function rescheduleBookingAdminAction(args: {
     /* best-effort */
   }
 
+  if (fromStartsAt && Date.parse(fromStartsAt) === startsAt.getTime()) {
+    return { error: "A sessão já está neste horário." };
+  }
+  if (fromStartsAt && fromEndsAt && Math.round((Date.parse(fromEndsAt)-Date.parse(fromStartsAt))/60000)!==durationMin) {
+    return { error: "A sessão mudou. Atualiza a agenda antes de a mover." };
+  }
   try {
     const newId = await rescheduleBookingAdmin({
       oldBookingId: bookingId,

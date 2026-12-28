@@ -13,17 +13,44 @@ export function ViewportKeyboard() {
     let frame = 0;
 
     const composer = '[data-chat-composer="full"] textarea';
-    let settle = 0;
+    const mobile = window.matchMedia("(max-width: 767px)");
+    let monitor = 0;
+    let previous = "";
+    function measureKey() {
+      return [window.innerHeight, root.clientHeight, window.scrollY, viewport?.height,
+        viewport?.offsetTop, viewport?.pageTop, viewport?.scale].join("/");
+    }
+    // A standalone WebKit window can settle long after focus/submit with
+    // neither scroll nor resize. Read only while the mobile editor is active.
+    function watch() {
+      if (!document.activeElement?.matches(composer) || document.hidden || !mobile.matches ||
+          measureKey() !== previous) schedule();
+    }
     function update() {
       if (!viewport) return;
       const writing = document.activeElement?.matches(editable);
+      const focused = mobile.matches && document.activeElement?.matches(composer) && !document.hidden;
+      if (focused && !monitor) monitor = window.setInterval(watch, 250);
+      if (!focused && monitor) {
+        window.clearInterval(monitor);
+        monitor = 0;
+      }
       if (!writing) restingHeight=Math.max(window.innerHeight,viewport.height);
+      const zoomed = (viewport.scale ?? 1) > 1.01;
+      const wasChat = root.classList.contains("chat-writing");
+      if ((focused || wasChat) && !zoomed && window.scrollY !== 0 &&
+          document.querySelector(composer)) {
+        // Only the transcript and the textarea should scroll in a full chat.
+        // Never translate the shell by the document's (sometimes negative) bounce.
+        window.scrollTo({top:0,behavior:"instant"});
+      }
+      previous = measureKey();
 
       // iOS can shrink innerHeight and move the visible viewport on focus.
       // Compare against the height measured before the keyboard opened.
       // A stale iOS offset must not latch keyboard mode after the editor loses focus.
-      const open=keyboardIsOpen(restingHeight,viewport.height,!!writing);
-      const chat = open && document.activeElement?.matches(composer);
+      const open=keyboardIsOpen(restingHeight,viewport.height,!!writing) && !(focused && zoomed);
+      const chat = open && focused;
       root.classList.toggle("chat-writing", !!chat);
       if (chat) {
         // A fixed shell is relative to the layout viewport. Page scroll must
@@ -32,7 +59,8 @@ export function ViewportKeyboard() {
         const pan = Number.isFinite(viewport.pageTop)
           ? viewport.pageTop - window.scrollY
           : viewport.offsetTop;
-        const top = Math.max(0, Math.min(viewport.offsetTop, pan, window.innerHeight - viewport.height));
+        const layoutHeight = Math.max(window.innerHeight,root.clientHeight);
+        const top = Math.max(0, Math.min(viewport.offsetTop, pan, layoutHeight - viewport.height));
         root.style.setProperty("--chat-viewport-top", top + "px");
       } else {
         root.style.removeProperty("--chat-viewport-top");
@@ -47,12 +75,7 @@ export function ViewportKeyboard() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(update);
     };
-    // WebKit can pan again after focus or send without a final resize.
-    const remeasure = () => {
-      schedule();
-      window.clearTimeout(settle);
-      if (document.activeElement?.matches(composer)) settle=window.setTimeout(schedule,320);
-    };
+    const remeasure = schedule;
     const chatEvent = () => {
       if(document.activeElement?.matches(composer))remeasure();
     };
@@ -74,7 +97,7 @@ export function ViewportKeyboard() {
       window.removeEventListener("resize", schedule);
       document.removeEventListener("focusin", remeasure);
       document.removeEventListener("focusout", schedule);
-      window.clearTimeout(settle);
+      window.clearInterval(monitor);
       window.removeEventListener("scroll",chatEvent);
       window.removeEventListener("pageshow",remeasure);
       document.removeEventListener("visibilitychange",remeasure);

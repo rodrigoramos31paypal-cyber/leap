@@ -1,5 +1,4 @@
-import { Ring, WeekStrip } from "@/components/leap-charts";
-import { lisbonInstant, lisbonToday, weekDays, shiftDay } from "@/lib/my-day-model";
+import { Ring } from "@/components/leap-charts";
 import {monthlyPrizes} from "@/lib/monthly-prizes-data";
 import Image from "next/image";
 import Link from "next/link";
@@ -212,9 +211,7 @@ async function BelowFold({
       .lt("starts_at", nowIso)
       .eq("status", status);
 
-  const today=lisbonToday(new Date(nowIso));
-  const days=[...weekDays(shiftDay(today,-7)),...weekDays(today)];
-  const [attended, missed, streakRes, lbRows, sessions, extras] = await Promise.all([
+  const [attended, missed, streakRes, lbRows] = await Promise.all([
     countAttendance("confirmed"),
     countAttendance("no_show"),
     // Sequência LEAP (0149): sequência atual + estado da semana em curso.
@@ -232,16 +229,7 @@ async function BelowFold({
       });
       return (data as any[] | null) ?? null;
     })(),
-    supabase.from("bookings").select("starts_at").or(`client_id.eq.${userId},partner_client_id.eq.${userId},partner2_client_id.eq.${userId}`)
-      .in("status",["confirmed","booked"]).gte("starts_at",lisbonInstant(days[0])).lt("starts_at",lisbonInstant(shiftDay(days[13],1))).order("starts_at"),
-    (supabase as any).from("activities").select("activity_date,type").eq("client_id",userId).eq("status","validated").gte("activity_date",days[0]).lte("activity_date",days[13])
   ]);
-  const events:Record<string,string[]>={};
-  for(const entry of sessions.data??[]){
-    const date=new Date(entry.starts_at);
-    (events[lisbonToday(date)]??=[]).push("PT · "+date.toLocaleTimeString("pt-PT",{timeZone:"Europe/Lisbon",hour:"2-digit",minute:"2-digit"}));
-  }
-  for(const entry of extras.data??[]) (events[entry.activity_date]??=[]).push(entry.type==="cardio"?"Cardio":"Treino");
 
   const streakRow = ((streakRes as any)?.data as any[] | null)?.[0];
   const streakWeeks = Number(streakRow?.current_streak ?? 0);
@@ -273,7 +261,6 @@ async function BelowFold({
           </Link>
         </div>
       </section>
-      {sessions.error||extras.error?<p role="alert">Não foi possível carregar a semana.</p>:<WeekStrip days={days} today={today} events={events}/>}
     </>
   );
 }

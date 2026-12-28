@@ -6,7 +6,7 @@
 // `agenda:reschedule` (disparado pelo BookingBlock ao largar) e pergunta
 // se o cliente deve ser notificado antes de aplicar o reagendamento.
 // ════════════════════════════════════════════════════════════════
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
 import { RecordSubmissionModal } from "@/components/record-submission-modal";
@@ -46,9 +46,11 @@ export function RescheduleDialog() {
   // "busy" (cai sobre um horário ocupado). null = sem confirmação pendente.
   const [confirmKind, setConfirmKind] = useState<"overlap" | "busy" | null>(null);
   const [pending, startTransition] = useTransition();
+  const submitting = useRef(false);
 
   useEffect(() => {
     function onReschedule(e: Event) {
+      if (submitting.current) return;
       const d = (e as CustomEvent).detail as Detail;
       if (!d || !validDay(d.newDateIso) || agendaMinute(d.newTime) === null || !Number.isInteger(d.durationMin) || d.durationMin <= 0) return;
       setDetail(d);
@@ -64,7 +66,7 @@ export function RescheduleDialog() {
   useEffect(() => {
     if (!detail) return;
     function onEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") setDetail(null);
+      if (e.key === "Escape" && !submitting.current) setDetail(null);
     }
     document.addEventListener("keydown", onEsc);
     return () => document.removeEventListener("keydown", onEsc);
@@ -73,7 +75,12 @@ export function RescheduleDialog() {
   if (!detail) return null;
 
   function doReschedule(force: boolean) {
-    if (!detail) return;
+    if (!detail || submitting.current || pending) return;
+    if (ask && message.length > 700) {
+      setError("Encurta a mensagem do pedido para 700 caracteres.");
+      return;
+    }
+    submitting.current = true;
     setError(null);
     startTransition(async () => {
       try {
@@ -106,15 +113,17 @@ export function RescheduleDialog() {
         setError(res.error);
         return;
       }
+      if (!res?.ok) {setError("Não foi possível confirmar a mudança. Consulta a agenda.");return;}
       setConfirmKind(null);
       setDetail(null);
       router.refresh();
-      } catch { setError("Não foi possível reagendar. Tenta novamente."); }
+      } catch { setError("Não foi possível confirmar a operação. Verifica a agenda antes de repetir."); }
+      finally { submitting.current = false; }
     });
   }
 
   return (
-    <RecordSubmissionModal heading="Reagendar sessão" closeLabel="Fechar reagendamento" variant="task" onClose={() => setDetail(null)}>
+    <RecordSubmissionModal heading="Reagendar sessão" closeLabel="Fechar reagendamento" variant="task" onClose={() => {if(!submitting.current)setDetail(null)}}>
         <div className="mb-4 rounded-lg border border-ink-900/10 bg-bone-50 p-3 text-sm dark:border-white/10 dark:bg-ink-900">
           {detail.clientName && (
             <div className="font-semibold">{detail.clientName}</div>
@@ -130,6 +139,7 @@ export function RescheduleDialog() {
           <input
             type="checkbox"
             checked={notify}
+            disabled={pending}
             onChange={(e) => setNotify(e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded border-ink-900/30"
           />
@@ -147,7 +157,7 @@ export function RescheduleDialog() {
             <textarea
               className="input mt-1 w-full"
               rows={2}
-              maxLength={1000}
+              maxLength={ask ? 700 : 1000}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               disabled={pending}
@@ -177,7 +187,7 @@ export function RescheduleDialog() {
                 </>
               )}
             </p>
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmKind(null)}
@@ -209,7 +219,7 @@ export function RescheduleDialog() {
               className="btn-primary inline-flex items-center gap-1.5"
             >
               <CalendarClock size={16} />
-              {pending ? "A enviar…" : ask?"Enviar pedido":"Reagendar"}
+              {pending ? (ask?"A enviar…":"A reagendar…") : ask?"Enviar pedido":"Reagendar"}
             </button>
           </div>
         )}

@@ -37,6 +37,7 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
   const knownChanges=useRef(new Set(initialMessages.map(m=>m.id))); 
   const history = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const draftRevision = useRef(0);
   const followLatest = useRef(true);
   const [messages,setMessages]=useState(initialMessages);
   const [resolvedLinks,setResolvedLinks]=useState(reviewLinks);
@@ -57,6 +58,30 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
   const [alertId, setAlertId] = useState(reactivationId);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  useLayoutEffect(() => {
+    const field = composer.current;
+    if (!fill || !field) return;
+    // Safari versions without field-sizing keep rows=1 even on a long draft.
+    if (!CSS.supports("field-sizing", "content")) {
+      field.style.height = "auto";
+      field.style.height = (field.scrollHeight + field.offsetHeight - field.clientHeight) + "px";
+    }
+    // Keep an edit in the middle where it is. Only follow the end while typing there.
+    if (field.selectionStart === body.length && document.activeElement === field) {
+      field.scrollTop = field.scrollHeight;
+    }
+  }, [body, fill]);
+  useEffect(() => {
+    const field = composer.current;
+    if (!fill || !field || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (document.activeElement === field && field.selectionStart === field.value.length) {
+        field.scrollTop = field.scrollHeight;
+      }
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, [fill]);
   useEffect(()=>{if(draftKey&&draftKey!==previousDraft.current&&!sending.current){setBody(draft??"");requestId.current=null;}previousDraft.current=draftKey;},[draftKey,draft]);
   useEffect(()=>setAlertId(reactivationId),[reactivationId]);
   const unreadIds = messages.filter(m => m.sender_id !== userId && !m.read_at).map(m => m.id).join(",");
@@ -186,6 +211,7 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
           event.preventDefault();
           if (sending.current || pending || !body.trim()) return;
           const sentBody=body.trim();
+          const submittedRevision = draftRevision.current;
           const id=requestId.current?.text===sentBody?requestId.current.id:crypto.randomUUID();
           requestId.current={id,text:sentBody};
           sending.current=true;
@@ -206,7 +232,7 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
               if (result.error) { setError(result.error); return; }
               requestId.current = null;
               followLatest.current = true;
-              setBody(current=>current.trim()===sentBody?"":current);
+              if (draftRevision.current === submittedRevision) setBody(current=>current===body?"":current);
               if (prospectEmail && clientId && "emailStatus" in result) {
                 const sent = result.emailStatus === "sent";
                 window.dispatchEvent(new CustomEvent("leap:toast", { detail: {
@@ -239,7 +265,7 @@ export function ChatPanel({ messages:initialMessages, reviewLinks, privateReason
               className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-ink-900/10 bg-white px-3 py-2.5 text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500 dark:border-white/10 dark:bg-ink-800"
               style={{ fieldSizing: "content", maxHeight: "7rem" }}
               placeholder="Escreve uma mensagem…" value={body}
-              onChange={event => setBody(event.target.value)} />
+              onChange={event => { draftRevision.current++; setBody(event.target.value); }} />
             <button type="submit" onPointerDown={event=>{touchSend.current=document.activeElement===composer.current;if(touchSend.current)event.preventDefault();}} onPointerUp={event=>{if(touchSend.current){touchSend.current=false;event.preventDefault();event.currentTarget.form?.requestSubmit();}}} onPointerCancel={()=>{touchSend.current=false;}} aria-label={pending ? "A enviar…" : "Enviar mensagem"}
               className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-400 text-ink-900 hover:bg-gold-300 disabled:opacity-45"
               disabled={pending || !body.trim()}>
