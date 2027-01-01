@@ -12,12 +12,10 @@ export default async function AdminNotificationsPage() {
   const supabase = await createClient();
 
   // BUG-FIX (#7): apenas as 10 mais recentes para não carregar centenas.
-  // PERF (P-14): o UPDATE "marcar como lido" saiu daqui — o admin layout
-  // (`app/admin/layout.tsx`) já o faz quando o path é /admin/notificacoes.
-  // Esta página é agora só leitura.
+  // Só a lista visível confirma a leitura, mesmo em navegação sem recarregar.
   const { data: notifs } = await supabase
     .from("notifications")
-    .select("id, type, title, body, link, created_at")
+    .select("id, type, title, body, link, created_at, read_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(10);
@@ -36,7 +34,7 @@ export default async function AdminNotificationsPage() {
         <p className="text-[12.5px] text-ink-500">As 10 mais recentes</p>
       </div>
 
-      <NotificationsList initial={visible as any} scope="admin" premium />
+      <NotificationsList userId={user.id} initial={visible as any} scope="admin" premium />
     </div>
   );
 }

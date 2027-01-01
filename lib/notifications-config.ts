@@ -19,7 +19,8 @@ export type Channel = "email" | "push";
 export type NotifCategory = { key: string; label: string; desc: string; pushOnly?: boolean };
 
 export const CLIENT_CATEGORIES: NotifCategory[] = [
-  { key: "sessions", label: "Sessões", desc: "Marcação, cancelamento e lembrete de sessões." },
+  { key: "announcements", label: "Comunicados", desc: "Novidades do estúdio e pódio mensal. Os comunicados ficam disponíveis na app.", pushOnly: true },
+  { key: "sessions", label: "Sessões", desc: "Marcações, reagendamentos, cancelamentos e lembretes." },
   { key: "packs", label: "Packs e saldo", desc: "Pack ativo, saldo baixo e packs a expirar." },
   { key: "ratings", label: "Avaliações", desc: "Pedido de avaliação após a sessão." },
   {
@@ -59,6 +60,7 @@ type Role = "client" | "trainer" | "owner";
  * do destinatário. `null` = sem categoria conhecida → nunca bloqueia.
  */
 export function categoryForType(type: string, role: Role): string | null {
+  if (type === "announcement") return "announcements";
   // ORDEM (jun/2026): tipos staff específicos ANTES do catch-all `_admin`.
   // `new_signup_admin` cai na própria categoria `signups`, não em
   // `bookings`, senão o toggle de Marcações silenciava também os registos.
@@ -71,6 +73,8 @@ export function categoryForType(type: string, role: Role): string | null {
   if (type === "client_note") return "notes";
   if (type === "session_reminder") return role === "client" ? "sessions" : "reminders";
   // booking_refunded (0130): reembolso de cancelamento tardio aprovado pelo admin.
+  // Os reagendamentos permanecem no sino mesmo sem push.
+  if (type === "booking_rescheduled" || type === "booking_change_requested") return "sessions";
   if (type === "booking_created" || type === "booking_cancelled" || type === "booking_refunded") return "sessions";
   if (
     type === "purchase_confirmed" ||
@@ -114,6 +118,25 @@ export async function getChannelPref(
     };
   } catch {
     return { email: true, push: true };
+  }
+}
+
+// O sino e o ícone usam o mesmo total absoluto. A tabela guarda no máximo
+// dez avisos por utilizador. Uma falha de rede não significa zero por ler.
+export async function unreadBadgeCount(
+  client: SupabaseClient,
+  userId: string,
+): Promise<number | undefined> {
+  try {
+    const [notices, prefs] = await Promise.all([
+      client.from("notifications").select("type").eq("user_id", userId).is("read_at", null),
+      client.from("notification_preferences").select("kind").eq("user_id", userId).eq("push_enabled", false),
+    ]);
+    if (notices.error || prefs.error || !notices.data || !prefs.data) return undefined;
+    const hidden = new Set(typesForCategories(prefs.data.map((r) => r.kind)));
+    return notices.data.filter((r) => !r.type || !hidden.has(r.type)).length;
+  } catch {
+    return undefined;
   }
 }
 

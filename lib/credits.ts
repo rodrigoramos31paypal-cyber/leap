@@ -425,14 +425,13 @@ export async function createRecurringBooking(args: {
 /**
  * Reagenda uma marcação (admin/trainer) — usado pelo drag-and-drop na
  * Agenda. Atómico e neutro em créditos. Preserva o estado da sessão.
- * `notifyClient` controla a notificação in-app/push do cliente.
+ * O cliente recebe sempre o registo no chat.
  * Devolve o id da NOVA marcação.
  */
 export async function rescheduleBookingAdmin(args: {
   oldBookingId: string;
   startsAt: Date;
   durationMin: number;
-  notifyClient: boolean;
   message?: string;
   force?: boolean;
 }): Promise<string> {
@@ -441,7 +440,7 @@ export async function rescheduleBookingAdmin(args: {
     p_old_booking_id: args.oldBookingId,
     p_starts_at: args.startsAt.toISOString(),
     p_duration_min: args.durationMin,
-    p_notify_client: args.notifyClient,
+    p_notify_client: true,
     p_force: args.force ?? false,
     p_message: args.message || null,
   });

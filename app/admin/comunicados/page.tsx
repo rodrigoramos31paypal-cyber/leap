@@ -1,3 +1,5 @@
+import {announcementReaders} from "@/lib/announcement-readers";
+import {AnnouncementReaders} from "@/components/announcement-readers";
 import {savedAnnouncementDrafts,savedAnnouncementDraft} from "@/lib/announcement-drafts";
 import Link from "next/link";
 import {Plus,ChevronRight,FileText,Trophy,ArrowLeft} from "lucide-react";
@@ -11,7 +13,7 @@ import {AnnouncementContent} from "@/components/announcement-content";
 import {currentPeriodLisbon} from "@/lib/ranking-periods";
 export const dynamic="force-dynamic";
 export const metadata={title:"Comunicados · LEAP",robots:{index:false,follow:false}};
-type Notice={id:string;title:string;published_at:string;expires_at:string;active:boolean};
+type Notice={id:string;title:string;published_at:string;expires_at:string;active:boolean;opens?:{count:number}[]};
 function date(value:string){return new Date(value).toLocaleDateString("pt-PT",{timeZone:"Europe/Lisbon",day:"numeric",month:"short",year:"numeric"});}
 function state(a:Notice){return !a.active?"Retirado":new Date(a.expires_at)>new Date()?"Ativo":"Expirado";}
 export default async function AnnouncementsPage({searchParams}: {searchParams:Promise<{tab?:string;draft?:string;notice?:string}>}){
@@ -19,7 +21,7 @@ export default async function AnnouncementsPage({searchParams}: {searchParams:Pr
  const db=createAdminClient() as any;
  const [drafts,published,rulesResult,saved]=await Promise.all([
   podiumDraftSummaries(),
-  db.from("leap_announcements").select("id,title,published_at,expires_at,active").order("published_at",{ascending:false}).limit(50),
+  db.from("leap_announcements").select(tab==="publicados"?"id,title,published_at,expires_at,active,opens:leap_announcement_reads(count)":"id,title,published_at,expires_at,active").order("published_at",{ascending:false}).limit(50),
   db.from("leap_announcements").select("id").eq("id",DECEMBER_RANKING_DRAFT.id).maybeSingle(),
   savedAnnouncementDrafts(),
  ]);
@@ -28,9 +30,12 @@ export default async function AnnouncementsPage({searchParams}: {searchParams:Pr
  const selectedRules=tab==="rascunhos"&&rulesReady&&sp.draft===DECEMBER_RANKING_DRAFT.id;
  const savedDetail=tab==="rascunhos"&&saved.some(d=>d.id===sp.draft)?await savedAnnouncementDraft(sp.draft!):null;
  const selectedNotice=tab==="publicados"?items.find(a=>a.id===sp.notice):undefined;
- const detail=selectedNotice?await db.from("leap_announcements").select("title,body,jpeg").eq("id",selectedNotice.id).maybeSingle():null;
+ const [detail,readers]=selectedNotice?await Promise.all([
+  db.from("leap_announcements").select("title,body,jpeg").eq("id",selectedNotice.id).maybeSingle(),
+  announcementReaders(selectedNotice.id),
+ ]):[null,null];
  const draftDetail=selectedDraft?(await podiumDrafts(selectedDraft.id))[0]:null;
- const readCount=selectedNotice?await db.from("leap_announcement_reads").select("announcement_id",{count:"exact",head:true}).eq("announcement_id",selectedNotice.id):null;
+
  const count=drafts.length+saved.length+(rulesReady?1:0);
  return <div className="mx-auto max-w-xl space-y-4">
   <Link href="/admin/dashboard" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Dashboard</Link>
@@ -46,8 +51,9 @@ export default async function AnnouncementsPage({searchParams}: {searchParams:Pr
    </>}
   </>:selectedNotice&&detail?.data?<>
    <Link href="/admin/comunicados?tab=publicados" className="inline-flex min-h-11 items-center gap-1 text-sm text-gold-700 dark:text-gold-300"><ArrowLeft size={15} aria-hidden="true"/>Publicados</Link>
-   <section className="card overflow-hidden"><AnnouncementContent title={detail.data.title} body={detail.data.body} photo={detail.data.jpeg?`data:image/jpeg;base64,${detail.data.jpeg}`:null}/><div className="space-y-3 border-t border-ink-900/10 p-4 dark:border-white/10"><p className="text-xs text-ink-500">{state(selectedNotice)} · {date(selectedNotice.published_at)} · {readCount?.error?"—":readCount?.count??0} leituras</p>{state(selectedNotice)==="Ativo"&&<RetireAnnouncement id={selectedNotice.id}/>}</div></section>
-  </>:<div className="space-y-3">{items.map(a=><Link key={a.id} href={`/admin/comunicados?tab=publicados&notice=${a.id}`} className="card flex min-h-20 items-center gap-3 p-4"><FileText size={19} aria-hidden="true" className="shrink-0 text-ink-500"/><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{a.title}</span><span className="mt-1 block text-xs text-ink-500">{date(a.published_at)} · {state(a)}</span></span><ChevronRight size={17} aria-hidden="true" className="shrink-0 text-ink-500"/></Link>)}{!items.length&&!published.error&&<p className="card p-5 text-sm text-ink-500">Ainda não publicaste comunicados.</p>}</div>}
+   <AnnouncementReaders key={selectedNotice.id} readers={readers}/>
+   <section className="card overflow-hidden"><AnnouncementContent title={detail.data.title} body={detail.data.body} photo={detail.data.jpeg?`data:image/jpeg;base64,${detail.data.jpeg}`:null}/><div className="space-y-3 border-t border-ink-900/10 p-4 dark:border-white/10"><p className="text-xs text-ink-500">{state(selectedNotice)} · {date(selectedNotice.published_at)}</p>{state(selectedNotice)==="Ativo"&&<RetireAnnouncement id={selectedNotice.id}/>}</div></section>
+  </>:<div className="space-y-3">{items.map(a=><Link key={a.id} href={`/admin/comunicados?tab=publicados&notice=${a.id}`} className="card flex min-h-20 items-center gap-3 p-4"><FileText size={19} aria-hidden="true" className="shrink-0 text-ink-500"/><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{a.title}</span><span className="mt-1 block text-xs text-ink-500">{date(a.published_at)} · {state(a)} · {a.opens?.[0]?.count===1?"1 abertura":(a.opens?.[0]?.count??0)+" aberturas"}</span></span><ChevronRight size={17} aria-hidden="true" className="shrink-0 text-ink-500"/></Link>)}{!items.length&&!published.error&&<p className="card p-5 text-sm text-ink-500">Ainda não publicaste comunicados.</p>}</div>}
  </div>;
 }
 function DraftRow({id,title,subtitle,podium=false}:{id:string;title:string;subtitle:string;podium?:boolean}){const Icon=podium?Trophy:FileText;return <Link href={`/admin/comunicados?tab=rascunhos&draft=${id}`} className="card flex min-h-20 items-center gap-3 p-4"><Icon size={20} aria-hidden="true" className="shrink-0 text-gold-600 dark:text-gold-300"/><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{title}</span><span className="mt-1 block text-xs text-ink-500">{subtitle}</span></span><span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-gold-700 dark:text-gold-300">Rever<ChevronRight size={16} aria-hidden="true"/></span></Link>;}

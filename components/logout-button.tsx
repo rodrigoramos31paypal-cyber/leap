@@ -18,6 +18,11 @@ export function LogoutButton() {
   async function onLogout() {
     if (busy) return;
     setBusy(true);
+    window.dispatchEvent(new Event("leap:logout"));
+    try {
+      if (navigator.clearAppBadge) void navigator.clearAppBadge().catch(() => {});
+      else if (navigator.setAppBadge) void navigator.setAppBadge(0).catch(() => {});
+    } catch { /* A falta de suporte a emblemas não impede a saída. */ }
     // ACH-1: remove a subscrição de push do browser antes de sair (o
     // servidor apaga a linha na BD). Evita subscrição órfã num dispositivo
     // partilhado. Best-effort — não bloqueia o logout.

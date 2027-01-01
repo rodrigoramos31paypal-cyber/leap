@@ -3,8 +3,7 @@
 
 // ════════════════════════════════════════════════════════════════
 // RescheduleDialog · confirmação do drag-and-drop. Ouve o evento
-// `agenda:reschedule` (disparado pelo BookingBlock ao largar) e pergunta
-// se o cliente deve ser notificado antes de aplicar o reagendamento.
+// `agenda:reschedule` (disparado pelo BookingBlock ao largar) e permite pedir ou confirmar a mudança.
 // ════════════════════════════════════════════════════════════════
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -40,7 +39,6 @@ export function RescheduleDialog() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [message, setMessage] = useState("");
   const [ask,setAsk]=useState(true);
-  const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Pedido de confirmação pendente: "overlap" (sobrepõe outra sessão) ou
   // "busy" (cai sobre um horário ocupado). null = sem confirmação pendente.
@@ -54,7 +52,7 @@ export function RescheduleDialog() {
       const d = (e as CustomEvent).detail as Detail;
       if (!d || !validDay(d.newDateIso) || agendaMinute(d.newTime) === null || !Number.isInteger(d.durationMin) || d.durationMin <= 0) return;
       setDetail(d);
-      setAsk(true);setNotify(true);
+      setAsk(true);
       setMessage("");
       setError(null);
       setConfirmKind(null);
@@ -95,8 +93,7 @@ export function RescheduleDialog() {
         bookingId: detail.bookingId,
         startsAtIso,
         durationMin: detail.durationMin,
-        notify,
-        message: notify ? message : undefined,
+        message,
         force,
       });
       if (res?.busy) {
@@ -135,23 +132,7 @@ export function RescheduleDialog() {
         </div>
 
         <div className="grid grid-cols-2 gap-2 mb-3">{[true,false].map(flag=><button type="button" disabled={pending} key={String(flag)} aria-pressed={ask===flag} className={ask===flag?"btn-primary":"btn-outline"} onClick={()=>{setAsk(flag);setConfirmKind(null);setError(null)}}>{flag?"Solicitar reagendamento":"Reagendar diretamente"}</button>)}</div>
-        {ask?<p className="mb-3 text-sm">A sessão mantém-se até à confirmação. Reserva até 24 h, no máximo até 5 minutos antes do primeiro horário. Em grupo, todos veem a mensagem e a primeira resposta decide.</p>:<label className="mb-4 flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={notify}
-            disabled={pending}
-            onChange={(e) => setNotify(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-ink-900/30"
-          />
-          <span>
-            <span className="font-medium">Notificar o cliente</span>
-            <span className="block text-[11px] text-ink-500">
-              Envia notificação na app, push e email com o novo horário. Desligado = mudança silenciosa.
-            </span>
-          </span>
-        </label>}
-
-        {(ask||notify) && (
+        {ask?<p className="mb-3 text-sm">A sessão mantém-se até à confirmação. Reserva até 24 h, no máximo até 5 minutos antes do primeiro horário. Em grupo, todos veem a mensagem e a primeira resposta decide.</p>:<p className="mb-3 text-sm">O novo horário fica confirmado de imediato. Cada participante recebe um aviso na LEAP e a alteração fica no chat.</p>}
           <label className="mb-4 block text-sm font-medium">
             Mensagem no chat (opcional)
             <textarea
@@ -164,7 +145,6 @@ export function RescheduleDialog() {
               placeholder="Escreve uma mensagem sobre o novo horário…"
             />
           </label>
-        )}
 
         {error && (
           <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200">

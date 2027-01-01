@@ -223,7 +223,26 @@ self.addEventListener("fetch", (event) => {
 });
 
 // ─── Web Push ──────────────────────────────────────────────────────
-// Payload (JSON) enviado por /api/push/dispatch: { title, body, url, id }.
+// options.badge é uma imagem na notificação Android. O número no ícone
+// da aplicação instalada usa a Badging API, mesmo com a janela fechada.
+async function syncIcon(count) {
+  try {
+    const nav = self.navigator;
+    if (Number.isSafeInteger(count) && count >= 0 && nav?.setAppBadge) {
+      if (count === 0 && nav.clearAppBadge) await nav.clearAppBadge();
+      else await nav.setAppBadge(count);
+    }
+  } catch { /* O aviso continua a funcionar sem permissão para emblemas. */ }
+  // Reconciliar com a sessão da janela, inclusive se o push chegou tarde
+  // ou se o clique abriu a aplicação antes de o servidor marcar como lido.
+  try {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of windows) {
+      if (w.visibilityState === "visible") w.postMessage({ type: "notifications-update" });
+    }
+  } catch { /* A próxima abertura também sincroniza. */ }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -234,13 +253,18 @@ self.addEventListener("push", (event) => {
   const title = data.title || "LEAP Fitness Studio";
   const options = {
     body: data.body || "",
+    // Substituir uma eventual repetição do mesmo aviso sem agrupar títulos iguais.
+    ...(data.id && data.url?.startsWith?.("/app/comunicados?aviso=") ? { tag: "leap-announcement-" + data.id } : {}),
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     // `id` = notificação in-app correspondente; usado no clique para a
     // marcar como lida e manter push/in-app sincronizados.
     data: { url: data.url || "/", id: data.id },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, options),
+    syncIcon(data.badgeCount),
+  ]));
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -257,6 +281,8 @@ self.addEventListener("notificationclick", (event) => {
         headers: { "content-type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ id: info.id }),
+      }).then(async (response) => {
+        if (response.ok) await syncIcon((await response.json()).badgeCount);
       }).catch(() => {})
     : Promise.resolve();
 

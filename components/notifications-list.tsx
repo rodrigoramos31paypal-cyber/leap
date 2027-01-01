@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { createClient } from "@/lib/supabase/client";
 import {
   Trash2,
   RefreshCcw,
@@ -23,6 +24,7 @@ type Notif = {
   body: string | null;
   link: string | null;
   created_at: string;
+  read_at: string | null;
 };
 
 // Realça a palavra "Motivo:" a bold para o utilizador localizar
@@ -79,10 +81,12 @@ function nfTime(iso: string) {
 }
 
 export function NotificationsList({
+  userId,
   initial,
   scope,
   premium = false,
 }: {
+  userId: string;
   initial: Notif[];
   scope: "app" | "admin";
   premium?: boolean;
@@ -90,6 +94,36 @@ export function NotificationsList({
   const [items, setItems] = useState<Notif[]>(initial);
   const [pending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Os layouts persistem entre rotas. Confirmar só os avisos que chegaram
+  // a esta lista, nunca um novo aviso recebido depois de a abrir.
+  const unreadIds = items.filter((n) => !n.read_at).map((n) => n.id).join(",");
+  useEffect(() => {
+    if (!unreadIds) return;
+    let pending = false;
+    let confirmed = false;
+    async function markVisible() {
+      if (confirmed || pending || document.visibilityState !== "visible") return;
+      pending = true;
+      try {
+        const { error } = await createClient().from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("user_id", userId).in("id", unreadIds.split(",")).is("read_at", null);
+        if (!error) {
+          confirmed = true;
+          window.dispatchEvent(new Event("leap:notifications-update"));
+        }
+      } catch { /* Repetir quando a ligação ou a visibilidade regressar. */ }
+      finally { pending = false; }
+    }
+    void markVisible();
+    window.addEventListener("online", markVisible);
+    document.addEventListener("visibilitychange", markVisible);
+    return () => {
+      window.removeEventListener("online", markVisible);
+      document.removeEventListener("visibilitychange", markVisible);
+    };
+  }, [userId, unreadIds]);
 
   function handleDelete(id: string) {
     // Optimistic UI — remove já localmente. Se a server action falhar,
@@ -102,6 +136,7 @@ export function NotificationsList({
     startTransition(async () => {
       try {
         await deleteNotificationAction(fd);
+        window.dispatchEvent(new Event("leap:notifications-update"));
       } finally {
         setBusyId(null);
       }
@@ -115,6 +150,7 @@ export function NotificationsList({
     fd.set("scope", scope);
     startTransition(async () => {
       await deleteAllNotificationsAction(fd);
+      window.dispatchEvent(new Event("leap:notifications-update"));
     });
   }
 

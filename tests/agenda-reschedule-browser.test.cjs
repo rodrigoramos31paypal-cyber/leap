@@ -51,10 +51,12 @@ test('mobile drag, request, direct move, busy confirmation and decision buttons'
  assert.deepEqual(await page.evaluate(()=>window.calls),[['fixture','ask','2026-12-29T08:30:00.000Z','Nota']]);
  await drag();await btn('Reagendar diretamente').tap();
  assert.equal(await field.getAttribute('maxlength'),'1000');
- await page.getByRole('checkbox').uncheck();
+ assert.equal(await page.getByRole('dialog').getByRole('checkbox').count(),0);
+ assert.match(await page.getByRole('dialog').innerText(),/aviso na LEAP/);
+ await field.fill('Nota privada');
  await btn('Reagendar').tap();await page.getByRole('dialog').waitFor({state:'hidden'});
  const move=await page.evaluate(()=>window.calls[1]);
- assert.equal(move.durationMin,45);assert.equal(move.notify,false);assert.equal(move.force,false);
+ assert.equal(move.durationMin,45);assert.equal('notify' in move,false);assert.equal(move.message,'Nota privada');assert.equal(move.force,false);
  await drag();await page.evaluate(()=>window.busy=true);
  await btn('Reagendar diretamente').tap();await btn('Reagendar').tap();
  await btn('Sim, reagendar à mesma').waitFor();

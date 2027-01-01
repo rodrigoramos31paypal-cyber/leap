@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendPush, pushConfigured } from "@/lib/push";
 import { verifyBearer } from "@/lib/secrets";
-import { categoryForType, getChannelPref } from "@/lib/notifications-config";
+import { categoryForType, getChannelPref, unreadBadgeCount } from "@/lib/notifications-config";
 
 // ════════════════════════════════════════════════════════════════
 // Web Push dispatch · alvo de um Supabase Database Webhook em
@@ -47,9 +47,13 @@ export async function POST(request: NextRequest) {
   if (notifType) {
     const { data: prof } = await (supabase as any)
       .from("profiles")
-      .select("role")
+      .select(notifType === "announcement" ? "role,approval_status,access_blocked" : "role")
       .eq("id", userId)
       .maybeSingle();
+    if (notifType === "announcement" &&
+        (prof?.role !== "client" || prof.approval_status !== "approved" || prof.access_blocked)) {
+      return NextResponse.json({ ok: true, skipped: "not_eligible" });
+    }
     const role = ((prof as any)?.role ?? "client") as "client" | "trainer" | "owner";
     const category = categoryForType(notifType, role);
     const pref = await getChannelPref(supabase, userId, category);
@@ -73,9 +77,21 @@ export async function POST(request: NextRequest) {
     "Sessão marcada pelo treinador": "Treino marcado 💪",
   };
   const rawTitle = (record.title as string | undefined) || "LEAP Fitness Studio";
+  let title = TITLE_REWRITE_MAP[rawTitle] ?? rawTitle;
+  if (notifType === "announcement") {
+    const id = /^\/app\/comunicados\?aviso=([a-f0-9-]{36})$/i.exec(record.link ?? "")?.[1];
+    if (!id) return NextResponse.json({ ok: true, skipped: "invalid_announcement" });
+    const now = new Date().toISOString();
+    const { data: notice } = await (supabase as any).from("leap_announcements")
+      .select("title").eq("id", id).eq("active", true)
+      .lte("published_at", now).gt("expires_at", now).maybeSingle();
+    if (!notice) return NextResponse.json({ ok: true, skipped: "unavailable_announcement" });
+    title = notice.title;
+  }
 
   const notif = {
-    title: TITLE_REWRITE_MAP[rawTitle] ?? rawTitle,
+    badgeCount: await unreadBadgeCount(supabase, userId),
+    title,
     body: record.body || "",
     url: record.link || "/",
     // id da notificação in-app → o service worker usa-o no clique para a

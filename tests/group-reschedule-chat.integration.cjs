@@ -502,3 +502,97 @@ if (process.env.LEAP_CHAT_ROLLBACK) test('rollback restores exactly the original
   assert.deepEqual(await balances(),[4]);
   assert.equal(await count('leap_chat_messages'),0);
 });
+
+// Apply to the isolated real chat fixture. Keep each migration in the test transaction.
+const noticeFile='20261228200923_reschedule_client_notices.sql';
+const inTx=sql=>sql.replace(/^begin;\s*/i,'').replace(/commit;\s*$/i,'');
+async function setupNotices(kind){
+  await apply();
+  await actor(staff);
+  await db.exec(`create table trainer_recurring_blocks(id uuid,trainer_id uuid,active boolean,day_of_week integer,start_time time,end_time time);
+    create table trainer_recurring_block_skips(trainer_id uuid,skip_date date,recurring_id uuid);
+    update bookings set starts_at=current_date+interval '4 days 08:00',ends_at=current_date+interval '4 days 08:30';`);
+  if(kind==='individual')await db.exec("update bookings set session_type='individual',partner_client_id=null");
+  if(kind==='tripla')await db.query("update bookings set session_type='tripla',partner2_client_id=$1",[third]);
+  await db.exec(inTx(read('supabase/migrations/20261221173711_booking_change_requests.sql')));
+  await db.exec(inTx(read('supabase/migrations/20261222133000_stability.sql').split('create index if not exists')[0]));
+  await db.exec(inTx(read('supabase/migrations/20261228164242_admin_reschedule_session_overlap.sql')));
+  await db.exec(inTx(read('supabase/migrations/'+noticeFile)));
+}
+const moveWithNotice=(note=null)=>scalar("select leap_admin_move(id,starts_at+interval '1 hour',30,false,false,$1) from bookings",[note]);
+const decide=(who,act,id,time=null)=>scalar('select booking_change($1,$2,$3,'+(time||'null')+",'',$4)",[who,act,id,staff]);
+const propose=()=>decide(staff,'ask',booking,"current_date+interval '6 days 11:15'");
+for(const [kind,members] of [['individual',[client]],['dupla',[client,partner]],['tripla',[client,partner,third]]]){
+ const thread=members.length===1?'leap_chat_messages':'leap_group_chat_messages';
+ async function check(type,title){
+   const ns=await rows('select user_id,title,body,link from notifications where type=$1',[type]);
+   assert.deepEqual(ns.map(n=>n.user_id).sort(),[...members].sort());
+   for(const n of ns){
+     assert.equal(n.title,title);
+     assert.match(n.link,members.length===1?/^\/app\/mensagens\?equipa=/:/^\/app\/mensagens\?grupo=/);
+     assert.doesNotMatch(n.body,/privada|minutos|30 min|45 min/);
+   }
+   return ns;
+ }
+ test(kind+' direct move: one notice per account, structured chat even for stale silent clients',async()=>{
+   await setupNotices(kind);
+   assert.equal((await moveWithNotice()).id,booking);
+   const ns=await check('booking_rescheduled','Sessão reagendada');
+   const from=await scalar("select to_char(rescheduled_from at time zone 'Europe/Lisbon','HH24:MI') from "+thread);
+   const to=await scalar("select to_char(booking_starts_at at time zone 'Europe/Lisbon','HH24:MI') from "+thread);
+   assert.ok(ns[0].body.includes(from)&&ns[0].body.includes(to));
+   assert.equal(await count('notifications'),members.length);
+   assert.equal(await count(thread),1);
+   await db.exec('select leap_admin_move(id,starts_at,30,true,false,null) from bookings');
+   assert.equal(await count(thread),1);
+   assert.equal(await count('notifications'),members.length);
+   await moveWithNotice('Nota privada');
+   assert.equal(await count(thread,'rescheduled_from is not null'),2);
+   assert.equal(await count('leap_group_chat_messages',"body like '%privada%'"),0);
+   assert.equal(await count('leap_chat_messages',"body like '%privada%'"),1);
+   assert.equal(await count('notifications',"type='booking_rescheduled'"),members.length*2);
+   assert.equal(await count('notifications'),members.length*2);
+ });
+ test(kind+' proposal and client acceptance include the deciding client, with no extra group copies',async()=>{
+   await setupNotices(kind);
+   const previous=await scalar('select starts_at::text from bookings');
+   const ask=await propose();
+   await check('booking_change_requested','Pedido de reagendamento');
+   assert.equal(await scalar('select starts_at::text from bookings'),previous);
+   assert.equal(await count(thread,'rescheduled_from is not null'),0);
+   await decide(members.at(-1),'accept',ask.request);
+   await check('booking_rescheduled','Sessão reagendada');
+   assert.equal(await count('notifications'),members.length*2+1);
+   assert.equal(await count(thread),2);
+   assert.equal(await count(thread,'rescheduled_from is not null'),1);
+   assert.equal(await count('notifications',"type='chat_message' and user_id='"+staff+"'"),1);
+   assert.equal(await count('leap_chat_messages'),members.length===1?2:0);
+   await db.exec('savepoint done');
+   await assert.rejects(decide(client,'accept',ask.request));
+   await db.exec('rollback to done');
+   assert.equal(await count('notifications'),members.length*2+1);
+ });
+}
+test('rejected proposals never announce a move, accepted counterproposals do',async()=>{
+ await setupNotices('individual');
+ await decide(client,'decline',(await propose()).request);
+ assert.equal(await count('notifications',"type='booking_rescheduled'"),0);
+ const alt=await decide(client,'counter',(await propose()).request,"current_date+interval '7 days 10:00'");
+ await decide(staff,'accept',alt.request);
+ assert.equal(await count('notifications',"type='booking_rescheduled'"),1);
+ assert.equal(await count('leap_chat_messages','rescheduled_from is not null'),1);
+});
+test('failed notice rolls back the move, helpers are restricted, rollback restores previous behaviour',async()=>{
+ await setupNotices('dupla');
+ for(const role of ['anon','authenticated','service_role'])assert.equal(await count('pg_proc',"proname in ('leap_schedule_chat','leap_schedule_notices') and has_function_privilege('"+role+"',oid,'execute')"),0);
+ const t=await scalar('select starts_at::text from bookings');
+ await db.exec("savepoint blocked; alter table notifications add constraint reject_test check (type<>'booking_rescheduled')");
+ await assert.rejects(moveWithNotice(),/reject_test/);
+ await db.exec('rollback to blocked');
+ assert.equal(await scalar('select starts_at::text from bookings'),t);
+ assert.equal(await count('leap_group_chat_messages'),0);
+ await db.exec(inTx(read('supabase/rollback/'+noticeFile)));
+ await moveWithNotice();
+ assert.equal(await count('notifications'),0);
+});
+

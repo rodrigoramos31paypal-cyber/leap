@@ -582,21 +582,18 @@ export async function createAgendaBookingAction(
 
 // ════════════════════════════════════════════════════════════════
 // rescheduleBookingAdminAction · drag-and-drop na Agenda. Move uma
-// marcação para novo dia/hora (mesma semana visível). O calendário do
-// trainer é sempre actualizado; o cliente só é notificado (in-app/push
-// via RPC + email aqui) se `notify` estiver ligado.
+// marcação para novo dia/hora (mesma semana visível). A mudança inclui sempre o aviso na conversa.
 // ════════════════════════════════════════════════════════════════
 export async function rescheduleBookingAdminAction(args: {
   bookingId: string;
   startsAtIso: string;
   durationMin: number;
-  notify: boolean;
   message?: string;
   force?: boolean;
 }): Promise<{ ok?: true; error?: string; conflict?: true; busy?: true }> {
   await requireStaff(); // S-10
-  const { bookingId, startsAtIso, durationMin, notify, force } = args;
-  const message = notify && typeof args.message === "string" ? args.message.trim() : "";
+  const { bookingId, startsAtIso, durationMin, force } = args;
+  const message = typeof args.message === "string" ? args.message.trim() : "";
   if (message.length > 1000) return { error: "A mensagem pode ter até 1000 caracteres." };
   if (!bookingId || !startsAtIso || !Number.isInteger(durationMin) || durationMin<5 || durationMin>600) {
     return { error: "Dados em falta para reagendar." };
@@ -637,15 +634,14 @@ export async function rescheduleBookingAdminAction(args: {
       oldBookingId: bookingId,
       startsAt,
       durationMin,
-      notifyClient: notify,
       message,
       force,
     });
 
     // Calendário do trainer: sempre actualizado (sai a antiga, entra a nova).
-    // Email ao cliente: só se notify. (In-app/push já tratados pela RPC.)
+    // A RPC regista a mensagem e o aviso na mesma transação.
     await Promise.allSettled([
-      notify ? dispatchBookingCreated(newId) : Promise.resolve(),
+      dispatchBookingCreated(newId),
       pushBookingToCalendars(newId),
       newId === bookingId ? Promise.resolve() : removeBookingFromCalendars(bookingId),
     ]);
@@ -653,7 +649,7 @@ export async function rescheduleBookingAdminAction(args: {
     await logAudit("booking_reschedule_admin", {
       targetTable: "bookings",
       targetId: newId,
-      payload: { from: bookingId, notify, fromStartsAt, fromEndsAt },
+      payload: { from: bookingId, notify: true, fromStartsAt, fromEndsAt },
     });
     await setFlash("Sessão reagendada");
     // Um reagendamento liberta o horário antigo e ocupa um novo → afecta

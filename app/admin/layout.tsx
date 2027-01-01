@@ -1,7 +1,7 @@
 import { AdminChatIcon } from "@/components/admin-chat-icon";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { createClient, getSessionUser, getCurrentProfile } from "@/lib/supabase/server";
+import { getSessionUser, getCurrentProfile } from "@/lib/supabase/server";
 import { TopBar } from "@/components/top-bar";
 import { BottomNav } from "@/components/bottom-nav";
 import { AdminNavItem } from "@/components/admin-nav-item";
@@ -25,17 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getSessionUser();
   if (!user) redirect("/");
 
-  const supabase = await createClient();
-
-  // se esta na pagina de notificacoes, marca tudo como lido ANTES de contar
   const path = (await headers()).get("x-pathname") ?? "";
-  if (path.startsWith("/admin/notificacoes")) {
-    await supabase
-      .from("notifications")
-      .update({ read_at: new Date().toISOString() })
-      .eq("user_id", user.id)
-      .is("read_at", null);
-  }
 
   // PERF (QW-9 audit jun/2026): query de notificações removida — ver
   // app/app/layout.tsx para o racional. NotificationBell auto-popula.

@@ -21,12 +21,10 @@ export default async function NotificationsPage() {
   // `prune_notifications_keep_recent` (migration 0111). KEEP=10 tem de bater
   // certo com o `.limit(10)` abaixo.
   //
-  // PERF (P-14): o UPDATE "marcar como lido" tambem saiu — o layout
-  // (`app/app/layout.tsx`) ja o faz quando o path e /app/notificacoes, e
-  // corria duplicado aqui. Esta pagina e agora so leitura.
+  // Só a lista visível confirma a leitura, mesmo em navegação sem recarregar.
   const { data: notifs } = await supabase
     .from("notifications")
-    .select("id, type, title, body, link, created_at")
+    .select("id, type, title, body, link, created_at, read_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(10);
@@ -46,7 +44,7 @@ export default async function NotificationsPage() {
         <p className="text-[12.5px] text-ink-500">As 10 mais recentes</p>
       </div>
 
-      <NotificationsList initial={visible as any} scope="app" premium />
+      <NotificationsList userId={user.id} initial={visible as any} scope="app" premium />
     </div>
   );
 }

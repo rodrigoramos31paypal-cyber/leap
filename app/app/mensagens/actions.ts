@@ -80,7 +80,7 @@ export async function markChatRead(clientId: string | undefined, messageIds: str
     .neq("sender_id", context.userId).is("read_at", null).in("id", messageIds);
   if (error) return;
   await context.db.from("notifications").update({ read_at: new Date().toISOString() })
-    .eq("user_id", context.userId).eq("type", "chat_message")
+    .eq("user_id", context.userId).in("type", ["chat_message", "booking_change_requested", "booking_rescheduled"])
     .in("id", messageIds).is("read_at", null);
 }
 

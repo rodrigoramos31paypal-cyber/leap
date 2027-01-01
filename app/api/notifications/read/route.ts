@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { unreadBadgeCount } from "@/lib/notifications-config";
 
 // ════════════════════════════════════════════════════════════════
 // Marca UMA notificação in-app como lida. Alvo do service worker
@@ -57,5 +58,5 @@ export async function POST(request: NextRequest) {
     .is("read_at", null);
 
   if (error) return NextResponse.json({ ok: false }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, badgeCount: await unreadBadgeCount(supabase, user.id) });
 }
